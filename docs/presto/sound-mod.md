@@ -4,6 +4,8 @@ Add a PAM8302 amplifier and an 8 Ω speaker to the Pimoroni Presto. This build u
 
 ![GPIO43 audio filter and PAM8302 wiring](sound-mod.svg)
 
+![Completed Sound Mod showing the speaker, PAM8302 amplifier and stripboard filter inside the case](sound-mod-build.jpg)
+
 ## Parts
 
 | Qty | Part | Notes |
