@@ -271,7 +271,7 @@ extern "C" bool c64_tape_select(unsigned index,bool run){
     tape_selected=index;tape_run=run;tape_pending=true;tape_state="loading";
     typing=nullptr;reset_pending=true;boot_frames=100;return true;
 }
-extern "C" bool c64_tape_insert(const uint8_t *image,uint32_t n){
+extern "C" bool c64_tape_insert(const uint8_t *image,uint32_t n,bool start_title){
     t64_archive candidate;
     if(recovery || n>DRIVE_IMAGE_MAX || t64_open(&candidate,image,n))return false;
     c64_crt_detach();
@@ -279,7 +279,13 @@ extern "C" bool c64_tape_insert(const uint8_t *image,uint32_t n){
     uint8_t *dst=board_psram()+1024*1024;
     memmove(dst,image,n);candidate.data=dst;tape=candidate;tape_generation++;
     tape_selected=0;tape_run=false;tape_state="ready";reset_pending=true;
-    if(tape.count==1){t64_entry e;t64_entry_get(&tape,0,&e);c64_tape_select(0,e.runnable);}
+    if(tape.count==1 || start_title){
+        t64_entry entry;
+        for(unsigned i=0;i<tape.count;i++){
+            if(t64_entry_get(&tape,i,&entry) && entry.runnable)return c64_tape_select(i,true);
+        }
+        return c64_tape_select(0,false);
+    }
     return true;
 }
 extern "C" bool c64_cartridge_insert(const uint8_t *image,uint32_t n){

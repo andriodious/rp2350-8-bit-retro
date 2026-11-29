@@ -37,7 +37,8 @@ void drive0_init(const uint8_t *golden, uint32_t golden_size, uint8_t *staging);
 uint8_t *drive0_staging(void);
 // the image at the start of the staging area into drive 0 as <name> (.ssd/.dsd says which kind,
 // and so does the disc's catalogue), and a reset boots it; false if it's no size for a disc
-bool drive0_insert(const char *name, uint32_t size);
+// start_title selects a default program when opening a C64 T64 from the BOOT chooser.
+bool drive0_insert(const char *name, uint32_t size, bool start_title);
 // the name of the disc in drive 0, or NULL for the built-in one
 const char *drive0_name(void);
 // the built-in disc's title, from its catalogue ("" if it has none, or there's no built-in disc)

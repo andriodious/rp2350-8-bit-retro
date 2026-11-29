@@ -85,7 +85,7 @@ static bool board_sd_discs_next(void *it,char *name,uint32_t cap,uint32_t *size)
  snprintf(name,cap,"%s",sd_names[sd_cursor++]);*size=100;return true;
 }
 static void board_sd_discs_end(void *it){(void)it;}
-static bool board_sd_load_disc(const char *n){snprintf(loaded,sizeof loaded,"%s",n);return load_ok;}
+static bool board_sd_load_disc(const char *n,bool start_title){assert(start_title);snprintf(loaded,sizeof loaded,"%s",n);return load_ok;}
 static uint32_t sram_pixels[272*241];
 static void audio_status_mute(bool mute){muted=mute;}
 static uint32_t *machine_status_framebuffer(bool active){render_held=active;return sram_pixels;}

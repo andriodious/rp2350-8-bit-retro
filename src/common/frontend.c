@@ -182,7 +182,7 @@ static void usb_command(char *cmd) {
         text_call("restore", "");
     } else if (is(cmd, "disc")) {
         const char *name = after(cmd, "disc");
-        if (!board_sd_load_disc(name)) printf("DISC error: %s not loaded\n", name);
+        if (!board_sd_load_disc(name, false)) printf("DISC error: %s not loaded\n", name);
     } else if (!strcmp(cmd, "perf")) {
         text_call("overlay", "");
     } else if (is(cmd, "leds")) {

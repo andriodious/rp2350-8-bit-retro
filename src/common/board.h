@@ -66,7 +66,7 @@ uint8_t *board_psram(void);         // its start, or NULL
 // print the .ssd / .dsd files on the card ("DISC <name> <bytes>" lines, then "DISCS <count>")
 void board_sd_list_discs(void);
 // load a disc from the card into drive 0 (drive.h), and reset to boot it
-bool board_sd_load_disc(const char *name);
+bool board_sd_load_disc(const char *name, bool start_title);
 // call fn for each .ssd / .dsd on the card; the count, or -1 with no card
 int board_sd_each_disc(void (*fn)(const char *name, uint32_t size, void *ctx), void *ctx);
 // the same a disc at a time, across calls (a reply made as it goes out): begin (NULL: no card), then next
