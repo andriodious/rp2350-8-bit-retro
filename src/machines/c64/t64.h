@@ -13,7 +13,7 @@ const char *t64_open(struct t64_archive *out, const uint8_t *data, uint32_t size
 bool t64_entry_get(const struct t64_archive *archive, unsigned index, struct t64_entry *out);
 bool t64_load(const struct t64_archive *archive, unsigned index, uint8_t *ram);
 // Firmware integration, called only on core 0 between emulation frames.
-bool c64_tape_insert(const uint8_t *image, uint32_t size);
+bool c64_tape_insert(const uint8_t *image, uint32_t size, bool start_title);
 unsigned c64_tape_count(void);
 uint32_t c64_tape_generation(void);
 bool c64_tape_entry(unsigned index, struct t64_entry *out);

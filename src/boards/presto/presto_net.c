@@ -1144,7 +1144,7 @@ void net_frame(void) {
             }
         } else {
             memmove(ram, ram + STAGE_OFFSET, disc_in.size);
-            if (!drive0_insert(disc_in.name, disc_in.size)) {
+            if (!drive0_insert(disc_in.name, disc_in.size, false)) {
                 #if MACHINE_SPECTRUM
                 extern const char *spectrum_media_error(void);
                 snprintf(fetch.error,sizeof(fetch.error),"%s",spectrum_media_error());

@@ -458,7 +458,7 @@ static void cmd_discs(api_req_t *r) {
 static void cmd_sd(api_req_t *r) {
     const char *name = r->args;
     while (*name == ' ') name++;
-    if (board_sd_load_disc(name)) {
+    if (board_sd_load_disc(name, false)) {
         api_reply(r, 200, "{}");
     } else {
         api_error(r, 404, "couldn't load that from the card");

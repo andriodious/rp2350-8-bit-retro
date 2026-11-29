@@ -691,7 +691,7 @@ void boot_status_frame(void) {
             if(fire && fire_armed) {
                 char name[TITLE_NAME_BYTES];snprintf(name,sizeof name,"%s",titles()[title_selected]);
                 fire_armed=false;status_close();
-                if(!board_sd_load_disc(name)) {
+                if(!board_sd_load_disc(name, true)) {
                     load_error="LOAD FAILED - CHECK SD CARD";chooser=false;status_open();
                 }
                 status_frame=board_display_frames();status_updated_ms=now;

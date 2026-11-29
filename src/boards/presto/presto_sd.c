@@ -271,7 +271,7 @@ static bool find_disc(const char *want, char *found, size_t found_size) {
 
 static bool safe_disc_name(const char *name);
 
-bool board_sd_load_disc(const char *want) {
+bool board_sd_load_disc(const char *want, bool start_title) {
     uint8_t *ram = drive0_staging();
     if (!ram) {
         printf("DISC no PSRAM\n");
@@ -300,7 +300,7 @@ bool board_sd_load_disc(const char *want) {
     UINT got = 0;
     FRESULT fr = f_read(&f, ram, size, &got);
     f_close(&f);
-    if (fr != FR_OK || got != size || !drive0_insert(name, size)) {
+    if (fr != FR_OK || got != size || !drive0_insert(name, size, start_title)) {
         printf("DISC read failed: %s\n", name);
         return false;
     }

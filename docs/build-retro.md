@@ -43,15 +43,15 @@ controller readouts. Its C64 runtime observer remains available through the web
 API. Controller pairing, maps and reconnect remain visible. Existing saved
 pairing, Wi-Fi and disk-save locations are unchanged. Clock frequency is 250 MHz.
 
-## v0.9.3 four-machine release
+## v0.9.4 four-machine release
 
-The release includes the exact hardware-tested combined UF2. The C64 payload
-was built with the quiet-audio changes and linked against the verified v0.9.2
-build inputs. The launcher, Master, Beeb and Spectrum payloads match v0.9.2
-byte for byte. Source rebuilds can generate different image IDs.
+The combined release UF2 is the exact image tested on Presto hardware. The C64
+payload adds T64 automatic start in the BOOT menu. The launcher, Master, Beeb
+and Spectrum payloads match v0.9.3 byte for byte. Source rebuilds can generate
+different image IDs.
 
 Keep APP and SAVE unset and use a fresh output directory for the recipe above.
 Spectrum's fork is pinned in `src/cores/chips/UPSTREAM`. The asset fetch scripts
 obtain the required ROMs and game images separately.
 
-See the [release notes](releases/v0.9.3.md) for hardware results and the UF2 checksum.
+See the [release notes](releases/v0.9.4.md) for the firmware checksum.

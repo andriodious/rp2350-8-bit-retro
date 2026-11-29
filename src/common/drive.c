@@ -124,7 +124,10 @@ const char *drive0_source(void) {
     return s;
 }
 
-bool drive0_insert(const char *name, uint32_t size) {
+bool drive0_insert(const char *name, uint32_t size, bool start_title) {
+#if !MACHINE_C64
+    (void)start_title;
+#endif
     uint8_t *ram = s_staging;
     if (!ram || size == 0 || size > DRIVE_IMAGE_MAX) return false;
 #if MACHINE_SPECTRUM
@@ -142,7 +145,7 @@ bool drive0_insert(const char *name, uint32_t size) {
     if (!strcasecmp(dot,".crt")) {
         if (!c64_cartridge_insert(ram,size)) return false;
     } else if (tape) {
-        if (!c64_tape_insert(ram, size)) return false;
+        if (!c64_tape_insert(ram, size, start_title && !strcasecmp(dot, ".t64"))) return false;
     } else {
         if (!valid64 && !valid81) return false;
         machine_drive_load(ram, size, false, true);
