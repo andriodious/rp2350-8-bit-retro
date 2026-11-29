@@ -21,7 +21,10 @@ the old internal filename and partition identifiers remain for compatibility.
 No separate C64 fork edit or moving-branch dependency is needed for this release.
 
 Default release features: BT_KEYBOARD_CLASSIC=ON, BT_KEYBOARD_DISCOVERY=ON, BOOT_STATUS_TRIAL=ON, SOUND=ON, AMBIENT=ON, NIMBUS_TEST=ON, WEBDIAG=OFF and
-C64_PROFILE=OFF. The release command also sets C64_ABORT_DIAG=ON and
+C64_PROFILE=OFF. C64 per-sample audio extrema are off by default. Use
+`-DC64_AUDIO_EXTREMA=ON` in `EXTRA_OS_CMAKE_ARGS` when investigating SID or PWM
+levels. The C64 status still reports audio underruns and idle-gate state.
+The release command also sets C64_ABORT_DIAG=ON and
 C64_RUNTIME_DIAG=ON to retain terminal-caller capture and the read-only
 `/api/c64-runtime` register/event observer used by the hardware-tested firmware.
 Both underlying CMake defaults remain OFF; the runtime endpoint is independent

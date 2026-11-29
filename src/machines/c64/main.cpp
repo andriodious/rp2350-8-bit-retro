@@ -446,7 +446,7 @@ reset_pending=false;memset(pressed,0,sizeof pressed);rebuild_keys();}
         if(c64_profile::finish(time_us_64(),converted))c64_profile::print();
 #endif
         if(time_us_64()-due>100000)due=time_us_64();
-        uint64_t now=time_us_64();if(now-stat>=5000000){uint64_t dt=now-stat;load0=busy*100/dt;load1=conversion_us/200;speed=frames*2000000ull/dt;machine_print_stats();stat=now;busy=0;frames=0;}
+        uint64_t now=time_us_64();if(now-stat>=5000000){uint64_t dt=now-stat;load0=busy*100/dt;load1=conversion_us/200;speed=(frames*2000000ull+dt/2)/dt;machine_print_stats();stat=now;busy=0;frames=0;}
     }
 }
 

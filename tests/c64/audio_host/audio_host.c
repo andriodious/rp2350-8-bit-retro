@@ -67,7 +67,14 @@ bool c64_sid_state_in_sram(void){return true;}
 static void reset_audio(void){
  memset(ring,0,sizeof ring);memset(buffers,0,sizeof buffers);head=tail=0;
  produced=blocks=underruns=tone_remaining=tone_phase=0;enabled=false;volume=50;status_mute=false;
- sid_min=32767;sid_max=-32768;pwm_min=1023;pwm_max=0;initialized=false;
+#if !defined(IDLE_SAMPLES) || C64_AUDIO_EXTREMA
+ sid_min=32767;sid_max=-32768;pwm_min=1023;pwm_max=0;
+#endif
+#ifdef IDLE_SAMPLES
+ quiet_samples=IDLE_SAMPLES;output_gain=0;previous_sample=0;
+ last_level=mute_start=mute_gain=idle_pwm_gain=0;was_playing=false;
+#endif
+ initialized=false;
  channel_claims=abort_count=0;irq_enabled=false;irq_handler=NULL;
  memset(pending,0,sizeof pending);memset(channel_irq,0,sizeof channel_irq);memset(busy,0,sizeof busy);
  memset(ack_count,0,sizeof ack_count);memset(addr_count,0,sizeof addr_count);memset(&dma_regs,0,sizeof dma_regs);
@@ -85,6 +92,9 @@ static void check_word(uint32_t word,unsigned expected){assert((word&65535)==exp
 
 static void test_pcm(void){
  reset_audio();audio_set(1,200);assert(volume==200);uint32_t out[B];
+#ifdef IDLE_SAMPLES
+ output_gain=RAMP_SAMPLES;
+#endif
  /* Every signed16 sample and legal volume; includes negative truncation edges. */
  for(unsigned v=0;v<=200;v++){
   audio_set(-1,(int)v);
@@ -98,6 +108,37 @@ static void test_pcm(void){
  /* Stereo average must truncate toward zero; test both saturated signs. */
  head=tail=0;sid_add_sample(-32768,32767);sid_add_sample(32767,-32768);sid_add_sample(32767,32767);
  sid_add_sample(-32768,-32768);assert(ring[0]==0&&ring[1]==0&&ring[2]==32767&&ring[3]==-32768);
+#ifdef IDLE_SAMPLES
+ audio_set(0,-1);fill(out);assert(underruns==B-4);
+ unsigned prior=out[0]&65535;
+ for(unsigned b=0;b<RAMP_SAMPLES/B;b++){
+  if(b)fill(out);
+  for(unsigned i=0;i<B;i++){unsigned next=out[i]&65535;assert(next<=prior);prior=next;}
+ }
+ assert(prior==0&&idle_pwm_gain==0);
+ audio_set(1,100);audio_status_mute(true);head=tail=0;
+ for(unsigned i=0;i<B;i++)sid_add_sample(30000,30000);
+ fill(out);for(unsigned i=0;i<B;i++)check_word(out[i],0);assert(head==tail);
+ audio_set(0,-1);tone_remaining=RAMP_SAMPLES+B;tone_phase=0;audio_status_mute(false);
+ for(unsigned b=0;b<RAMP_SAMPLES/B;b++)fill(out);
+ assert(idle_pwm_gain==RAMP_SAMPLES&&tone_remaining==B);
+ fill(out);assert(tone_remaining==0);
+ for(unsigned i=0;i<B;i++)check_word(out[i],expected_level(((RAMP_SAMPLES+i)%44)<22?24000:-24000,0,true,true));
+ audio_status_mute(true);tone_remaining=B;
+ for(unsigned b=0;b<RAMP_SAMPLES/B;b++)fill(out);
+ assert(tone_remaining==0&&out[B-1]==0&&idle_pwm_gain==0);
+ reset_audio();audio_set(1,23);
+ for(unsigned b=0;b<(IDLE_SAMPLES+RAMP_SAMPLES)/B+1;b++){
+  for(unsigned i=0;i<B;i++)sid_add_sample(128,128);
+  fill(out);
+ }
+ assert(out[B-1]==0&&idle_pwm_gain==0);
+ for(unsigned b=0;b<RAMP_SAMPLES/B;b++){
+  for(unsigned i=0;i<B;i++)sid_add_sample(129+(i&1),129+(i&1));
+  fill(out);
+ }
+ assert(idle_pwm_gain==RAMP_SAMPLES);
+#else
  audio_set(0,-1);fill(out);for(unsigned i=0;i<B;i++)check_word(out[i],512);
  assert(underruns==B-4);
  audio_set(1,100);audio_status_mute(true);head=tail=0;
@@ -109,11 +150,16 @@ static void test_pcm(void){
  assert(tone_remaining==44);fill(out);assert(tone_remaining==0);
  for(unsigned i=44;i<B;i++)check_word(out[i],512);
  audio_status_mute(true);tone_remaining=B;fill(out);for(unsigned i=0;i<B;i++)check_word(out[i],512);
+#endif
  audio_set(-1,999);assert(volume==200);audio_set(-1,-1);assert(volume==200);audio_set(-1,0);assert(volume==0);
 }
 
 static void test_ring(void){
- reset_audio();audio_set(1,1);head=tail=UINT32_MAX-127u;uint32_t start=head;
+ reset_audio();audio_set(1,1);
+#ifdef IDLE_SAMPLES
+ output_gain=RAMP_SAMPLES;quiet_samples=0;
+#endif
+ head=tail=UINT32_MAX-127u;uint32_t start=head;
  for(unsigned i=0;i<N;i++)sid_add_sample((int)i,(int)i);
  assert(head-start==N&&sid_get_buffer_fill()==N);
  int16_t saved[N];memcpy(saved,ring,sizeof ring);
@@ -210,7 +256,11 @@ static pause_result pause_resume(double rate){
    for(unsigned i=0;i<count;i++)sid_add_sample(1000,1000);}
   while(next_drain<=(double)ms/1000){
    fill(out);drains++;next_drain=(double)(drains+1)*B/rate;
+#ifdef IDLE_SAMPLES
+   if(pause&&ms>=1030)for(unsigned i=0;i<B;i++)check_word(out[i],0);
+#else
    if(pause)for(unsigned i=0;i<B;i++)check_word(out[i],512);
+#endif
   }
   if(ms==1000)before=underruns;if(ms==21000)paused=underruns;
  }
