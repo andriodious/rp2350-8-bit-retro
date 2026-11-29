@@ -1,6 +1,6 @@
 # Presto Sound Mod
 
-Add a PAM8302 amplifier and an 8 Ω speaker to the Pimoroni Presto. This build uses the existing GPIO43 audio PWM and leaves GPIO40 and GPIO41 available for Qwiic/STEMMA QT. The tested build was practically silent between sounds.
+Add a PAM8302 amplifier and an 8 Ω speaker to the Pimoroni Presto. This build uses the existing GPIO43 audio PWM and leaves GPIO40 and GPIO41 available for Qwiic/STEMMA QT. The tested build was practically noise free.
 
 ![GPIO43 audio filter and PAM8302 wiring](sound-mod.svg)
 
