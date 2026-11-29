@@ -22,18 +22,19 @@ harness = root / 'tests/c64/audio_host'
 results = []
 with tempfile.TemporaryDirectory(prefix='c64-audio-host-') as tmp:
     exe = Path(tmp) / 'audio-test'
-    for diag in (0, 1):
+    for diag, extrema in ((0, 0), (1, 1)):
         subprocess.run([
             'cc', '-std=c11', '-O2', '-g', '-Wall', '-Wextra',
             '-fsanitize=address,undefined', '-fno-omit-frame-pointer',
-            f'-DWEBDIAG={diag}', f'-DAUDIO_SOURCE="{source}"',
+            f'-DWEBDIAG={diag}', f'-DC64_AUDIO_EXTREMA={extrema}', f'-DAUDIO_SOURCE="{source}"',
             f'-DHAS_AUDIO_CLOCK_FRACTION={int(has_fraction)}',
             '-I', str(harness / 'include'), str(harness / 'audio_host.c'),
             '-o', str(exe),
         ], check=True)
-        result = subprocess.run([str(exe)], check=True, text=True, capture_output=True)
+        result = subprocess.run([str(exe)], check=True, text=True, stdout=subprocess.PIPE)
         report = json.loads(result.stdout)
         report['webdiag'] = bool(diag)
+        report['audio_extrema'] = bool(extrema)
         results.append(report)
 report = {'source': str(source), 'source_sha256': hashlib.sha256(source_bytes).hexdigest(),
           'sanitizers': ['address', 'undefined'], 'runs': results}

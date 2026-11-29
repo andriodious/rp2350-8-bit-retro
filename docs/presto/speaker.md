@@ -1,5 +1,8 @@
 # A real speaker for the Presto
 
+For the tested GPIO43 amplifier build that keeps Qwiic available, use the
+[Presto Sound Mod guide](sound-mod.md). This page covers the alternate GPIO40 wiring.
+
 The BBC's sound (the SN76489, on either machine) already plays on the Presto's built-in piezo,
 with the build option `-DSOUND=ON`. It works, but the piezo makes it sound bad. This plan puts the same audio through a small amplifier and a proper speaker, connected to the
 Qw/ST (I2C) socket.
