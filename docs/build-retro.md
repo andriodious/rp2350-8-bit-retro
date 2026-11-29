@@ -43,20 +43,15 @@ controller readouts. Its C64 runtime observer remains available through the web
 API. Controller pairing, maps and reconnect remain visible. Existing saved
 pairing, Wi-Fi and disk-save locations are unchanged. Clock frequency is 250 MHz.
 
-## v0.9.2 four-machine release
+## v0.9.3 four-machine release
 
-The release retains the exact hardware-accepted combined UF2 from source commit
-`863096bc0492ca600682f1765c8f12cb7d2afb60`. The release commit adds documentation without rebuilding it.
-The source checkpoint is `reference/four-machine-wifi-gate-20261123`.
+The release includes the exact hardware-tested combined UF2. The C64 payload
+was built with the quiet-audio changes and linked against the verified v0.9.2
+build inputs. The launcher, Master, Beeb and Spectrum payloads match v0.9.2
+byte for byte. Source rebuilds can generate different image IDs.
 
-Keep APP and SAVE unset. Use a fresh output directory for the recipe above;
-existing build directories retain their cached CMake options. C64 terminal-caller
-capture, runtime diagnostics and D81 performance options remain enabled.
-Spectrum's fork is pinned in `src/cores/chips/UPSTREAM`; Elite is downloaded and
-verified by `scripts/fetch-spectrum.py`. Commercial ROMs and game images are not
-added to Git by this release.
+Keep APP and SAVE unset and use a fresh output directory for the recipe above.
+Spectrum's fork is pinned in `src/cores/chips/UPSTREAM`. The asset fetch scripts
+obtain the required ROMs and game images separately.
 
-Firmware SHA256: `3a514d70d51d1e0ac79ae6c7966b0a2904364f13a3318b8517ba386dd5ea3889`.
-See the [verification record](../checkpoints/four-machine-wifi-gate-20261123/verification.json).
-Source rebuild image IDs and labels can differ. Rebuilds and CI artifacts are not
-automatically hardware verified. v0.9.1 and all earlier checkpoints remain available.
+See the [release notes](releases/v0.9.3.md) for hardware results and the UF2 checksum.
