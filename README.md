@@ -25,7 +25,7 @@ See the **[v0.9.2 release and first-time setup instructions](https://github.com/
 - Operate all four machines directly from the touchscreen: enter keys, load SD titles, switch machines, adjust sound and LEDs, and configure Bluetooth devices. No browser, keyboard or joystick is required for menu selection.
 - Keyboard and Nimbus menu controls still work; the web interface remains available for uploads, remote controls and diagnostics.
 - Classic Bluetooth keyboard support on all four machines, with scanning, remembered pairing, automatic reconnection and up to 32 custom key mappings per machine.
-- Sound output, volume controls and ambient LEDs on supported builds.
+- Sound output, volume controls and ambient LEDs on supported builds. See the [Presto Sound Mod](docs/presto/sound-mod.md) for an external speaker.
 - Original SteelSeries Nimbus support: pairing, saved per-machine mappings,
   dead zone/inversion controls and reconnection across machine switches.
 - Tested C64 optimisations: CPU/VIC code in SRAM, packed pixel conversion and
