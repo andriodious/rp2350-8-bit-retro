@@ -60,7 +60,7 @@ Elite, Manic Miner TZX and YU_SKOOL TAP have been tested on hardware. This is a
 ### Touchscreen and BOOT controls
 
 - **Tap the running emulator** to open its keyboard. Tap a key to resume and send that keypress. **SHIFT OFF/ON** changes the legends and the next keypress; **KEYS / MORE KEYS** opens additional keys where available. **RESET** resets the emulator; **SETTINGS** opens SD Titles.
-- **Press physical BOOT** to open SD Titles directly. Tap a filename to load it, or use **UP**, **DOWN** and **BOOT**. The **KEYBOARD** button returns to key entry.
+- **Press physical BOOT** to open SD Titles directly. Use **PG-UP / PG-DOWN** to move a page at a time. Tap a filename to load it, or select it with keyboard/Nimbus controls and activate **BOOT**. The **KEYBOARD** button returns to key entry.
 - **NEXT** opens Configuration: choose a machine, toggle sound or LEDs, and adjust volume or brightness. LED changes apply immediately. The selected machine is remembered for the next power-on; selecting the current machine resumes it.
 - **NEXT** again opens System Status, including **JOYSTICK SETUP** and **KEYBOARD SETUP**. Pair, reconnect or forget devices, configure game controls and add/delete keyboard mappings on the Presto itself. Diagnostics remain web-only.
 - **PREVIOUS / NEXT / EXIT** navigate the settings screens. Repeated physical BOOT presses cycle **SD Titles → Configuration → System Status → emulator**.
