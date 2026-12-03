@@ -43,6 +43,10 @@ controller readouts. Its C64 runtime observer remains available through the web
 API. Controller pairing, maps and reconnect remain visible. Existing saved
 pairing, Wi-Fi and disk-save locations are unchanged. Clock frequency is 250 MHz.
 
+## v0.9.6 four-machine release
+
+Uses the exact combined SD-save test UF2 accepted on hardware, Master image `c000d21e7fde4085`. The other three machines and launcher are byte-identical to v0.9.5. The plugin asset is unchanged. See [release notes](releases/v0.9.6.md) and [verified checkpoint](../checkpoints/master-sd-save-20261203/README.md). Source rebuilds produce a distinct image identity.
+
 ## v0.9.5 four-machine release
 
 This release combines the accepted Master touchscreen payload with the unchanged v0.9.4 launcher and other three machine payloads. It preserves installed apps/settings/saves. The separate Elite Agent asset updates Solid Elite compatibility. See [release notes](releases/v0.9.5.md) and [checkpoint provenance](../checkpoints/master-touch-solid-elite-20261203/README.md). Source rebuilds are distinct from these hardware-accepted payloads.
