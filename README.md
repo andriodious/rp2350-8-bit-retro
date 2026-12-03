@@ -9,9 +9,9 @@ experiment. Original Git history, source notices and licence files are retained.
 
 ## Download and try it
 
-**[Download v0.9.4 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.4/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
+**[Download v0.9.5 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.5/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
 
-See the **[v0.9.4 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.4)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, tap the screen to use the machine keyboard or press BOOT to browse SD titles. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
+See the **[v0.9.5 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.5)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, tap the screen to use the machine keyboard or press BOOT to browse SD titles. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
 
 ## Machines and features
 
@@ -30,6 +30,8 @@ See the **[v0.9.4 release and first-time setup instructions](https://github.com/
   dead zone/inversion controls and reconnection across machine switches.
 - Tested C64 optimisations: CPU/VIC code in SRAM, packed pixel conversion and
   overlapping emulation/display conversion. The RP2350 clock remains 250 MHz.
+
+Version **v0.9.5** fixes Master touchscreen menus with Elite Agent installed and includes a separate [updated Solid Elite plugin](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.5/elite-agent.bin). See [installation and verification notes](docs/releases/v0.9.5.md). Firmware flashing preserves installed plugins; update the plugin separately through the web page.
 
 Version **v0.9.4** automatically loads and runs C64 T64 titles selected from the touchscreen BOOT menu.
 
@@ -124,7 +126,7 @@ https://github.com/user-attachments/assets/648c8668-27c7-495a-b540-f22d90917808
 Start in the extracted release source folder or clone this repository:
 
 ```sh
-git clone --branch v0.9.4 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.5 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
