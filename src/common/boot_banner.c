@@ -71,7 +71,7 @@ static const uint8_t glyphs[][7] = {
 };
 #define ROW_BYTES (BOARD_DISPLAY_ROW_WORDS * 4)
 #define BANNER_ROWS 240
-#define BORROW_STATUS_FB (MACHINE_C64 || MACHINE_SPECTRUM || PRESTO_BEEBJIT_WIRE)
+#define BORROW_STATUS_FB (MACHINE_MASTER || MACHINE_C64 || MACHINE_SPECTRUM || PRESTO_BEEBJIT_WIRE)
 _Static_assert(2 * BANNER_ROWS * ROW_BYTES <= DRIVE_IMAGE_MAX, "banner exceeds upload staging");
 
 static void pixel(uint32_t *fb, int x, int y, unsigned colour) {

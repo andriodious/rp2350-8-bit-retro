@@ -120,7 +120,7 @@ static void *menu_test_malloc(size_t bytes){
  assert(bytes<30000);
 #else
 #if MACHINE_MASTER
- assert(bytes<60000);
+ assert(bytes<10000); // Elite Agent leaves only 24 KB: no pixel-bank allocation.
 #endif
 #endif
  return malloc(bytes);
@@ -237,7 +237,7 @@ int main(void){
  for(unsigned i=0;i<272*241;i++)sram_pixels[i]=(i%241==240)?0:0x12345678;
  step(false,0,100);step(true,100,105);step(true,140,107);
  assert(status_visible && display!=emulator && muted);
-#if MACHINE_C64 || MACHINE_SPECTRUM
+#if MACHINE_MASTER || MACHINE_C64 || MACHINE_SPECTRUM
  assert(render_held);
  assert((const uint32_t *)display[0]>=sram_pixels);
 #endif

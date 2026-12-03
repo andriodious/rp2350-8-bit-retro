@@ -1,0 +1,9 @@
+{
+  "version": "v0.5-solid-test-20261203",
+  "filename": "elite-agent.bin",
+  "sha256": "fdb627aeed38bc97e5c300bc9fd0c78caf46a837434a019f766cd1228d20f68b",
+  "base_commit": "d3969c4867c0cc3fe53a75619231ad76fbe46c44",
+  "supported_disc_sha256": "6f0f076d5d4d7c3c69a435b485aa6b5347d6b5b9637e02ea2126d8b8cffbe5ef",
+  "hardware_validation": "pending",
+  "limitation": "New Solid renderer sideways-RAM backup unavailable through app API; retain last game-owned zero-page sample rather than using old stack offsets."
+}

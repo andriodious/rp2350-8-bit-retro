@@ -1,0 +1,19 @@
+{
+  "release": "v0.9.5",
+  "date": "2026-12-03",
+  "master_image": "a783b90487218678",
+  "c64_image": "1ad12833cbb0d7d4",
+  "master_base": "e02c4cb21f0ce82f6b60f52e8a647a3f8de8bbab",
+  "integration_base": "35b28fd4766125076c3a3d9088d64fb9e8be5ebf",
+  "plugin_commit": "a7a3136f5730797c522291ad51637452ad29b195",
+  "hardware": {
+    "master_touchscreen": "User: confirmed as working, with Elite Agent installed",
+    "solid_elite": "User confirmed working; extended flight/docking not separately verified",
+    "combined": "Repack of individually verified payloads; new combination not separately flashed"
+  },
+  "preservation": "Master bytes equal tested candidate; all other payloads equal v0.9.4; no app/settings/save flash writes",
+  "files": {
+    "elite-agent.bin": "fdb627aeed38bc97e5c300bc9fd0c78caf46a837434a019f766cd1228d20f68b",
+    "rp2350-8-bit-retro-presto.uf2": "386e7a3bcc13fa9aab5bb8624be2922b6504b7523d071f1c0117afbc5ae5e01f"
+  }
+}
