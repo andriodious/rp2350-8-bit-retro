@@ -17,9 +17,11 @@ with tempfile.TemporaryDirectory() as directory:
 #include <stdbool.h>
 #include "c64_abort_record.h"
 static uint64_t now;
+static bool saving;
+void frontend_account_pause(uint64_t us);
 static unsigned menu_steps,polls,watchdogs;
 static uint64_t time_us_64(void){return now;}
-static void frontend_frame_once(void){now+=100;polls++;if(menu_steps)menu_steps--;}
+static void frontend_frame_once(void){now+=100;if(saving){now+=250000;frontend_account_pause(250000);}polls++;if(menu_steps)menu_steps--;}
 static bool boot_status_visible(void){return menu_steps!=0;}
 static void watchdog_update(void){watchdogs++;}
 static void sleep_ms(unsigned ms){now+=(uint64_t)ms*1000;}
@@ -43,6 +45,9 @@ int main(void){
  menu_steps=101;run_frame(&epoch,&stats);
  assert(epoch-prior==now-before&&stats==epoch);
  before=epoch;run_frame(&epoch,&stats);assert(epoch==before);
+ saving=true;before=epoch;run_frame(&epoch,&stats);assert(epoch-before==250000);
+ before=epoch;uint64_t started=now;menu_steps=3;run_frame(&epoch,&stats);
+ assert(epoch-before==now-started); // SD time inside a menu is counted only once.
  // Reset rebases from now on the next main-loop iteration, as before.
  epoch=now;assert((now-epoch)*2==0);
 }

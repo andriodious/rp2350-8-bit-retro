@@ -23,6 +23,7 @@
 #include "machine_if.h"
 #include "app.h"
 #include "drive.h"
+#include "sd_persist.h"
 #include "mem.h"
 #include "system.h"
 #include "board.h"
@@ -190,6 +191,7 @@ static void status_json(char *j, size_t size) {
                      disc, builtin, drive0_saves(), free_ram, (unsigned) (clock_get_hz(clk_sys) / 1000000),
                      (frontend_temp_centi() + 50) / 100, machine_leds(),
                      app_program_json() ? "true" : "false", build, RETRO_IMAGE_ID, RETRO_LAUNCHER_SHA256);
+    if(n>0 && (size_t)n<size){sd_persist_json(j+n,size-n);n+=(int)strlen(j+n);}
 #if BOARD_HAS_NET
     if (n > 0 && (size_t) n < size) {
         net_status_json(j + n, size - (size_t) n);
@@ -405,6 +407,7 @@ static void cmd_machine(api_req_t *r) {
         if (!r->json) printf("MACHINE %s (running)\n", want);
         return;
     }
+    if(!sd_persist_sync()){api_error(r,500,"SD save failed; restart cancelled");return;}
     drive0_sync();              // a game saved a moment ago: keep it
     api_reply(r, 200, "{\"restart\":true}");
     printf("MACHINE %s: restarting (asked by %s)\n", want, r->from ? r->from : "USB");
@@ -423,6 +426,7 @@ static void cmd_machine(api_req_t *r) {
 // ---- Discs
 
 static void cmd_eject(api_req_t *r) {
+    if(!sd_persist_sync()){api_error(r,500,"SD save failed; eject cancelled");return;}
     drive0_eject();             // ("DISC built-in")
     api_reply(r, 200, "{}");
 }
@@ -471,6 +475,7 @@ static void cmd_restore(api_req_t *r) {
         api_error(r, 404, "no save disc in this build");
         return;
     }
+    if(!sd_persist_sync()){api_error(r,500,"SD save failed; restore cancelled");return;}
     drive0_restore();           // ("DISC golden disc restored")
     api_reply(r, 200, "{}");
 }

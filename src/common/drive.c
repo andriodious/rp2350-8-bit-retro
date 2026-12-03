@@ -7,6 +7,7 @@
 #include "hardware/flash.h"
 
 #include "drive.h"
+#include "sd_persist.h"
 #include "machine_if.h"
 #include "mem.h"
 #if MACHINE_C64
@@ -56,6 +57,7 @@ static const uint8_t *save_data(void) {
 
 // the built-in disc into the drive: the save disc if there is one for it, else the golden one
 static void load_builtin(bool boot) {
+    sd_persist_detach();
     s_name[0] = 0;
     s_persist = s_save_ok;
     if (save_head()) machine_drive_load(save_data(), s_save_size, false, boot);
@@ -125,6 +127,7 @@ const char *drive0_source(void) {
 }
 
 bool drive0_insert(const char *name, uint32_t size, bool start_title) {
+    if(!sd_persist_sync())return false;
 #if !MACHINE_C64
     (void)start_title;
 #endif
@@ -165,7 +168,8 @@ bool drive0_insert(const char *name, uint32_t size, bool start_title) {
     if (!dsd && size > DRIVE_IMAGE_MAX / 2) return false;
     uint32_t padded = (size + 255) & ~255u;     // whole sectors
     memset(ram + size, 0, padded - size);
-    s_persist = false;                          // (its writes kept for the session)
+    sd_persist_detach();
+    s_persist = false;                          // Web images remain session-only.
     machine_drive_load(ram, padded, dsd, true);
     snprintf(s_name, sizeof s_name, "%s", name);
     s_last_writes = machine_drive_writes();
@@ -180,11 +184,13 @@ void drive0_unload(void) {
 }
 #endif
 void drive0_eject(void) {
+    if(!sd_persist_sync())return;
     load_builtin(true);
     printf("DISC built-in\n");
 }
 
 void drive0_restore(void) {
+    if(!sd_persist_sync())return;
     if (!s_save_ok) return;
     mem_flash_write_sector(s_head_off, NULL, 0);
     load_builtin(true);
@@ -200,6 +206,7 @@ void drive0_frame(void) {}
 void drive0_sync(void) {}
 #else
 bool drive0_import(uint32_t size, const char **why) {
+    if(!sd_persist_sync()){*why="SD save failed";return false;}
     static uint8_t blk[FLASH_SECTOR_SIZE];
     const uint8_t *img = s_staging;
     if (!s_save_ok) { *why = "this build keeps no save disc"; return false; }
@@ -264,6 +271,7 @@ static void commit(void) {
 // reads it back at the commit); a planned restart keeps it at once (drive0_sync)
 #define SAVE_EVERY (60u * 60u * 50u)
 void drive0_frame(void) {
+    sd_persist_frame();
     if (s_since_commit < SAVE_EVERY) s_since_commit++;
     if (!s_persist) return;
     uint32_t w = machine_drive_writes();
@@ -280,6 +288,7 @@ void drive0_frame(void) {
 }
 
 void drive0_sync(void) {
+    if(!sd_persist_sync())return;
     if (!s_persist) return;
     if (machine_drive_writes() != s_last_writes || s_quiet < 50 || s_pending) {
         s_last_writes = machine_drive_writes();

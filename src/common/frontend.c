@@ -278,9 +278,11 @@ static void frontend_frame_once(void) {
 // Core 1 can finish queued rendering; networking and controller input continue.
 static uint64_t s_menu_paused_us;
 uint64_t frontend_paused_us(void) { return s_menu_paused_us; }
+void frontend_account_pause(uint64_t us) { s_menu_paused_us += us; }
 
 void frontend_frame(void) {
     uint64_t entered = time_us_64();
+    uint64_t accounted = s_menu_paused_us;
     bool paused = false;
     do {
         frontend_frame_once();
@@ -289,6 +291,6 @@ void frontend_frame(void) {
         watchdog_update();
         sleep_ms(20);
     } while (true);
-    if (paused) s_menu_paused_us += time_us_64() - entered;
+    if (paused) s_menu_paused_us = accounted + time_us_64() - entered;
     c64_abort_stage(0);
 }
