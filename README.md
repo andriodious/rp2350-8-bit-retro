@@ -123,6 +123,10 @@ https://github.com/user-attachments/assets/c2f20f99-e762-4cea-ad45-c583d763a71b
 
 https://github.com/user-attachments/assets/648c8668-27c7-495a-b540-f22d90917808
 
+### Solid Elite — BBC Master running Elite Agent
+
+https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
+
 ## Build on a Raspberry Pi or Linux computer
 
 Start in the extracted release source folder or clone this repository:
