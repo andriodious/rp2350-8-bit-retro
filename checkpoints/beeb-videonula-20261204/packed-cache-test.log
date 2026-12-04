@@ -1,0 +1,2 @@
+concurrent complete-row snapshots=79774
+PASS: packed/RGB transitions, all 256 rows, 1000 menu restores, 100000 concurrent publications; row end markers intact.

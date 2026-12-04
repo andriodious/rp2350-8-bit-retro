@@ -1,0 +1,2 @@
+PASS: sample frequency, read timing totals, prefill timing, IRQ containment, and JSON register values.
+{"version": 2, "time_us": 10249840, "irq_calls": 152781, "samples": 2386, "irq_us": 158880, "read_us": 79440, "commit_us": 79440, "rows": 3972, "read_max_us": 20, "prefills": 2002, "prefill_us": 320320, "m0": [11, 22, 33], "m1": [44, 55, 66], "xip_ctrl": 77, "packed_reads": 0, "rgb_reads": 0}

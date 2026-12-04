@@ -1,5 +1,5 @@
 // Included by presto_sd.c; streaming writes use no full-image SRAM allocation.
-#if MACHINE_MASTER
+#if MACHINE_MASTER || MACHINE_BEEB
 #include "sd_persist.h"
 #include "machine_if.h"
 static uint32_t sd_hash_bytes(uint32_t h,const uint8_t *p,unsigned n){while(n--)h=(h^*p++)*16777619u;return h;}

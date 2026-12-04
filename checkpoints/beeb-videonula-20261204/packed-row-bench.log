@@ -1,0 +1,8 @@
+instruction counter: 50.00 instructions per SysTick (run QEMU with -icount shift=0)
+direct_encode_instructions=1640
+triple_encode_instructions=1891 triple_decode_instructions=1401 state_bytes=112
+colors=1 encode_instructions=14545 decode_instructions=2962
+colors=2 encode_instructions=14544 decode_instructions=2962
+colors=4 encode_instructions=14542 decode_instructions=2962
+colors=8 encode_instructions=14538 decode_instructions=2962
+colors=16 encode_instructions=14530 decode_instructions=2962

@@ -159,7 +159,7 @@ if [ $DO_ROMS = 1 ]; then
   say "Fetching the ROMs (beebjit's ROM set)"
   "$ROOT/scripts/fetch-roms.sh" $([ $MACH = beeb ] && echo --beeb)
 fi
-NEED="os/os12.rom general/basic2.rom general/dfs09.rom"
+NEED="os/os12.rom general/basic2.rom general/dfs12.rom"
 [ $MACH = beeb ] || for r in mos dfs viewsht edit basic4 adfs view terminal; do NEED="$NEED mos3.20/$r.rom"; done
 ROMS_MISSING=""
 for r in $NEED; do [ -f "$ROOT/roms/$r" ] || ROMS_MISSING="$ROMS_MISSING roms/$r"; done

@@ -1,0 +1,71 @@
+{
+  "image": "ef10b18517385671",
+  "samples": [
+    {
+      "option": 4,
+      "time_us": 63196674,
+      "speed": 99,
+      "core0": 36,
+      "core1": 34,
+      "free_sram": 17968,
+      "resyncs": 0,
+      "missed_frames": 0,
+      "refill_misses": 0,
+      "packed_reads": 100180,
+      "rgb_reads": 917
+    },
+    {
+      "option": 4,
+      "time_us": 98344619,
+      "speed": 99,
+      "core0": 36,
+      "core1": 34,
+      "free_sram": 17968,
+      "resyncs": 0,
+      "missed_frames": 0,
+      "refill_misses": 0,
+      "packed_reads": 550515,
+      "rgb_reads": 917
+    },
+    {
+      "option": 3,
+      "time_us": 202145982,
+      "speed": 99,
+      "core0": 39,
+      "core1": 32,
+      "free_sram": 17968,
+      "resyncs": 2,
+      "missed_frames": 1,
+      "refill_misses": 0,
+      "packed_reads": 1324590,
+      "rgb_reads": 465506
+    },
+    {
+      "option": 3,
+      "time_us": 261910689,
+      "speed": 99,
+      "core0": 36,
+      "core1": 32,
+      "free_sram": 17968,
+      "resyncs": 3,
+      "missed_frames": 1,
+      "refill_misses": 0,
+      "packed_reads": 2058878,
+      "rgb_reads": 465506
+    },
+    {
+      "option": 3,
+      "time_us": 304905136,
+      "speed": 99,
+      "core0": 36,
+      "core1": 32,
+      "free_sram": 17968,
+      "resyncs": 3,
+      "missed_frames": 1,
+      "refill_misses": 0,
+      "packed_reads": 2609788,
+      "rgb_reads": 465506
+    }
+  ],
+  "user_confirmation": "Both options look and sound clean"
+}

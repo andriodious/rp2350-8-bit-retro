@@ -1,0 +1,1 @@
+PASS: 480,000 RGB rows, IRQ coalescing 1..9 LCD rows, 1,000 menu cycles, within-frame recovery, 256 PSRAM copies/frame versus 480, plus 248 SRAM commits.

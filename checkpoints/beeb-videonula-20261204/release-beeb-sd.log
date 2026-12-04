@@ -1,0 +1,2 @@
+PASS: 1000 repeated save/reload cycles, correct sectors and reusable file slots
+PASS: real Beeb RAM writes, short SSD expansion, first/middle/last sectors, pending-track flush, reload and bounds

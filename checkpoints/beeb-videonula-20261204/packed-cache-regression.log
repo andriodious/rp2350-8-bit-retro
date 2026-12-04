@@ -1,0 +1,5 @@
+PASS lander3 {'matching_frame_records': 3513, 'ram_and_images_exact': True}
+PASS lander4 {'matching_frame_records': 3513, 'ram_and_images_exact': True}
+PASS solid {'matching_frame_records': 6501, 'ram_and_images_exact': True}
+PASS bitmap {'matching_frame_records': 300, 'ram_and_images_exact': True}
+PASS teletext {'matching_frame_records': 300, 'ram_and_images_exact': True}

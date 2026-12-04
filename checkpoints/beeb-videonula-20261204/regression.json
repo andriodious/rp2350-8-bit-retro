@@ -1,0 +1,22 @@
+{
+  "lander3": {
+    "matching_frame_records": 3513,
+    "ram_and_images_exact": true
+  },
+  "lander4": {
+    "matching_frame_records": 3513,
+    "ram_and_images_exact": true
+  },
+  "solid": {
+    "matching_frame_records": 6501,
+    "ram_and_images_exact": true
+  },
+  "bitmap": {
+    "matching_frame_records": 300,
+    "ram_and_images_exact": true
+  },
+  "teletext": {
+    "matching_frame_records": 300,
+    "ram_and_images_exact": true
+  }
+}

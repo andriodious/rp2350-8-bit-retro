@@ -1,5 +1,5 @@
 #include "sd_persist.h"
-#if MACHINE_MASTER
+#if MACHINE_MASTER || MACHINE_BEEB
 #include "machine_if.h"
 #include "frontend.h"
 #include "pico/stdlib.h"
@@ -23,7 +23,9 @@ void sd_persist_attach(const char *n,const uint8_t *p,uint32_t size){
     saved_writes=seen_writes=machine_drive_writes();quiet_since=time_us_64();retry_at=0;
 }
 bool sd_persist_sync(void){
-    if(!name[0] || saved_writes==machine_drive_writes())return true;
+    if(!name[0])return true;
+    machine_sd_flush(); // Complete the old image before eject or replacement.
+    if(saved_writes==machine_drive_writes())return true;
     uint32_t h;
     uint64_t began=time_us_64();
     bool ok=board_sd_checkpoint(name,source_size,source_hash,image_size,&h);

@@ -1,0 +1,16 @@
+{
+  "image": "ef10b18517385671",
+  "experimental": true,
+  "hardware_verified": true,
+  "preserved_non_bbc_blocks": 11134,
+  "replacement_bbc_blocks": 4061,
+  "static_sram_delta_from_profile": 636,
+  "static_sram_delta_from_clean_row_reuse": 880,
+  "additional_psram_bytes": 0,
+  "uf2_sha256": "efef19ebcf7fbe3cffd379be6044038c55d65ba68e334e08c89cba859e2acec3",
+  "source_sha256": "de77427eb1b00650a2ac472f1deef84a4b10ce776ed9ae24d79daaf0a59c6259",
+  "launcher_sha256": "77b712d1cfaa97a505bc01c844fcecd6b448c1996ea546c19403779f45612a0b",
+  "release": "v0.9.7",
+  "date": "2026-12-04",
+  "validation_scope": "Lander options 3 and 4: user confirmed clean colours, display and sound; 99% speed at 250 MHz. Isolated cumulative resyncs retained as a diagnostic observation."
+}

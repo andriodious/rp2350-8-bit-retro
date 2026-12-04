@@ -1,0 +1,4 @@
+PASS: 1000 randomized sequences, full/partial/empty/boundary ranges, dynamic pointers, block heads and continuations; exact metadata and patch order match
+host empty: old 0.822794s new 0.001016s ratio 809.84x (includes population)
+host 32-byte: old 0.831580s new 0.012847s ratio 64.73x (includes population)
+host full-bank: old 2.626353s new 2.077678s ratio 1.26x (includes population)

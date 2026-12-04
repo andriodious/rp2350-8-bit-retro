@@ -1,3 +1,6 @@
+#if MACHINE_BEEB && BEEBJIT_BANK_PROFILE
+#include "bank_profile.h"
+#endif
 #include "firmware_identity.h"
 #include "c64_runtime_diag.h"
 #if NIMBUS_TEST
@@ -257,6 +260,15 @@ static void status_json(char *j, size_t size) {
     extern void c64_audio_diag_json(char *, uint32_t);
     if(n>0 && (size_t)n<size){c64_audio_diag_json(j+n,size-n);n+=(int)strlen(j+n);}
 #endif
+#endif
+#if MACHINE_BEEB && BEEBJIT_BANK_PROFILE
+    if(n>0 && (size_t)n<size){beeb_bank_profile_json(j+n,size-n);n+=(int)strlen(j+n);}
+#endif
+#if PRESTO_NULA_RUNTIME_DIAG
+    extern void beeb_nula_diag_json(char*,uint32_t);
+    extern void board_nula_perf_json(char*,uint32_t);
+    if(n>0 && (size_t)n<size){beeb_nula_diag_json(j+n,size-n);n+=(int)strlen(j+n);}
+    if(n>0 && (size_t)n<size){board_nula_perf_json(j+n,size-n);n+=(int)strlen(j+n);}
 #endif
     if(n>0 && (size_t)n<size){system_failure_json(j+n,size-n);n+=(int)strlen(j+n);}
 #if C64_RUNTIME_DIAG

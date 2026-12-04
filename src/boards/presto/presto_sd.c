@@ -202,7 +202,7 @@ static bool is_disc_name(const char *name) {
 // selectable from the touchscreen. The loader restores it before opening it.
 static bool listed_disc(FILINFO *info) {
     if(info->fattrib & AM_DIR)return false;
-#if MACHINE_MASTER
+#if MACHINE_MASTER || MACHINE_BEEB
     size_t n=strlen(info->fname);
     const char *suffix=".presto-bak";
     size_t tail=strlen(suffix);
@@ -302,7 +302,7 @@ bool board_sd_load_disc(const char *want, bool start_title) {
         return false;
     }
     char name[FF_MAX_LFN + 1];
-#if MACHINE_MASTER
+#if MACHINE_MASTER || MACHINE_BEEB
     // Recover an interrupted replacement when an exact SSD filename is requested.
     if (safe_disc_name(want) && strlen(want)<=71) sd_recover(want);
 #endif
@@ -310,7 +310,7 @@ bool board_sd_load_disc(const char *want, bool start_title) {
         printf("DISC not found: %s\n", want);
         return false;
     }
-    #if MACHINE_MASTER
+    #if MACHINE_MASTER || MACHINE_BEEB
     if(strlen(name)<=71 && !sd_recover(name))return false;
     #endif
     FIL f;
