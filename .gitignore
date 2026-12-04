@@ -19,3 +19,6 @@ secrets.py
 test-assets/elite48/ELITE.SNA
 test-assets/elite48/original.zip
 checkpoints/**/*.uf2
+
+# Local verification output; release evidence is selected under checkpoints/.
+results/

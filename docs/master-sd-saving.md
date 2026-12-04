@@ -1,9 +1,9 @@
-# Master SD SSD persistence — verified, 3 December 2026
+# BBC SD SSD persistence
 
-Master images selected from the SD card (touchscreen or web SD selector) now save
+Master (v0.9.6 onward) and Model B (v0.9.7 onward) images selected from the SD card (touchscreen or web SD selector) now save
 emulated DFS writes back to the same SSD. Direct RAM uploads remain session-only.
 This implementation supports single-sided DFS SSDs with 400 or 800 catalogue sectors,
-up to 71 filename bytes. Other machines and DSDs are unchanged.
+up to 71 filename bytes. C64, Spectrum and DSD support are unchanged.
 
 Writes are committed after one second without further emulated disk writes, or
 before eject/replacement/planned machine switch. A short SSD is expanded to the
@@ -50,3 +50,14 @@ This changes firmware persistence, not the agent's save/error reporting. An agen
 message alone does not prove a successful game save or an SD commit. Existing
 JAMESON-not-found messages are not repaired until a commander has actually been
 saved to this SSD. Published v0.9.5 and verified checkpoints remain untouched.
+
+
+## Model B validation
+
+The Model B also exports its RAM-backed DFS sectors and flushes pending track
+writes before replacing/ejecting an image. Local tests cover 1,000 repeated
+save/reload cycles with reusable file slots. The user confirmed built-in Elite
+saves across reboot and Solid Elite SSD commander save/load across a power cycle
+during the BBC optimisation work. Built-in Elite still uses its established flash
+save path; `sd_save.enabled` applies only to an SSD selected from SD. The v0.9.7
+firmware retains that tested behaviour alongside the VideoNuLA display changes.

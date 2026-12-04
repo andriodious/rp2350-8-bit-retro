@@ -29,8 +29,10 @@ J=${NINJA_JOBS:+-j$NINJA_JOBS}
 ninja -C "$OUT/launcher" $J
 LAUNCHER_SHA=$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$OUT/launcher/presto_launcher.uf2")
 for m in master beeb c64 spectrum; do
+    MACHINE_ARGS=""
+    [ "$m" != beeb ] || MACHINE_ARGS=${BEEB_CMAKE_ARGS:-}
     # shellcheck disable=SC2086
-    [ -f "$OUT/$m/build.ninja" ] || cmake -S "$ROOT" -B "$OUT/$m" -G Ninja -DCMAKE_BUILD_TYPE=Release -DMACHINE=$m $ARGS $SDK_CMAKE_ARGS
+    [ -f "$OUT/$m/build.ninja" ] || cmake -S "$ROOT" -B "$OUT/$m" -G Ninja -DCMAKE_BUILD_TYPE=Release -DMACHINE=$m $ARGS $MACHINE_ARGS $SDK_CMAKE_ARGS
     cmake -S "$ROOT" -B "$OUT/$m" -DRETRO_LAUNCHER_SHA256="$LAUNCHER_SHA"
     ninja -C "$OUT/$m" $J
 done

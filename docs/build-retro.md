@@ -6,7 +6,7 @@ useful rollback firmware, but their CMake caches refer to their original paths.
 ```sh
 scripts/setup.sh --no-build --roms
 . deps/env.sh
-EXTRA_OS_CMAKE_ARGS='-DC64_ABORT_DIAG=ON -DC64_RUNTIME_DIAG=ON' scripts/build-classic-keyboard-four.sh build-release
+scripts/build-release-four.sh build-release
 ```
 
 On Debian/Raspberry Pi OS, `scripts/setup.sh --apt --no-build --roms` can install
@@ -42,6 +42,21 @@ The release firmware has sound controls and hides general web test traces and ra
 controller readouts. Its C64 runtime observer remains available through the web
 API. Controller pairing, maps and reconnect remain visible. Existing saved
 pairing, Wi-Fi and disk-save locations are unchanged. Clock frequency is 250 MHz.
+
+## v0.9.7 four-machine release
+
+The release asset is the exact accepted combined UF2, BBC image
+`ef10b18517385671`. The other machines and launcher match v0.9.6 byte for byte.
+See [release notes](releases/v0.9.7.md) and [checkpoint](../checkpoints/beeb-videonula-20261204/README.md).
+
+The release wrapper passes `BEEBJIT_ADAPTIVE_BANKS=ON` and
+`PRESTO_NULA_DISPLAY_EXPERIMENT=ON` to **Beeb only**, through `BEEB_CMAKE_ARGS`.
+The legacy option name is retained for compatibility; the tested palette output
+is enabled in this release. The NuLA option must not be passed to other machines.
+Frame skipping and the tested SRAM object placement use the BBC target defaults.
+The Model B now embeds DFS 1.20, fetched from the pinned ROM source by setup.
+NuLA diagnostics remain enabled in the accepted firmware. Rebuilding gives a
+new source/image identity; do not replace a verified binary with a rebuild.
 
 ## v0.9.6 four-machine release
 
