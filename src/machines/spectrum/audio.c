@@ -10,6 +10,9 @@
 #include <string.h>
 #define N 4096u
 #define B 256u
+// Match the C64 carrier fade: suppress steady PWM during silence.
+#define IDLE_SAMPLES 4096u
+#define RAMP_SAMPLES 1024u
 static int16_t ring[N];
 static volatile uint32_t head,tail;
 // DMA wraps each 1024-byte buffer even while flash operations defer its IRQ.
@@ -27,6 +30,11 @@ static volatile uint32_t produced, blocks, underruns, tone_remaining;
 static volatile int sid_min=32767,sid_max=-32768;
 static volatile unsigned pwm_min=1023,pwm_max;
 static unsigned tone_phase;
+static unsigned quiet_samples=IDLE_SAMPLES, output_gain;
+static int previous_sample;
+static unsigned last_level, mute_start, mute_gain;
+static bool was_playing;
+static volatile unsigned idle_pwm_gain;
 static bool initialized;
 
 void spectrum_add_sample(int16_t l,int16_t r){int sample=((int32_t)l+r)/2;produced++;if(sample<sid_min)sid_min=sample;if(sample>sid_max)sid_max=sample;uint32_t h=head;if(h-tail>=N)return;ring[h&(N-1)]=((int32_t)l+r)/2;__dmb();head=h+1;}
@@ -34,15 +42,52 @@ int sid_get_buffer_fill(void){return head-tail;}
 static void fill(uint32_t *p){
  for(unsigned i=0;i<B;i++){
   int sample=0;uint32_t t=tail;
-  if(t!=head){__dmb();sample=ring[t&(N-1)];__dmb();tail=t+1;}else underruns++;
+  bool have_sample=t!=head;
+  if(have_sample){__dmb();sample=ring[t&(N-1)];__dmb();tail=t+1;}else underruns++;
   bool test=tone_remaining!=0;
   if(test){sample=(tone_phase++%44)<22?24000:-24000;tone_remaining--;}
-  int level=((enabled||test)&&!status_mute)?512+(sample*(int)(test?50:volume)*1/100)/64:512;
+  bool playing=(enabled||test)&&!status_mute;
+  if(!playing){
+   quiet_samples=IDLE_SAMPLES;
+   output_gain=0;
+  }else if(test||(have_sample&&sample!=previous_sample)){
+   quiet_samples=0;
+  }else if(have_sample&&quiet_samples<IDLE_SAMPLES){
+   quiet_samples++;
+  }
+
+  if(have_sample)previous_sample=sample;
+  int level=playing?512+(sample*(int)(test?50:volume)*1/100)/64:0;
   if(level<0)level=0;if(level>1023)level=1023;
-  if((unsigned)level<pwm_min)pwm_min=level;if((unsigned)level>pwm_max)pwm_max=level;
+  // Freeze the last emitted duty during explicit mute, then ease it to zero.
+  if(!playing){
+   if(was_playing){
+    mute_start=last_level;
+    mute_gain=last_level?RAMP_SAMPLES:0;
+   }
+   if(mute_gain)mute_gain--;
+   level=(int)mute_start;
+  }
+  // Fade around carrier transitions. Starvation alone does not trigger idle.
+  if(quiet_samples==IDLE_SAMPLES){
+   if(output_gain)output_gain--;
+  }else if(output_gain<RAMP_SAMPLES){
+   output_gain++;
+  }
+  unsigned ramp=playing?output_gain:mute_gain;
+  if(ramp!=RAMP_SAMPLES){
+   // Smoothstep: zero slope at both ends of the PWM bias transition.
+   unsigned gain=(ramp*ramp*(3u*RAMP_SAMPLES-2u*ramp))>>20;
+   level=(int)((unsigned)level*gain/RAMP_SAMPLES);
+  }
+  last_level=(unsigned)level;
+  was_playing=playing;
+  if((unsigned)level<pwm_min)pwm_min=level;
+  if((unsigned)level>pwm_max)pwm_max=level;
   // One aligned word updates both PWM compare channels, without a halfword alias.
   p[i]=(uint32_t)level|((uint32_t)level<<16);
  }
+ idle_pwm_gain=was_playing?output_gain:mute_gain;
 }
 static void irq_audio(void){for(int i=0;i<2;i++)if(dma_irqn_get_channel_status(1,channels[i])){dma_irqn_acknowledge_channel(1,channels[i]);blocks++;fill(buffers[i]);dma_channel_set_read_addr(channels[i],buffers[i],false);}}
 void audio_init(void){

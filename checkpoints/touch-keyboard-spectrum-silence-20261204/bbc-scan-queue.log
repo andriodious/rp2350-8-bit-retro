@@ -1,0 +1,4 @@
+beeb: PASS mixed web/touch, repeat, modifiers, BREAK, joystick
+master: PASS mixed web/touch, repeat, modifiers, BREAK, joystick
+c64: PASS mixed web/touch, repeat, modifiers, BREAK, joystick
+spectrum: PASS mixed web/touch, repeat, modifiers, BREAK, joystick

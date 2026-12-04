@@ -1,0 +1,11 @@
+Normalization, ports, dead zone, inversion, keyboard ownership, reset, disconnect and validation passed
+Persistence: reload, per-machine settings, deduplication, interrupted writes, forget and corrupt banks passed
+Progressive retry delays, cap, manual recovery, busy guard and clock wrap passed
+Reconnect listening window, repeated clicks, busy guard and clock wrap passed
+Keyboard host: pairing prompt, CID routing, real HID parser, rollover, truncation, release and late bond rejection passed
+Classic discovery: bounds, crowded list, name retention, BLE ignored, completion and timeout passed
+Actual mapping command: bounds, capacity, replacement, delete and save failure passed
+Shared Wi-Fi gate: initial grace, DHCP timeout, failure, offline retries, recovery, no credentials, radio arbitration and timer wrap passed
+NET no WiFi network saved (!wifi <ssid> <password>)
+NET WiFi chip didn't start
+Radio startup: DHCP, full timeout, no credentials, failed init, exactly-once Bluetooth start: PASS

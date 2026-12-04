@@ -1,0 +1,17 @@
+{
+  "source_sha256": "537c24c1c389af895e50dad8468da37f1a66e9f5726f9cd5a3dfd813045b5acd",
+  "sanitizers": [
+    "address",
+    "undefined"
+  ],
+  "runs": [
+    {
+      "webdiag": false,
+      "result": "PASS Spectrum: exhaustive PCM/volume, DMA, silence/DC, wake, mute, starvation and short beep"
+    },
+    {
+      "webdiag": true,
+      "result": "PASS Spectrum: exhaustive PCM/volume, DMA, silence/DC, wake, mute, starvation and short beep"
+    }
+  ]
+}
