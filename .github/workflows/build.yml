@@ -109,8 +109,11 @@ jobs:
       - uses: actions/checkout@v5
       - name: Elite (for the Elite scenarios)
         run: scripts/fetch-elite.sh
-      - name: The Model B's ROMs
-        run: scripts/fetch-roms.sh --beeb
+      - name: The Model B's release and legacy test ROMs
+        run: |
+          scripts/fetch-roms.sh --beeb
+          curl -fsSL --retry 5 -o roms/general/dfs09.rom https://raw.githubusercontent.com/scarybeasts/beebjit/master/roms/DFS-0.9.rom
+          echo 'ea8230cf0e93bd874df81d12f797a2cbd5038dca6b3cdd05d4193673086f9a6c  roms/general/dfs09.rom' | sha256sum -c -
       - name: QEMU and the Arm toolchain
         if: matrix.target == 'qemu'
         run: |
@@ -123,6 +126,8 @@ jobs:
           src/machines/beeb/harness/build.sh ${{ matrix.target }}
           src/machines/beeb/harness/tests.sh ${{ matrix.target }}
           JIT=1 src/machines/beeb/harness/tests.sh ${{ matrix.target }}
+          BBC_TEST_FIXTURE=legacy src/machines/beeb/harness/tests.sh ${{ matrix.target }}
+          BBC_TEST_FIXTURE=legacy JIT=1 src/machines/beeb/harness/tests.sh ${{ matrix.target }}
 
   retro:
     name: Combined Presto platform
@@ -154,10 +159,13 @@ jobs:
           /tmp/mapping-test
           cc -Wall -Wextra -Werror -fsanitize=address,undefined -Isrc/boards/presto tests/bluetooth/reconnect_test.c -o /tmp/reconnect-test
           /tmp/reconnect-test
-      - name: Build and verify combined firmware
+      - name: Release Rust toolchain and 1581 target
+        run: rustup toolchain install 1.100.0 --profile minimal --target thumbv8m.main-none-eabi
+      - name: Build and verify the combined release configuration
         run: |
           . deps/env.sh
-          scripts/build-retro.sh
+          python3 tests/release_recipe_test.py
+          RUSTUP_TOOLCHAIN=1.100.0 scripts/build-release-four.sh build-retro
           python3 tests/bluetooth/firmware_test.py build-retro "$(command -v arm-none-eabi-nm)"
       - uses: actions/upload-artifact@v6
         with:
