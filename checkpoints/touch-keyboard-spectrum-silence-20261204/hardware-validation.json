@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-04",
+  "user_confirmation": "all passed",
+  "release_authorization": "great, lets release",
+  "images": {
+    "master": "9393f8b85baac74f",
+    "c64": "29073e85857cbef4",
+    "beeb": "171954b9826448e9",
+    "spectrum": "16c7ee385f0bc8ff"
+  },
+  "scope": [
+    "BBC built-in Elite and Solid Elite touch screen transitions",
+    "Spectrum idle noise, sound and touch regression",
+    "Master and C64 earlier hardware passes retained"
+  ],
+  "measurements": "No new numeric status samples supplied for this acceptance."
+}

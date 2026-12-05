@@ -1,0 +1,4202 @@
+[
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1000,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1001,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1002,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1003,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1004,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1005,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1006,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1007,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1008,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1009,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1010,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1011,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1012,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1013,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1014,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1015,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1016,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1017,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1018,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1019,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1020,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1021,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1022,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1023,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1024,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1025,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1026,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1027,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1028,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1029,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1030,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1031,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1032,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1033,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1034,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1035,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1036,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1037,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1038,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1039,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1040,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1041,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1042,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1043,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1044,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1045,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1046,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1047,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1048,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1049,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1500,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1501,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1502,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1503,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1504,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1505,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1506,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1507,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1508,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1509,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1510,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1511,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1512,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1513,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1514,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1515,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1516,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1517,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1518,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1519,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1520,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1521,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1522,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1523,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1524,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1525,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1526,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1527,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1528,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1529,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1530,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1531,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1532,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1533,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1534,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1535,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1536,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1537,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1538,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1539,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1540,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1541,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1542,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1543,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1544,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1545,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1546,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1547,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1548,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1549,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1550,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1551,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1552,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1553,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1554,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1555,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1556,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1557,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1558,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1559,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1560,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1561,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1562,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1563,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1564,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1565,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1566,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1567,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1568,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1569,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1570,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1571,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1572,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1573,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1574,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1575,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1576,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1577,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1578,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1579,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1580,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1581,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1582,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1583,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1584,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1585,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1586,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1587,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1588,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1589,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1590,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1591,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1592,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1593,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1594,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1595,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1596,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1597,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1598,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1599,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1600,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1601,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1602,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1603,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1604,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1605,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1606,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1607,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1608,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1609,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1610,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1611,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1612,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1613,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1614,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1615,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1616,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1617,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1618,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1619,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1620,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1621,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1622,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1623,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1624,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1625,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1626,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1627,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1628,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1629,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1630,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1631,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1632,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1633,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1634,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1635,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1636,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1637,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1638,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1639,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1640,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1641,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1642,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1643,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1644,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1645,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1646,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1647,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1648,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1649,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1650,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1651,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1652,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1653,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1654,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1655,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1656,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1657,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1658,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1659,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1660,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1661,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1662,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1663,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1664,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1665,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1666,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1667,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1668,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1669,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1670,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1671,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1672,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1673,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1674,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1675,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1676,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1677,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1678,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1679,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1680,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1681,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1682,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1683,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1684,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1685,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1686,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1687,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1688,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1689,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1690,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1691,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1692,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1693,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1694,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1695,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1696,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1697,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1698,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 1699,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2000,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2001,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2002,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2003,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2004,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2005,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2006,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2007,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2008,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2009,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2010,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2011,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2012,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2013,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2014,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2015,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2016,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2017,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2018,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2019,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2020,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2021,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2022,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2023,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2024,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2025,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2026,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2027,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2028,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2029,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2030,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2031,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2032,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2033,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2034,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2035,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2036,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2037,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2038,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2039,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2040,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2041,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2042,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2043,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2044,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2045,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2046,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2047,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2048,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "builtin",
+    "hold": 10,
+    "phase": 2049,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1000,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1001,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1002,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1003,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1004,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1005,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1006,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1007,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1008,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1009,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1010,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1011,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1012,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1013,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1014,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1015,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1016,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1017,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1018,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1019,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1020,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1021,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1022,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1023,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1024,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1025,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1026,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1027,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1028,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1029,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1030,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1031,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1032,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1033,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1034,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1035,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1036,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1037,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1038,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1039,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1040,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1041,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1042,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1043,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1044,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1045,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1046,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1047,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1048,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1049,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1500,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1501,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1502,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1503,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1504,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1505,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1506,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1507,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1508,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1509,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1510,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1511,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1512,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1513,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1514,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1515,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1516,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1517,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1518,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1519,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1520,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1521,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1522,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1523,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1524,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1525,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1526,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1527,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1528,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1529,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1530,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1531,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1532,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1533,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1534,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1535,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1536,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1537,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1538,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1539,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1540,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1541,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1542,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1543,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1544,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1545,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1546,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1547,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1548,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1549,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1550,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1551,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1552,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1553,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1554,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1555,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1556,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1557,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1558,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1559,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1560,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1561,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1562,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1563,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1564,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1565,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1566,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1567,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1568,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1569,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1570,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1571,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1572,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1573,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1574,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1575,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1576,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1577,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1578,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1579,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1580,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1581,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1582,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1583,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1584,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1585,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1586,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1587,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1588,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1589,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1590,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1591,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1592,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1593,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1594,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1595,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1596,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1597,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1598,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1599,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1600,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1601,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1602,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1603,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1604,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1605,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1606,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1607,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1608,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1609,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1610,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1611,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1612,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1613,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1614,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1615,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1616,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1617,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1618,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1619,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1620,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1621,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1622,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1623,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1624,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1625,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1626,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1627,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1628,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1629,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1630,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1631,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1632,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1633,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1634,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1635,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1636,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1637,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1638,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1639,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1640,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1641,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1642,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1643,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1644,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1645,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1646,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1647,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1648,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1649,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1650,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1651,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1652,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1653,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1654,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1655,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1656,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1657,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1658,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1659,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1660,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1661,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1662,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1663,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1664,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1665,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1666,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1667,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1668,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1669,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1670,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1671,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1672,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1673,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1674,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1675,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1676,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1677,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1678,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1679,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1680,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1681,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1682,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1683,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1684,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1685,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1686,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1687,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1688,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1689,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1690,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1691,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1692,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1693,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1694,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1695,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1696,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1697,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1698,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 1699,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2000,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2001,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2002,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2003,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2004,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2005,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2006,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2007,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2008,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2009,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2010,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2011,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2012,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2013,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2014,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2015,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2016,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2017,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2018,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2019,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2020,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2021,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2022,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2023,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2024,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2025,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2026,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2027,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2028,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2029,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2030,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2031,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2032,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2033,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2034,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2035,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2036,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2037,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2038,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2039,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2040,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2041,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2042,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2043,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2044,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2045,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2046,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2047,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2048,
+    "ship": 19,
+    "view": 0
+  },
+  {
+    "game": "solid",
+    "hold": 10,
+    "phase": 2049,
+    "ship": 19,
+    "view": 0
+  }
+]

@@ -294,7 +294,8 @@ static uint32_t s_frame_crc;
  * k_key_hold_frames. KEY is SPACE, RETURN, ESCAPE, F0..F9, UP, DOWN, LEFT,
  * RIGHT, SHIFT, CTRL, or one character (letters as capitals).
  */
-enum { k_max_key_events = 128, k_key_hold_frames = 5 };
+enum { k_max_key_events = 128 };
+static uint32_t s_key_hold_frames = 5;
 static uint32_t s_key_frames[k_max_key_events];
 static uint8_t s_key_done[k_max_key_events];
 static uint8_t s_key_codes[k_max_key_events];
@@ -355,6 +356,9 @@ parse_keys(const char* p_spec) {
 }
 
 static uint32_t s_key_timer_id;
+#ifdef BEEBJIT_TOUCH_KEYS_TEST
+#include "harness_keys.inc"
+#endif
 
 /* The key events, at their exact cycles: a timer, restarted for each. */
 static void
@@ -368,10 +372,13 @@ key_timer_fired(void* p) {
   (void) timing_stop_timer(p_timing, s_key_timer_id);
   for (i = 0; i < s_num_keys; ++i) {
     uint64_t t_down = ((uint64_t) s_key_frames[i] * 40000);
-    uint64_t t_up = (t_down + ((uint64_t) k_key_hold_frames * 40000));
+    uint64_t t_up = (t_down + ((uint64_t) s_key_hold_frames * 40000));
     if (!(s_key_done[i] & 1)) {
       if (t_down <= now) {
         s_key_done[i] |= 1;
+#ifdef BEEBJIT_TOUCH_KEYS_TEST
+        if(s_touch_keys || s_web_keys) touch_test_key(s_key_codes[i]); else
+#endif
         keyboard_system_key_pressed(p_keyboard, s_key_codes[i]);
       } else if ((next < 0) || ((int64_t) t_down < next)) {
         next = (int64_t) t_down;
@@ -380,6 +387,9 @@ key_timer_fired(void* p) {
     if ((s_key_done[i] & 1) && !(s_key_done[i] & 2)) {
       if (t_up <= now) {
         s_key_done[i] |= 2;
+#ifdef BEEBJIT_TOUCH_KEYS_TEST
+        if(!s_touch_keys && !s_web_keys)
+#endif
         keyboard_system_key_released(p_keyboard, s_key_codes[i]);
       } else if ((next < 0) || ((int64_t) t_up < next)) {
         next = (int64_t) t_up;
@@ -429,6 +439,10 @@ frame_callback(void* p, uint64_t cycles) {
   (void) p;
   (void) cycles;
   s_frames++;
+#ifdef BEEBJIT_TOUCH_KEYS_TEST
+  if(s_touch_commands && s_frames==s_touch_at) api_touch_keys(s_touch_commands);
+  if(s_touch_keys || s_web_keys) api_frame();
+#endif
 #if BEEBJIT_NULA_PALETTE_EXPERIMENT
   if(s_do_frame_trace && s_frames>=1500){
    uint32_t h=2166136261u;
@@ -636,6 +650,12 @@ main(int argc, char** argv) {
   for (i = 1; i < argc; ++i) {
     const char* p_arg = argv[i];
     int has_1 = ((i + 1) < argc);
+#ifdef BEEBJIT_TOUCH_KEYS_TEST
+    if (has_1 && !strcmp(p_arg,"-touch-commands")) {s_touch_keys=1;s_touch_commands=argv[++i];continue;}
+    if (has_1 && !strcmp(p_arg,"-touch-at")) {s_touch_at=strtoul(argv[++i],NULL,0);continue;}
+    if (!strcmp(p_arg,"-touch-keys")) {s_touch_keys=1;continue;}
+    if (!strcmp(p_arg,"-web-keys")) {s_web_keys=1;continue;}
+#endif
     if (has_1 && !strcmp(p_arg, "-cycles")) {
       config.stop_cycles = strtoull(argv[++i], NULL, 0);
     } else if (!strcmp(p_arg, "-legacy-golden-fixture")) {
@@ -685,6 +705,8 @@ main(int argc, char** argv) {
     } else if (has_1 && !strcmp(p_arg, "-type")) {
       s_p_type = argv[++i];
       config.terminal_flag = 1;
+    } else if (has_1 && !strcmp(p_arg, "-key-hold")) {
+      s_key_hold_frames = strtoul(argv[++i], NULL, 0);
     } else if (has_1 && !strcmp(p_arg, "-keys")) {
       parse_keys(argv[++i]);
     } else if (has_1 && !strcmp(p_arg, "-type-after")) {

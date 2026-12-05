@@ -63,6 +63,14 @@ static uint32_t s_frames;
 
 /* ---- Keys ---- */
 
+void machine_touch_key_begin(int code) {
+  if (s_keyboard) keyboard_touch_scan_begin(s_keyboard, code);
+}
+bool machine_touch_key_scanned(void) {
+  return s_keyboard && keyboard_touch_scan_seen(s_keyboard);
+}
+
+
 /* BBC matrix code (row << 4 | column) -> beebjit key (0: none). */
 static uint8_t s_matrix_keys[0x80];
 
