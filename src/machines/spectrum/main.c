@@ -17,7 +17,9 @@
 #include "line_queue.h"
 extern const uint8_t spectrum_elite[];
 extern const unsigned spectrum_elite_size;
+#if WITH_SOUND
 void spectrum_add_sample(int16_t,int16_t);
+#endif
 static uint16_t pixels[256][482] __attribute__((aligned(4))),black[482];
 static const uint16_t *rows[481];
 static uint16_t palette[16];
@@ -69,7 +71,10 @@ static void convert_job(const spectrum_job_t *job){
  d[0]=d[1]=palette[line[x]&15];d[2]=palette[line[x+1]&15];}
 }
 static void core1(void){
- flash_safe_execute_core_init();audio_init();
+ flash_safe_execute_core_init();
+#if WITH_SOUND
+ audio_init();
+#endif
  for(;;){
   spectrum_job_t job;
   if(spectrum_queue_pop(&queue,&job)){
@@ -84,7 +89,14 @@ static void core1(void){
   __wfe();
  }
 }
-void spectrum_audio(const float *p,int n){for(int i=0;i<n;i++){int s=(int)(p[i]*24000.0f);if(s>32767)s=32767;if(s< -32768)s=-32768;spectrum_add_sample(s,s);}}
+void spectrum_audio(const float *p,int n){
+#if WITH_SOUND
+ for(int i=0;i<n;i++){int s=(int)(p[i]*24000.0f);if(s>32767)s=32767;if(s< -32768)s=-32768;spectrum_add_sample(s,s);}
+#else
+ (void)p;
+ (void)n;
+#endif
+}
 const char *machine_name(void){return "spectrum";}
 void MACHINE_KEY_IMPL(int code,bool down){if(code>=0)spectrum_key((unsigned)code,down);}
 void machine_key_sdl(uint32_t code,bool down){
