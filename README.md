@@ -9,9 +9,9 @@ experiment. Original Git history, source notices and licence files are retained.
 
 ## Download and try it
 
-**[Download v0.9.7 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.7/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
+**[Download v0.9.8 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.8/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
 
-See the **[v0.9.7 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.7)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, tap the screen to use the machine keyboard or press BOOT to browse SD titles. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
+See the **[v0.9.8 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.8)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, tap the screen to use the machine keyboard or press BOOT to browse SD titles. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
 
 ## Machines and features
 
@@ -30,6 +30,8 @@ See the **[v0.9.7 release and first-time setup instructions](https://github.com/
   dead zone/inversion controls and reconnection across machine switches.
 - Tested C64 optimisations: CPU/VIC code in SRAM, packed pixel conversion and
   overlapping emulation/display conversion. The RP2350 clock remains 250 MHz.
+
+Version **v0.9.8** improves touchscreen key taps across all four machines and removes Spectrum audio noise during silence. On the BBC Model B, taps now wait for the keyboard scan, fixing missed or carried-over taps in Elite. The combined firmware was tested on Presto. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.8).
 
 Version **v0.9.7** adds **palette-only VideoNuLA support** to the BBC Model B, faster sideways-bank handling for Solid Elite, clean disc-cache reclamation, and SD SSD saving for the Model B. Lander's VideoNuLA and Archimedes-colour modes are hardware-tested at **99% speed**, with clean graphics and sound. See the [release notes and validation limits](docs/releases/v0.9.7.md).
 
@@ -146,7 +148,7 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 Start in the extracted release source folder or clone this repository:
 
 ```sh
-git clone --branch v0.9.7 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.8 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
@@ -213,11 +215,11 @@ these records, so rolling back can require re-pairing devices and restoring sett
 
 ## Status and contributions
 
-The v0.9.7 download is the exact firmware tested on Presto hardware. See the [release notes](docs/releases/v0.9.7.md) for VideoNuLA validation, SD saving and the firmware checksum.
+The v0.9.8 download is the exact firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.8) for touchscreen and sound validation, installation and the firmware checksum.
 
 Release documentation is committed separately. Future rebuilds are not automatically hardware verified. v0.9.1 and previous checkpoints remain unchanged. Compatibility with every game or Bluetooth device is not implied.
 
-See [release notes](docs/releases/v0.9.7.md), [credits](CREDITS.md), and
+See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.8), [credits](CREDITS.md), and
 [contribution guidance](CONTRIBUTING.md). The inherited [upstream README](UPSTREAM-README.md)
 and technical documents remain available as historical and engineering references.
 
