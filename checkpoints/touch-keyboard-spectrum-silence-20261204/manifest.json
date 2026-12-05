@@ -1,0 +1,36 @@
+{
+  "experimental": false,
+  "hardware_validation": {
+    "beeb": "User confirmed passed on Presto",
+    "master": "User confirmed passed on Presto",
+    "c64": "User confirmed passed on Presto",
+    "spectrum": "User confirmed passed on Presto"
+  },
+  "baseline_release": "v0.9.7",
+  "baseline_commit": "184387f3a7aabff6de1baa5af6a6c30d5d3427af",
+  "base_uf2_sha256": "1ec3071c1a722dd1380a32ac35341ce43ffc71732461ff80f319c57e0808a3b0",
+  "images": {
+    "master": "9393f8b85baac74f",
+    "c64": "29073e85857cbef4",
+    "beeb": "171954b9826448e9",
+    "spectrum": "16c7ee385f0bc8ff"
+  },
+  "uf2_sha256": "406349f57511c8ed48a4c77b381ed5bd9cdb1045d143c72faef0690c83d6a71a",
+  "source_sha256": "0a35b14fb4708fbfb5e6176633133c09a4d2b5af4f63f8c7d025f7ab9f43de58",
+  "preserved_blocks": {
+    "master": 3680,
+    "c64": 4626,
+    "launcher": 28
+  },
+  "replacement_blocks": {
+    "beeb": 4062,
+    "spectrum": 2801
+  },
+  "launcher_sha256": "77b712d1cfaa97a505bc01c844fcecd6b448c1996ea546c19403779f45612a0b",
+  "writes_app_settings_or_save_regions": false,
+  "release_unchanged_sha256": "efef19ebcf7fbe3cffd379be6044038c55d65ba68e334e08c89cba859e2acec3",
+  "hardware_verified": true,
+  "date": "2026-12-04",
+  "release": "v0.9.8",
+  "validation_scope": "User confirmed all passed on Presto after the generic BBC tap and Spectrum idle-audio changes; Master and C64 payloads retain prior hardware passes."
+}

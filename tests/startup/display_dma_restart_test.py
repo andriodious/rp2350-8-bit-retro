@@ -5,6 +5,7 @@ RP2350 bus timing, PIO execution or the physical display.
 """
 from pathlib import Path
 import os
+import re
 import subprocess
 import tempfile
 
@@ -22,7 +23,17 @@ def function(signature):
     return source[start:end] + "\n"
 
 
-production = function("static void __not_in_flash_func(load_colours)")
+# The host fixture models the standard scanout path, not VideoNuLA mode.
+# Include the production row configuration omitted by the function extractor.
+row_config = re.search(
+    r"^#else\n(#define DISPLAY_ROW_WORDS [^\n]+\n"
+    r"#define DISPLAY_ROW_START [^\n]+\n)#endif$",
+    source, re.MULTILINE,
+)
+if row_config is None:
+    raise RuntimeError("standard display DMA row configuration not found")
+production = row_config.group(1)
+production += function("static void __not_in_flash_func(load_colours)")
 production += source[source.index("// Called only in the vertical blank interrupt"):
                      source.index("static void lcd_command")]
 production += function("const uint16_t *const *board_display_get_rows")
