@@ -14,8 +14,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Host tools
         run: sudo apt-get update && sudo apt-get install -y ninja-build
-      - name: Rust target for the 1581 core
-        run: rustup target add thumbv8m.main-none-eabi
+      - name: Release Rust toolchain and 1581 target
+        run: rustup toolchain install 1.100.0 --profile minimal --target thumbv8m.main-none-eabi
       - uses: actions/cache@v5
         with:
           path: deps
@@ -25,7 +25,7 @@ jobs:
       - name: Build four-machine release configuration
         run: |
           . deps/env.sh
-          EXTRA_OS_CMAKE_ARGS='-DC64_ABORT_DIAG=ON -DC64_RUNTIME_DIAG=ON' scripts/build-classic-keyboard-four.sh build-release
+          RUSTUP_TOOLCHAIN=1.100.0 scripts/build-release-four.sh build-release
           python3 tests/bluetooth/firmware_test.py build-release "$(command -v arm-none-eabi-nm)"
       - uses: actions/upload-artifact@v6
         with:
