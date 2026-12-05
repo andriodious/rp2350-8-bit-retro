@@ -638,6 +638,10 @@ main(int argc, char** argv) {
     int has_1 = ((i + 1) < argc);
     if (has_1 && !strcmp(p_arg, "-cycles")) {
       config.stop_cycles = strtoull(argv[++i], NULL, 0);
+    } else if (!strcmp(p_arg, "-legacy-golden-fixture")) {
+      /* Fixed inputs used by the historical pixel and frame references. */
+      for (int bank = 4; bank <= 7; ++bank) config.is_sideways_ram[bank] = 0;
+      config.p_rom_names[14] = "roms/general/dfs09.rom";
     } else if (has_1 && !strcmp(p_arg, "-os")) {
       config.p_os_rom = argv[++i];
     } else if (((i + 2) < argc) && !strcmp(p_arg, "-rom")) {
