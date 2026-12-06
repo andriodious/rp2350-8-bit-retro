@@ -47,10 +47,26 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMACHINE=${{ matrix.machine }} -DBOARD=${{ matrix.board }} $F
           ninja -C build
           ls -la build/*.uf2
+      - name: Verify and record matching firmware symbols
+        run: |
+          cd build
+          for uf2 in *.uf2; do
+            test -s "$uf2"
+            test -s "${uf2%.uf2}.elf"
+            test -s "${uf2%.uf2}.elf.map"
+          done
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT
+          sha256sum *.uf2 *.elf *.elf.map SOURCE_COMMIT > SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.machine }}-${{ matrix.board }}-${{ matrix.features == 'plain' && 'plain' || 'sound-ambient' }}
-          path: build/*.uf2
+          if-no-files-found: error
+          path: |
+            build/*.uf2
+            build/*.elf
+            build/*.elf.map
+            build/SOURCE_COMMIT
+            build/SHA256SUMS
 
   # The program hook, built with a small test program on each machine.
   app:
@@ -167,7 +183,26 @@ jobs:
           python3 tests/release_recipe_test.py
           RUSTUP_TOOLCHAIN=1.100.0 scripts/build-release-four.sh build-retro
           python3 tests/bluetooth/firmware_test.py build-retro "$(command -v arm-none-eabi-nm)"
+      - name: Verify and record matching combined firmware symbols
+        run: |
+          cd build-retro
+          test -s rp2350-8-bit-retro-presto.uf2
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT
+          sha256sum rp2350-8-bit-retro-presto.uf2 SOURCE_COMMIT > SHA256SUMS
+          for stem in launcher/presto_launcher master/presto_master beeb/presto_beebjit c64/presto_c64 spectrum/presto_spectrum; do
+            test -s "$stem.uf2"
+            test -s "$stem.elf"
+            test -s "$stem.elf.map"
+            sha256sum "$stem.uf2" "$stem.elf" "$stem.elf.map" >> SHA256SUMS
+          done
       - uses: actions/upload-artifact@v6
         with:
           name: rp2350-8-bit-retro-presto
-          path: build-retro/rp2350-8-bit-retro-presto.uf2
+          if-no-files-found: error
+          path: |
+            build-retro/rp2350-8-bit-retro-presto.uf2
+            build-retro/*/*.uf2
+            build-retro/*/*.elf
+            build-retro/*/*.elf.map
+            build-retro/SOURCE_COMMIT
+            build-retro/SHA256SUMS

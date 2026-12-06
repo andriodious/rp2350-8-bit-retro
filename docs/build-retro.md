@@ -43,6 +43,21 @@ controller readouts. Its C64 runtime observer remains available through the web
 API. Controller pairing, maps and reconnect remain visible. Existing saved
 pairing, Wi-Fi and disk-save locations are unchanged. Clock frequency is 250 MHz.
 
+## GitHub build artifacts and symbols
+
+Each uploaded firmware artifact includes its UF2, matching `.elf` and `.elf.map`
+files, `SOURCE_COMMIT` and `SHA256SUMS`. The combined artifact keeps the branded
+UF2 at its root and the original component UF2/ELF/map files in `launcher/`,
+`master/`, `beeb/`, `c64/` and `spectrum/`. Missing symbol files fail the job
+before upload.
+
+When checkpointing a hardware-tested build, download the entire artifact from
+that same workflow run before its normal Actions retention period expires.
+Extract it and run `sha256sum -c SHA256SUMS` from the artifact root, then preserve
+the source at `SOURCE_COMMIT` alongside it. Use these original ELF/map files for
+fault addresses; symbols from a later rebuild may not match the tested UF2.
+This applies to future workflow runs and does not add symbols to older artifacts.
+
 ## v0.9.7 four-machine release
 
 The release asset is the exact accepted combined UF2, BBC image
