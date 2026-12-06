@@ -83,9 +83,12 @@ static void reset_audio(void){
 #endif
 }
 
+#ifndef AUDIO_PCM_GAIN
+#define AUDIO_PCM_GAIN 8
+#endif
 static unsigned expected_level(int sample,unsigned percent,bool audible,bool test){
  int64_t v=512;
- if(audible) v+=(int64_t)sample*(test?50:percent)*(test?1:8)/6400;
+ if(audible) v+=(int64_t)sample*(test?50:percent)*(test?1:AUDIO_PCM_GAIN)/6400;
  if(v<0)v=0;if(v>1023)v=1023;return (unsigned)v;
 }
 static void check_word(uint32_t word,unsigned expected){assert((word&65535)==expected);assert((word>>16)==expected);}

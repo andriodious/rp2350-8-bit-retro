@@ -1,0 +1,5 @@
+PASS: actual touchscreen API accepted 200/200 N phases; Krait still waiting
+PASS: unchanged web three-frame tap still reproduces the missed input
+PASS: N, SPACE and F0 reach flight
+PASS: commander-save of E.AA returns to Krait; fresh boot between operations
+PASS: commander-load of E.AA returns to Krait; fresh boot between operations

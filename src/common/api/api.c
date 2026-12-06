@@ -103,22 +103,37 @@ static bool flag(const char *args, bool now) {
 #endif
 #define KEYQ 64
 #define KEY_BREAK 0x80
+#define KEY_TOUCH_HOLD 0x200
+#if MACHINE_SPECTRUM
+#define TOUCH_HOLD_FRAMES 20
+#elif MACHINE_C64 || MACHINE_BEEB
+#define TOUCH_HOLD_FRAMES 10
+#else
+#define TOUCH_HOLD_FRAMES 5
+#endif
 static uint16_t s_keyq[KEYQ];
 static uint8_t s_keyq_head, s_keyq_tail;
 
-static void queue_key(bool down, unsigned code) {
+static void queue_key(bool down, unsigned code, bool touch_hold) {
     uint8_t next = (uint8_t) ((s_keyq_head + 1) % KEYQ);
     if (next == s_keyq_tail || (code > (MACHINE_C64 ? 134u : MACHINE_SPECTRUM ? 133u : 0x7fu) && code != KEY_BREAK)) return;
-    s_keyq[s_keyq_head] = (uint16_t) (code | (down ? 0x100 : 0));
+    s_keyq[s_keyq_head] = (uint16_t) (code | (down ? 0x100 : 0) |
+        (touch_hold && code != KEY_BREAK ? KEY_TOUCH_HOLD : 0));
     s_keyq_head = next;
 }
 
 void api_frame(void) {
-    // a key stays down for 3 frames, and up for 2 before anything else goes down (or the MOS
-    // misses the gap between two presses of the same key)
+    // Ordinary keys stay down for 3 frames. Touchscreen taps use each
+    // machine's tested duration to span slow game keyboard polls. Keep the
+    // duration on each queued press. Spectrum touch releases need 5 frames
+    // so its ROM recognises separate taps instead of continuing autorepeat.
     static uint32_t frames, last_down, last_up;
+    static unsigned hold_frames = 3;
 #if MACHINE_SPECTRUM
+    static unsigned release_frames = 2;
     static uint32_t joystick_down_frame[5];
+#else
+    const unsigned release_frames = 2;
 #endif
     frames++;
     while (s_keyq_head != s_keyq_tail) {
@@ -126,7 +141,17 @@ void api_frame(void) {
         bool down = e & 0x100;
         unsigned code = e & 0xff;
         bool joystick = MACHINE_SPECTRUM && code >= 129 && code <= 133;
-        if (!joystick && (frames - last_down < 3 || (down && frames - last_up < 2))) break;
+        unsigned effective_hold=hold_frames;
+        // BBC software may scan directly or use MOS. End a touch tap after
+        // its matrix position was selected while down, with a two-frame
+        // minimum for keyboard debounce and a ten-frame unread timeout.
+        // No disc identity or game address is involved; modifiers remain
+        // down until the following key is released.
+#if MACHINE_BEEB
+        if (!down && (e & KEY_TOUCH_HOLD) && code>1 && code!=KEY_BREAK && machine_touch_key_scanned())
+            effective_hold=2;
+#endif
+        if (!joystick && (frames - last_down < effective_hold || (down && frames - last_up < release_frames))) break;
 #if MACHINE_SPECTRUM
         // Preserve even a quick tap for one emulated frame; directions can overlap.
         if (joystick && !down && joystick_down_frame[code-129] == frames) break;
@@ -136,22 +161,39 @@ void api_frame(void) {
         if (code == KEY_BREAK) {
             if (down) machine_break();
         } else {
+#if MACHINE_BEEB
+            if (down && (e & KEY_TOUCH_HOLD)) machine_touch_key_begin((int)code);
+            else if (!down && (e & KEY_TOUCH_HOLD)) machine_touch_key_begin(-1);
+#endif
             machine_key((int) code, down);
         }
         if (!joystick) {
-            if (down) last_down = frames;
-            else last_up = frames;
+            if (down) {
+                last_down = frames;
+                hold_frames = (e & KEY_TOUCH_HOLD) ? TOUCH_HOLD_FRAMES : 3;
+            }
+            else {
+                last_up = frames;
+#if MACHINE_BEEB
+                // A scan-shortened key-up must release its modifiers in the
+                // same frame, rather than waiting for the unread timeout.
+                hold_frames = 0;
+#endif
+#if MACHINE_SPECTRUM
+                release_frames = (e & KEY_TOUCH_HOLD) ? 5 : 2;
+#endif
+            }
         }
     }
 }
 
 // "d<hex>" / "u<hex>" / "b", space separated: keys down and up by matrix code, b is BREAK
-static void cmd_keys(api_req_t *r) {
-    for (const char *p = r->args; *p;) {
+static void queue_keys(const char *commands, bool touch_hold) {
+    for (const char *p = commands; *p;) {
         while (*p == ' ' || *p == '\n') p++;
         if (*p == 'b') {
-            queue_key(true, KEY_BREAK);
-            queue_key(false, KEY_BREAK);
+            queue_key(true, KEY_BREAK, false);
+            queue_key(false, KEY_BREAK, false);
             p++;
             continue;
         }
@@ -160,9 +202,17 @@ static void cmd_keys(api_req_t *r) {
         char *end;
         unsigned long code = strtoul(p, &end, 16);
         if (end == p) break;
-        queue_key(down, (unsigned) code);
+        queue_key(down, (unsigned) code, touch_hold);
         p = end;
     }
+}
+
+void api_touch_keys(const char *commands) {
+    queue_keys(commands, true);
+}
+
+static void cmd_keys(api_req_t *r) {
+    queue_keys(r->args, false);
     api_reply(r, 200, "{}");
     if (!r->json) printf("KEYS ok\n");
 }
