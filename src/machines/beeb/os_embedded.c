@@ -305,19 +305,27 @@ os_alloc_free_aligned(void* p) {
   util_free(((void**) p)[-1]);
 }
 
+/* Thumb dispatch looks up a 32-bit read base per 16 KiB region.
+ * Reserve that table below the existing flags and keep memory aligned. */
+#if BEEBJIT_HOT_MAP && BEEBJIT_ASM_THUMB2
+#define MEM_PREFIX 32
+#else
+#define MEM_PREFIX 16
+#endif
+
 intptr_t
 os_alloc_get_memory_handle(size_t size) {
   /* 16 spare bytes before the memory: the thumb2 JIT keeps the 6502's D and I
    * flags there, so its code reaches them from the memory base register (see
    * asm/thumb2/thumb2_defs.h).
    */
-  uint8_t* p = util_mallocz(size + 16);
-  return (intptr_t) (p + 16);
+  uint8_t* p = util_mallocz(size + MEM_PREFIX);
+  return (intptr_t) (p + MEM_PREFIX);
 }
 
 void
 os_alloc_free_memory_handle(intptr_t handle) {
-  util_free((uint8_t*) handle - 16);
+  util_free((uint8_t*) handle - MEM_PREFIX);
 }
 
 void*

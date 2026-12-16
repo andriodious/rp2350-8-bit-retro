@@ -905,6 +905,18 @@ intel_fdc_destroy(struct intel_fdc_struct* p_fdc) {
   util_free(p_fdc);
 }
 
+int
+intel_fdc_reading_data(struct intel_fdc_struct* p_fdc) {
+  return (p_fdc != NULL &&
+          (p_fdc->status & k_intel_fdc_status_flag_busy) &&
+          p_fdc->parameter_callback == k_intel_fdc_parameter_accept_none &&
+          intel_fdc_get_internal_command(p_fdc) == k_intel_fdc_command_READ_DATA &&
+          intel_fdc_get_sector_size(p_fdc) == 256 &&
+          p_fdc->p_current_drive == p_fdc->p_drive_0 &&
+          p_fdc->p_current_drive != NULL &&
+          disc_drive_is_spinning(p_fdc->p_current_drive));
+}
+
 uint8_t
 intel_fdc_read(struct intel_fdc_struct* p_fdc, uint16_t addr) {
   uint8_t result;
@@ -2103,6 +2115,20 @@ intel_fdc_pulses_callback(void* p, uint32_t pulses, uint32_t count) {
   case k_intel_fdc_state_check_data_marker:
   case k_intel_fdc_state_in_data:
   case k_intel_fdc_state_in_data_crc:
+    /* A complete, aligned data byte with every clock present. Each FM
+     * clock or data bit is the OR of two adjacent 2 us pulse samples.
+     * Keep the per-bit state machine for sync, missing clocks and shifts. */
+    if (p_fdc->state == k_intel_fdc_state_in_data && !p_fdc->num_shifts &&
+        !p_fdc->shift_register && count == 32) {
+      uint32_t bits = pulses | (pulses >> 1);
+      if ((bits & 0x44444444u) == 0x44444444u) {
+        bits &= 0x11111111u;
+        bits = (bits | (bits >> 3)) & 0x03030303u;
+        bits = (bits | (bits >> 6)) & 0x000f000fu;
+        intel_fdc_byte_callback_reading(p_fdc, (uint8_t) (bits | (bits >> 12)), 0xff);
+        break;
+      }
+    }
     for (i = 0; i < 16; ++i) {
       int bit = !!(pulses & 0xC0000000);
       pulses <<= 2;

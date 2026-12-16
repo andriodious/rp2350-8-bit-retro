@@ -183,8 +183,7 @@ static int
 jit_is_register_access(struct jit_struct* p_jit, uint16_t pc) {
   struct memory_access* p_memory_access =
       p_jit->driver.p_extra->p_memory_access;
-  uint8_t* p_mem_read = p_memory_access->p_mem_read;
-  uint8_t opcode = p_mem_read[pc];
+  uint8_t opcode = memory_access_read8(p_jit->driver.p_extra->p_memory_access, pc);
   uint8_t opmode = p_jit->p_opcode_modes[opcode];
   uint8_t opmem = p_jit->p_opcode_mem[opcode];
   uint16_t addr;
@@ -193,8 +192,8 @@ jit_is_register_access(struct jit_struct* p_jit, uint16_t pc) {
   if ((opmode != k_abs) && (opmode != k_abx) && (opmode != k_aby)) {
     return 0;
   }
-  addr = (p_mem_read[(uint16_t) (pc + 1)] |
-          (p_mem_read[(uint16_t) (pc + 2)] << 8));
+  addr = (memory_access_read8(p_jit->driver.p_extra->p_memory_access, (uint16_t) (pc + 1)) |
+          (memory_access_read8(p_jit->driver.p_extra->p_memory_access, (uint16_t) (pc + 2)) << 8));
   if ((opmem & k_opmem_read_flag) &&
       p_memory_access->memory_read_needs_callback(p_obj, addr)) {
     return !jit_is_encoded_access(p_jit, opmode, opmem, addr);
@@ -288,11 +287,10 @@ jit_interp_instruction_callback(void* p,
     /* Another register access within the next few straight-line
      * instructions: it would bounce straight back.
      */
-    uint8_t* p_mem_read = p_jit->driver.p_extra->p_memory_access->p_mem_read;
     uint16_t pc = next_pc;
     uint32_t i;
     for (i = 0; i < 3; ++i) {
-      uint8_t opcode = p_mem_read[pc];
+      uint8_t opcode = memory_access_read8(p_jit->driver.p_extra->p_memory_access, pc);
       if (jit_is_register_access(p_jit, pc)) {
         return 0;
       }
@@ -305,12 +303,11 @@ jit_interp_instruction_callback(void* p,
   if ((p_jit->p_opcode_modes[done_opcode] != k_rel) &&
       jit_is_register_access(p_jit, done_addr)) {
     /* A branch back to (just before) the access: a polling loop. */
-    uint8_t* p_mem_read = p_jit->driver.p_extra->p_memory_access->p_mem_read;
-    uint8_t next_opcode = p_mem_read[next_pc];
+    uint8_t next_opcode = memory_access_read8(p_jit->driver.p_extra->p_memory_access, next_pc);
     if (p_jit->p_opcode_modes[next_opcode] == k_rel) {
       uint16_t target = (uint16_t) (next_pc + 2 +
-                                    (int8_t) p_mem_read[(uint16_t) (next_pc +
-                                                                    1)]);
+                                    (int8_t) memory_access_read8(p_jit->driver.p_extra->p_memory_access, (uint16_t) (next_pc +
+                                                                    1)));
       if ((target <= done_addr) && ((uint16_t) (done_addr - target) <= 8)) {
         return 0;
       }

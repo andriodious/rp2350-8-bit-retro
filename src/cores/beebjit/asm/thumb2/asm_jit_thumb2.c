@@ -629,6 +629,14 @@ t2_emit_exit_if_scratch(struct util_buffer* p_buf,
 
 static void
 t2_emit_load_abs(struct util_buffer* p_buf, uint32_t reg, uint32_t addr) {
+#if BEEBJIT_HOT_MAP
+  if ((addr >> 14) == 2) {
+    t2_ldst_neg(p_buf, 1, 2, reg, REG_MEM, 24);
+    t2_dp_imm(p_buf, k_t2_op_add, 0, reg, reg, addr & 0xf000);
+    t2_ldrb(p_buf, reg, reg, addr & 4095);
+    return;
+  }
+#endif
   if (addr <= 4095) {
     t2_ldrb(p_buf, reg, REG_MEM, addr);
   } else {
@@ -717,6 +725,14 @@ t2_emit_page_cross_refund(struct util_buffer* p_buf) {
 /* reg = the byte at a known address. */
 static void
 t2_emit_load_byte_abs(struct util_buffer* p_buf, uint32_t reg, uint32_t addr) {
+#if BEEBJIT_HOT_MAP
+  if ((addr >> 14) == 2) {
+    t2_ldst_neg(p_buf, 1, 2, reg, REG_MEM, 24);
+    t2_dp_imm(p_buf, k_t2_op_add, 0, reg, reg, addr & 0xf000);
+    t2_ldrb(p_buf, reg, reg, addr & 4095);
+    return;
+  }
+#endif
   if (addr <= 4095) {
     t2_ldrb(p_buf, reg, REG_MEM, addr);
   } else {
@@ -966,9 +982,9 @@ asm_emit_jit(struct asm_jit_struct* p_asm,
   case k_opcode_t2_LDA_ABS: t2_ldrb(p_buf, REG_A, REG_MEM, value1); break;
   case k_opcode_t2_LDX_ABS: t2_ldrb(p_buf, REG_X, REG_MEM, value1); break;
   case k_opcode_t2_LDY_ABS: t2_ldrb(p_buf, REG_Y, REG_MEM, value1); break;
-  case k_opcode_t2_LDA_addr: t2_ldrb_reg(p_buf, REG_A, REG_MEM, REG_ADDR); break;
-  case k_opcode_t2_LDX_addr: t2_ldrb_reg(p_buf, REG_X, REG_MEM, REG_ADDR); break;
-  case k_opcode_t2_LDY_addr: t2_ldrb_reg(p_buf, REG_Y, REG_MEM, REG_ADDR); break;
+  case k_opcode_t2_LDA_addr: t2_read_indexed(p_buf, REG_A, REG_ADDR); break;
+  case k_opcode_t2_LDX_addr: t2_read_indexed(p_buf, REG_X, REG_ADDR); break;
+  case k_opcode_t2_LDY_addr: t2_read_indexed(p_buf, REG_Y, REG_ADDR); break;
   case k_opcode_t2_LDA_IMM: t2_mov32(p_buf, REG_A, value1); break;
   case k_opcode_t2_LDX_IMM: t2_mov32(p_buf, REG_X, value1); break;
   case k_opcode_t2_LDY_IMM: t2_mov32(p_buf, REG_Y, value1); break;
@@ -1018,7 +1034,7 @@ asm_emit_jit(struct asm_jit_struct* p_asm,
     t2_mov32(p_buf, REG_ADDR, (uint32_t) value1);
     break;
   case k_opcode_addr_load_8bit:
-    t2_ldrb_reg(p_buf, REG_ADDR, REG_MEM, REG_ADDR);
+    t2_read_indexed(p_buf, REG_ADDR, REG_ADDR);
     break;
   case k_opcode_addr_load_16bit_wrap:
     t2_emit_load_zp_pointer(p_buf, REG_ADDR);
@@ -1028,8 +1044,15 @@ asm_emit_jit(struct asm_jit_struct* p_asm,
     break;
   case k_opcode_addr_load_16bit_nowrap:
     /* The memory has slack past $FFFF for the high byte. */
+#if BEEBJIT_HOT_MAP
+    /* Crossing operand starts are forced through the interpreter. */
+    t2_read_base(p_buf, REG_JIT_SCRATCH, REG_ADDR);
+    t2_dp_reg(p_buf, k_t2_op_add, 0, REG_JIT_SCRATCH, REG_JIT_SCRATCH,
+              REG_ADDR, k_t2_lsl, 0);
+#else
     t2_dp_reg(p_buf, k_t2_op_add, 0, REG_JIT_SCRATCH, REG_MEM, REG_ADDR,
               k_t2_lsl, 0);
+#endif
     t2_ldrb(p_buf, REG_ADDR, REG_JIT_SCRATCH, 0);
     t2_ldrb(p_buf, REG_JIT_SCRATCH, REG_JIT_SCRATCH, 1);
     t2_dp_reg(p_buf, k_t2_op_orr, 0, REG_ADDR, REG_ADDR, REG_JIT_SCRATCH,
@@ -1042,8 +1065,14 @@ asm_emit_jit(struct asm_jit_struct* p_asm,
     t2_dp_imm(p_buf, k_t2_op_and, 0, REG_SCRATCH1, REG_ADDR, 0xFF00);
     t2_dp_reg(p_buf, k_t2_op_orr, 0, REG_JIT_SCRATCH, REG_JIT_SCRATCH,
               REG_SCRATCH1, k_t2_lsl, 0);
+#if BEEBJIT_HOT_MAP
+    t2_read_base(p_buf, REG_SCRATCH1, REG_ADDR);
+    t2_ldrb_reg(p_buf, REG_JIT_SCRATCH, REG_SCRATCH1, REG_JIT_SCRATCH);
+    t2_ldrb_reg(p_buf, REG_ADDR, REG_SCRATCH1, REG_ADDR);
+#else
     t2_ldrb_reg(p_buf, REG_JIT_SCRATCH, REG_MEM, REG_JIT_SCRATCH);
-    t2_ldrb_reg(p_buf, REG_ADDR, REG_MEM, REG_ADDR);
+    t2_read_indexed(p_buf, REG_ADDR, REG_ADDR);
+#endif
     t2_dp_reg(p_buf, k_t2_op_orr, 0, REG_ADDR, REG_ADDR, REG_JIT_SCRATCH,
               k_t2_lsl, 8);
     break;
@@ -1051,7 +1080,7 @@ asm_emit_jit(struct asm_jit_struct* p_asm,
     t2_mov32(p_buf, REG_VALUE, (uint32_t) value1);
     break;
   case k_opcode_value_load:
-    t2_ldrb_reg(p_buf, REG_VALUE, REG_MEM, REG_ADDR);
+    t2_read_indexed(p_buf, REG_VALUE, REG_ADDR);
     break;
   case k_opcode_value_store:
     t2_strb_reg(p_buf, REG_VALUE, REG_MEM, REG_ADDR);
@@ -1680,6 +1709,11 @@ t2_generate_stubs(void) {
 
   /* Into inturbo: the handler for the opcode at REG_INTURBO_PC. */
   t2_stub_at(p_buf, K_T2_STUB_INTURBO, g_t2.p_stub_inturbo);
+#if BEEBJIT_HOT_MAP
+  extern uint8_t beebjit_inturbo_dispatch[T2_DISPATCH_BYTES];
+  t2_mov32(p_buf, REG_JIT_SCRATCH, (uintptr_t)(beebjit_inturbo_dispatch + 80) | 1);
+  t2_bx(p_buf, REG_JIT_SCRATCH);
+#else
   t2_ldrb_reg(p_buf, REG_JIT_SCRATCH, REG_MEM, REG_INTURBO_PC);
 #if BEEBJIT_INTURBO_SRAM
   extern uintptr_t beebjit_inturbo_targets[256];
@@ -1694,6 +1728,7 @@ t2_generate_stubs(void) {
 #endif
   t2_bx(p_buf, REG_JIT_SCRATCH);
 
+#endif
   /* Out of inturbo: to the JIT code for REG_INTURBO_PC, with lr = the compile
    * stub again (a handler may use it). Flags untouched.
    */
@@ -1802,7 +1837,7 @@ t2_setup(void* p_context) {
   extern uint8_t beebjit_inturbo_sram[64][K_INTURBO_OPCODE_SIZE];
   t2_flush(beebjit_inturbo_sram, sizeof(beebjit_inturbo_sram));
 #if BEEBJIT_INTURBO_SRAM_DISPATCH
-  extern uint8_t beebjit_inturbo_dispatch[128];
+  extern uint8_t beebjit_inturbo_dispatch[T2_DISPATCH_BYTES];
   t2_flush(beebjit_inturbo_dispatch, sizeof(beebjit_inturbo_dispatch));
 #endif
 #endif

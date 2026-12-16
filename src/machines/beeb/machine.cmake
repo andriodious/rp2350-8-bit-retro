@@ -19,12 +19,27 @@ add_executable(presto_beebjit
         ${CMAKE_CURRENT_LIST_DIR}/romfs.c
         )
 target_compile_definitions(presto_beebjit PRIVATE MACHINE_BEEB=1)
+option(PRESTO_BEEB_FAST_READS "Shorten host waits during DFS sector reads" OFF)
+if(PRESTO_BEEB_FAST_READS)
+  target_compile_definitions(presto_beebjit PRIVATE PRESTO_BEEB_FAST_READS=1)
+endif()
 option(BEEBJIT_ADAPTIVE_BANKS "Avoid repeated compilation of rapidly switched sideways banks" OFF)
 if(BEEBJIT_ADAPTIVE_BANKS)
   target_compile_definitions(presto_beebjit PRIVATE
     BEEBJIT_BANK_INTERPRET=1 BEEBJIT_BANK_WRITE_THROUGH=1
     BEEBJIT_BANK_INTURBO=1 BEEBJIT_INTURBO_SRAM=1
     BEEBJIT_INTURBO_SRAM_DISPATCH=1 BEEBJIT_HOT_BANK_KEEP_DISPATCH=1)
+endif()
+option(BEEBJIT_HOT_MAP "Map frequently switched Model B RAM banks" OFF)
+if(BEEBJIT_HOT_MAP)
+  if(NOT BEEBJIT_ADAPTIVE_BANKS)
+    message(FATAL_ERROR "Hot mapping needs adaptive bank dispatch")
+  endif()
+  target_compile_definitions(presto_beebjit PRIVATE BEEBJIT_HOT_MAP=1)
+endif()
+option(BEEBJIT_BANK_COPY_TRIAL "Compare grouped Model B bank copies with memcpy" OFF)
+if(BEEBJIT_BANK_COPY_TRIAL)
+  target_compile_definitions(presto_beebjit PRIVATE BEEBJIT_BANK_COPY_TRIAL=1)
 endif()
 option(BEEBJIT_BANK_PROFILE "Measure bank-copy and JIT costs (diagnostic build)" OFF)
 if(BEEBJIT_BANK_PROFILE)

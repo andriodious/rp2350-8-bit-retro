@@ -73,7 +73,7 @@ static void t2i_jump_region(struct util_buffer* b, void* target) {
 #if BEEBJIT_INTURBO_SRAM_DISPATCH
 /* Keep the per-instruction return and dispatch beside the SRAM handlers.
  * The slow path retains the established PSRAM exit for cold banks/main RAM. */
-uint8_t beebjit_inturbo_dispatch[128] __attribute__((aligned(4)));
+uint8_t beebjit_inturbo_dispatch[T2_DISPATCH_BYTES] __attribute__((aligned(4)));
 void asm_inturbo_sram_dispatch_init(void* bank_hot) {
   extern uintptr_t beebjit_inturbo_targets[256];
   struct util_buffer* b = util_buffer_create();
@@ -93,11 +93,30 @@ void asm_inturbo_sram_dispatch_init(void* bank_hot) {
   t2i_jump_region(b, g_t2.p_stub_inturbo_exit);
   assert(util_buffer_get_pos(b) <= 80);
   util_buffer_set_pos(b, 80);
+#if BEEBJIT_HOT_MAP
+  /* Hand the last two possible starts per region to the interpreter.
+   * The opcode and its operands can then safely share one host pointer. */
+  t2_ubfx(b, T, PC, 1, 13);
+  t2_addw(b, T, T, 1);
+  t2_shift(b, k_t2_lsr, 0, T, T, 13);
+  t2_cbz_skip(b, 0, T, 4);
+  t2_b(b, beebjit_inturbo_dispatch + 144);
+  t2_read_base(b, REG_VALUE, PC);
+  t2_dp_reg(b, k_t2_op_add, 0, REG_VALUE, REG_VALUE, PC, k_t2_lsl, 0);
+  t2_ldrb(b, T, REG_VALUE, 0);
+#else
   t2_ldrb_reg(b, T, REG_MEM, PC);
+#endif
   t2_mov32(b, EA, (uintptr_t) beebjit_inturbo_targets);
   t2_dp_reg(b, k_t2_op_add, 0, T, EA, T, k_t2_lsl, 2);
   t2_ldr(b, T, T, 0);
   t2_bx(b, T);
+#if BEEBJIT_HOT_MAP
+  assert(util_buffer_get_pos(b) <= 144);
+  util_buffer_set_pos(b, 144);
+  t2_mov16(b, T, PC);
+  t2i_jump_region(b, g_t2.p_stub_inturbo_interp);
+#endif
   assert(util_buffer_get_pos(b) <= sizeof(beebjit_inturbo_dispatch));
   util_buffer_destroy(b);
 }
@@ -106,7 +125,11 @@ void asm_inturbo_sram_dispatch_init(void* bank_hot) {
 /* T = REG_MEM + PC: operand bytes at [T, #1] and [T, #2]. */
 static void
 t2i_operand_ptr(struct util_buffer* p_buf) {
+#if BEEBJIT_HOT_MAP
+  t2_mov16(p_buf, T, REG_VALUE);
+#else
   t2_dp_reg(p_buf, k_t2_op_add, 0, T, REG_MEM, PC, k_t2_lsl, 0);
+#endif
 }
 
 /* If reg (a low register) is non-zero, to the interpreter through the epilog
@@ -154,7 +177,7 @@ t2i_pull_pc(struct util_buffer* p_buf) {
 /* EA = the byte at EA. */
 static void
 t2i_fetch(struct util_buffer* p_buf) {
-  t2_ldrb_reg(p_buf, EA, REG_MEM, EA);
+  t2_read_indexed(p_buf, EA, EA);
 }
 
 /* EA = the immediate operand. */
@@ -411,8 +434,14 @@ asm_emit_inturbo_mode_ind(struct util_buffer* p_buf) {
   t2_dp_imm(p_buf, k_t2_op_and, 0, BASE, BASE, 0xFF);
   t2_dp_imm(p_buf, k_t2_op_and, 0, T, EA, 0xFF00);
   t2_dp_reg(p_buf, k_t2_op_orr, 0, BASE, BASE, T, k_t2_lsl, 0);
+#if BEEBJIT_HOT_MAP
+  t2_read_base(p_buf, T, EA);
+  t2_ldrb_reg(p_buf, BASE, T, BASE);
+  t2_ldrb_reg(p_buf, EA, T, EA);
+#else
   t2_ldrb_reg(p_buf, BASE, REG_MEM, BASE);
-  t2_ldrb_reg(p_buf, EA, REG_MEM, EA);
+  t2_read_indexed(p_buf, EA, EA);
+#endif
   t2_dp_reg(p_buf, k_t2_op_orr, 0, EA, EA, BASE, k_t2_lsl, 8);
 }
 
@@ -738,7 +767,7 @@ asm_emit_instruction_SLO_scratch_interp(struct util_buffer* p_buf) {
 
 void
 asm_emit_instruction_BIT_interp(struct util_buffer* p_buf) {
-  t2_ldrb_reg(p_buf, REG_VALUE, REG_MEM, EA);
+  t2_read_indexed(p_buf, REG_VALUE, EA);
   asm_emit_instruction_BIT_value(p_buf);
 }
 
@@ -856,17 +885,17 @@ asm_emit_instruction_LDY_imm_interp(struct util_buffer* p_buf) {
 
 void
 asm_emit_instruction_LDA_scratch_interp(struct util_buffer* p_buf) {
-  t2_ldrb_reg(p_buf, REG_A, REG_MEM, EA);
+  t2_read_indexed(p_buf, REG_A, EA);
 }
 
 void
 asm_emit_instruction_LDX_scratch_interp(struct util_buffer* p_buf) {
-  t2_ldrb_reg(p_buf, REG_X, REG_MEM, EA);
+  t2_read_indexed(p_buf, REG_X, EA);
 }
 
 void
 asm_emit_instruction_LDY_scratch_interp(struct util_buffer* p_buf) {
-  t2_ldrb_reg(p_buf, REG_Y, REG_MEM, EA);
+  t2_read_indexed(p_buf, REG_Y, EA);
 }
 
 void

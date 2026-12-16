@@ -83,6 +83,10 @@ void bbc_save_rom(struct bbc_struct* p_bbc,
                   uint8_t index,
                   uint8_t* p_dest);
 void bbc_make_sideways_ram(struct bbc_struct* p_bbc, uint8_t index);
+#if PRESTO_BEEB_FAST_READS
+uint32_t bbc_repeat_disc_poll(struct bbc_struct* p_bbc, uint16_t pc, uint32_t countdown);
+#endif
+int bbc_reading_disc_data(struct bbc_struct* p_bbc);
 uint8_t bbc_get_romsel(struct bbc_struct* p_bbc);
 uint8_t bbc_get_acccon(struct bbc_struct* p_bbc);
 void bbc_sideways_select(struct bbc_struct* p_bbc, uint8_t index);

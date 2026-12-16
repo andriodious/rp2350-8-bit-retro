@@ -632,14 +632,13 @@ machine_usb_command(const char* p_cmd) {
   } else if (!strncmp(p_cmd, "state ", 6)) {
     presto_state_receive(p_cmd + 6);
   } else if (!strncmp(p_cmd, "peek ", 5)) {
-    const uint8_t* p_mem = bbc_get_mem_read(s_bbc);
     unsigned addr = 0;
     unsigned len = 16;
     unsigned i;
     (void) sscanf(p_cmd + 5, "%x %u", &addr, &len);
     (void) printf("PEEK %04x", addr);
     for (i = 0; (i < len) && ((addr + i) < 0x10000); ++i) {
-      (void) printf(" %02x", p_mem[addr + i]);
+      (void) printf(" %02x", bbc_read_mapped_byte(s_bbc, addr + i));
     }
     (void) printf("\n");
   } else if (!strcmp(p_cmd, "mem")) {

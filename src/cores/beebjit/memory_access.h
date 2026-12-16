@@ -13,6 +13,12 @@ struct memory_access {
   uint64_t bank_window_ticks;
   uint16_t bank_switches;
   uint8_t bank_hot;
+#if BEEBJIT_HOT_MAP
+#if !BEEBJIT_NO_MMU || !BEEBJIT_BANK_WRITE_THROUGH || BEEBJIT_BANK_CACHE || BEEBJIT_BANK_POINTERS
+#error "Hot mapping requires a flat write-through Model B without the bank cache"
+#endif
+  const uint8_t* mapped;
+#endif
   uint32_t bank_hot_entries, bank_cool_entries;
 #endif
 #if BEEBJIT_BANK_POINTERS
@@ -67,6 +73,8 @@ struct memory_access {
 static inline uint8_t memory_access_read8(struct memory_access* m, uint16_t a) {
 #if BEEBJIT_BANK_POINTER_TABLE
   return m->read_regions[a >> 14][a & 0x3fff];
+#elif BEEBJIT_HOT_MAP
+  if ((a >> 14) == 2) return m->mapped[a - 0x8000];
 #elif BEEBJIT_BANK_POINTERS
   if (a >= 0x8000 && a < 0xc000)
     return m->p_sideways_read ? m->p_sideways_read[a - 0x8000] : 0;

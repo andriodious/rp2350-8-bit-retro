@@ -429,4 +429,29 @@ t2_cbz_skip(struct util_buffer* p_buf, int is_nz, uint32_t rn, uint32_t n) {
         (((off >> 1) & 0x1F) << 3) | rn));
 }
 
+#if BEEBJIT_HOT_MAP
+#if !BEEBJIT_INTURBO_SRAM_DISPATCH
+#error "Mapped reads require the shared SRAM dispatch"
+#endif
+/* The four bases at MEM-32 are pre-biased by the BBC region address.
+ * These sequences leave the guest condition flags untouched. */
+static inline void t2_read_base(struct util_buffer* b, uint32_t base, uint32_t addr) {
+  t2_ubfx(b, base, addr, 14, 2);
+  t2_dp_reg(b, k_t2_op_add, 0, base, REG_MEM, base, k_t2_lsl, 2);
+  t2_ldst_neg(b, 1, 2, base, base, 32);
+}
+#define T2_DISPATCH_BYTES 160
+#else
+#define T2_DISPATCH_BYTES 128
+#endif
+
+static inline void t2_read_indexed(struct util_buffer* b, uint32_t dst, uint32_t addr) {
+#if BEEBJIT_HOT_MAP
+  t2_read_base(b, REG_JIT_SCRATCH, addr);
+  t2_ldrb_reg(b, dst, REG_JIT_SCRATCH, addr);
+#else
+  t2_ldrb_reg(b, dst, REG_MEM, addr);
+#endif
+}
+
 #endif /* BEEBJIT_ASM_THUMB2_EMIT_H */

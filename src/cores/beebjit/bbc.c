@@ -706,6 +706,35 @@ bbc_read_callback(void* p,
   return ret;
 }
 
+int
+bbc_reading_disc_data(struct bbc_struct* p_bbc) {
+  return intel_fdc_reading_data(p_bbc->p_intel_fdc);
+}
+
+#if PRESTO_BEEB_FAST_READS
+/* The caller has just sampled a busy 8271 status with BIT absolute.
+ * Status reads have no side effects. Each taken same-page BMI and
+ * following BIT consumes 3 + 4 cycles, restoring PC and flags. Stop
+ * strictly before the next timer, including the next disc byte/NMI. */
+uint32_t
+bbc_repeat_disc_poll(struct bbc_struct* p_bbc, uint16_t pc, uint32_t countdown) {
+  uint32_t repeats;
+  const uint8_t* mem = p_bbc->memory_access.p_mem_read;
+  if (countdown <= 7 || pc < 0x8003 || pc >= 0xbffe ||
+      (pc & 255) < 3 || (pc & 255) > 253 ||
+      p_bbc->is_master || p_bbc->is_wd_fdc || p_bbc->log_hw_reg_hits ||
+      p_bbc->debug_flag || (p_bbc->romsel & 15) != 14 ||
+      mem[pc] != 0x30 || mem[pc + 1] != 0xfb ||
+      mem[pc - 3] != 0x2c || mem[pc - 2] != 0x80 || mem[pc - 1] != 0xfe ||
+      !bbc_reading_disc_data(p_bbc)) {
+    return countdown;
+  }
+  repeats = (countdown - 1) / 7;
+  p_bbc->num_hw_reg_hits += repeats;
+  return timing_advance_time_delta(p_bbc->p_timing, repeats * 7);
+}
+#endif
+
 uint8_t
 bbc_get_romsel(struct bbc_struct* p_bbc) {
   return p_bbc->romsel;
@@ -734,6 +763,90 @@ bbc_get_effective_bank(struct bbc_struct* p_bbc, uint8_t romsel) {
 
   return romsel;
 }
+
+#if BEEBJIT_BANK_COPY_TRIAL
+#include <stdio.h>
+#if PICO_ON_DEVICE
+#include "hardware/timer.h"
+#define BANK_CLOCK_US() time_us_64()
+#else
+#define BANK_CLOCK_US() os_time_get_us()
+#endif
+
+/* Measured on core 0, where status is also served. Do not count empty
+ * slots or outgoing writes. Keep cumulative time and counts across loads. */
+struct bank_copy_stats {
+  uint64_t count;
+  uint64_t us;
+  uint32_t max_us;
+};
+static uint64_t s_mapped_count;
+static struct bank_copy_stats s_bulk_copy, s_lib_copy;
+static uint32_t s_unaligned;
+static uint32_t s_sample = 1;
+
+#if BEEBJIT_ASM_THUMB2
+/* Both regions are word-aligned, disjoint and exactly one BBC bank long.
+ * Transfer two 32-byte groups per iteration without a scratch buffer. */
+static __attribute__((noinline)) void
+bbc_copy_bank_words(uint8_t* dst, const uint8_t* src) {
+  _Static_assert(k_bbc_rom_size % 64 == 0, "whole bank copy groups");
+  unsigned chunks = k_bbc_rom_size / 64;
+  __asm__ volatile (
+    "1:\n"
+    "ldmia %[src]!, {r3-r10}\n"
+    "stmia %[dst]!, {r3-r10}\n"
+    "ldmia %[src]!, {r3-r10}\n"
+    "stmia %[dst]!, {r3-r10}\n"
+    "subs %[n], %[n], #1\n"
+    "bne 1b\n"
+    : [src] "+&r"(src), [dst] "+&r"(dst), [n] "+&r"(chunks)
+    :
+    : "r3","r4","r5","r6","r7","r8","r9","r10","cc","memory");
+}
+#endif
+
+static void
+bbc_copy_bank_trial(uint8_t* dst, const uint8_t* src) {
+  if (((uintptr_t) dst | (uintptr_t) src) & 3u) {
+    ++s_unaligned;
+    memcpy(dst, src, k_bbc_rom_size);
+    return;
+  }
+  /* Sample ~1/32 aligned copies with the original implementation. Vary
+   * the interval to avoid always sampling the same bank in a loop. */
+  s_sample = s_sample * 1664525u + 1013904223u;
+  struct bank_copy_stats* stats;
+  uint32_t start = (uint32_t) BANK_CLOCK_US();
+#if BEEBJIT_ASM_THUMB2
+  if ((s_sample >> 27) != 0) {
+    bbc_copy_bank_words(dst, src);
+    stats = &s_bulk_copy;
+  } else
+#endif
+  {
+    memcpy(dst, src, k_bbc_rom_size);
+    stats = &s_lib_copy;
+  }
+  uint32_t elapsed = (uint32_t) BANK_CLOCK_US() - start;
+  ++stats->count;
+  stats->us += elapsed;
+  if (elapsed > stats->max_us) stats->max_us = elapsed;
+}
+
+void
+beeb_bank_copy_json(char* out, uint32_t size) {
+  int n = snprintf(out, size,
+    ",\"beeb_bank\":{\"time_us\":%" PRIu64 ",\"bytes_per_copy\":%u,"
+    "\"bulk_count\":%" PRIu64 ",\"bulk_us\":%" PRIu64 ",\"bulk_max_us\":%" PRIu32
+    ",\"lib_count\":%" PRIu64 ",\"lib_us\":%" PRIu64 ",\"lib_max_us\":%" PRIu32
+    ",\"unaligned\":%" PRIu32 ",\"mapped\":%" PRIu64 "}",
+    (uint64_t) BANK_CLOCK_US(), (unsigned) k_bbc_rom_size,
+    s_bulk_copy.count, s_bulk_copy.us, s_bulk_copy.max_us,
+    s_lib_copy.count, s_lib_copy.us, s_lib_copy.max_us, s_unaligned, s_mapped_count);
+  if (size && (n < 0 || (uint32_t) n >= size)) out[0] = 0;
+}
+#endif
 
 static void
 bbc_page_rom(struct bbc_struct* p_bbc,
@@ -793,12 +906,34 @@ bbc_page_rom(struct bbc_struct* p_bbc,
    * update backing storage, so a normal bank switch needs no outgoing copy. */
   if (!p_bbc->is_master && !p_bbc->is_romsel_invalidated) save_outgoing = 0;
 #endif
+#if BEEBJIT_HOT_MAP
+  /* When mapped, the backing bank is authoritative even on reload. */
+  if (access->mapped != p_mem_sideways) save_outgoing = 0;
+#endif
   if (save_outgoing) {
     (void) memcpy(p_sideways_old, p_mem_sideways, k_bbc_rom_size);
   }
 
+#if BEEBJIT_HOT_MAP
+  /* ROM and infrequent switches keep the original flat memory path. */
+  int direct = access->bank_hot && !p_bbc->is_master && new_is_ram && p_sideways_new;
+  access->mapped = direct ? p_sideways_new : p_mem_sideways;
+#if BEEBJIT_ASM_THUMB2
+  uintptr_t bias = (uintptr_t) access->mapped - k_bbc_sideways_offset;
+  memcpy(p_bbc->p_mem_raw - 24, &bias, sizeof bias);
+#endif
+  if (direct) {
+#if BEEBJIT_BANK_COPY_TRIAL
+    s_mapped_count++;
+#endif
+  } else
+#endif
   if (p_sideways_new != NULL) {
+#if BEEBJIT_BANK_COPY_TRIAL
+    bbc_copy_bank_trial(p_mem_sideways, p_sideways_new);
+#else
     (void) memcpy(p_mem_sideways, p_sideways_new, k_bbc_rom_size);
+#endif
   } else {
     (void) memset(p_mem_sideways, '\0', k_bbc_rom_size);
   }
@@ -2356,6 +2491,16 @@ bbc_create(int mode,
   }
 
   p_bbc->memory_access.p_mem_read = p_bbc->p_mem_read;
+#if BEEBJIT_HOT_MAP
+  p_bbc->memory_access.mapped = p_bbc->p_mem_read + k_bbc_sideways_offset;
+#if BEEBJIT_ASM_THUMB2
+  _Static_assert(sizeof(uintptr_t) == 4, "Thumb read table requires 32-bit pointers");
+  for (unsigned slot = 0; slot < 4; slot++) {
+    uintptr_t bias = (uintptr_t) p_bbc->p_mem_read;
+    memcpy(p_mem_raw - 32 + slot * 4, &bias, sizeof bias);
+  }
+#endif
+#endif
 #if BEEBJIT_BANK_POINTER_TABLE
   for (unsigned region=0;region<4;region++)
     p_bbc->memory_access.read_regions[region] = p_bbc->p_mem_read + region*0x4000;
@@ -2729,6 +2874,10 @@ bbc_power_on_memory_reset(struct bbc_struct* p_bbc) {
     /* The flat implementation copies the old active window back after
      * clearing backing banks. Preserve that observable reset behaviour. */
     if (i == bbc_get_effective_bank(p_bbc, p_bbc->romsel)) continue;
+#endif
+#if BEEBJIT_HOT_MAP
+    /* The selected bank survives reset via the outgoing copy in flat mode. */
+    if (p_bbc->memory_access.mapped == p_bbc->p_sideways_banks[i]) continue;
 #endif
     (void) memset(p_bbc->p_sideways_banks[i], '\0', k_bbc_rom_size);
   }

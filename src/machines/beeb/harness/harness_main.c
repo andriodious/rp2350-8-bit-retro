@@ -72,6 +72,8 @@ static void soft_reset_test(void* unused) {
 
 static int s_fake_time;
 static int s_spin;
+static uint64_t wire_cycles_now(void);
+static int s_do_frame_trace;
 static uint64_t s_fake_us;
 static uint64_t s_slept_us;
 
@@ -88,6 +90,25 @@ beebjit_host_time_us(void) {
  */
 void
 beebjit_host_sleep_us(uint64_t us) {
+  static uint32_t ticks;
+  static int prev;
+  if (s_p_bbc && (++ticks % 10)==0) {
+    uint8_t regs[18];
+    video_get_crtc_registers(bbc_get_video(s_p_bbc),regs);
+    int blank=(regs[8]&48)==48;
+    if (s_do_frame_trace) {
+      const uint8_t* mem=bbc_get_mem_read(s_p_bbc);
+      uint32_t h=2166136261u;
+      for (unsigned j=0;j<32768;j++) h=(h^mem[j])*16777619u;
+      printf("SYNC %u %llu %08lx %u %u %u\n",ticks,
+        timing_get_total_timer_ticks(bbc_get_timing(s_p_bbc)),(unsigned long)h,
+        regs[8], bbc_get_romsel(s_p_bbc),video_get_num_hw_writes(bbc_get_video(s_p_bbc)));
+    }
+    if (ticks>=14000 && (prev!=blank || ticks==22000 || ticks==24990)) {
+      printf("EDGE %u %d %llu %llu\n",ticks,blank,harness_host_cycles(),wire_cycles_now());
+    }
+    prev=blank;
+  }
   s_slept_us += us;
   if (s_fake_time) {
     s_fake_us += us;
@@ -833,10 +854,50 @@ main(int argc, char** argv) {
                 (unsigned) small_total,
                 (unsigned) big_used);
 
+#if BANK_BOUNDARY_TEST
+  /* Exercise the same guest PC and operands in different banks. */
+  for (int i = 0; i < 64; ++i) bbc_sideways_select(s_p_bbc, 4 + (i & 1));
+  for (int i = 0; i < 2; i++) {
+    bbc_sideways_select(s_p_bbc, 4+i);
+    bbc_memory_write(s_p_bbc, 0x8000, 0x40+i);
+    bbc_memory_write(s_p_bbc, 0x8001, 0x60);
+    bbc_memory_write(s_p_bbc, 0xbffe, 0x60);
+    bbc_memory_write(s_p_bbc, 0xbfff, 0x90+i);
+    bbc_memory_write(s_p_bbc, 0x4000+256*i, 0x50+i);
+  }
+  bbc_memory_write(s_p_bbc, 0x7ffe, 0xad);
+  bbc_memory_write(s_p_bbc, 0x7fff, 0x00);
+  uint8_t probe[] = {
+    0x78,0xa2,0,                     /* SEI, LDX #0 */
+    0x8a,0x09,4,0x8d,0x30,0xfe,      /* select 4 + X */
+    0x20,0xfe,0x7f,0x95,0x70,        /* LDA abs straddles $8000 */
+    0x20,0xfe,0xbf,                  /* return from the window edge */
+    0xad,0xff,0xbf,0x95,0x72,        /* absolute load */
+    0xa0,1,0xb9,0xff,0x7f,0x95,0x74, /* indexed crossing */
+    0xfe,0x10,0x80,0xbd,0x10,0x80,0x95,0x76,
+    0xe8,0xe0,2,0xd0,0xd9,           /* loop back to TXA */
+    0x4c,0x2a,0x20
+  };
+  for (int i=0;i<2;i++) {
+    bbc_sideways_select(s_p_bbc,4+i);
+    bbc_memory_write(s_p_bbc,0x8010+i,0x21+i);
+  }
+  bbc_set_memory_block(s_p_bbc,0x2000,sizeof probe,probe);
+  bbc_set_pc(s_p_bbc,0x2000);
+#endif
   start_us = harness_host_time_us();
   start_cycles = harness_host_cycles();
   s_last_frame_cycles = start_cycles;
   (void) beebjit_embedded_run(s_p_bbc);
+#if BANK_BOUNDARY_TEST
+  uint8_t expected[] = {0x50,0x51,0x90,0x91,0x40,0x41,0x22,0x23};
+  for (int i=0; i<8; i++) assert(bbc_read_mapped_byte(s_p_bbc,0x70+i)==expected[i]);
+  for (int i=0;i<2;i++) {
+    bbc_sideways_select(s_p_bbc,4+i);
+    assert(bbc_read_mapped_byte(s_p_bbc,0x8010+i)==0x22+i);
+  }
+  puts("PASS bank-edge opcodes and operands, indexed reads, RMW and writeback");
+#endif
 #if BEEBJIT_RENDER_WIRE
   /* Draw what's still queued. */
   beebjit_wire_sync();
@@ -966,5 +1027,23 @@ main(int argc, char** argv) {
     fclose(rgb);
 #endif
   }
+#if BEEBJIT_BANK_COPY_TRIAL
+  extern void beeb_bank_copy_json(char*, uint32_t);
+  char report[384];
+  beeb_bank_copy_json(report,sizeof(report));
+  printf("BANK%s\n",report);
+#endif
   return 0;
 }
+
+#if BANK_CHECK_IRQ
+void trace_line(unsigned type, unsigned ticks, unsigned detail) {
+  if (ticks>=78000000) printf("VIDEO %u %u %08x\n",type,ticks,detail);
+}
+#endif
+
+#if BANK_IRQ_DETAIL
+void trace_mask(unsigned t,unsigned pc,unsigned op,unsigned i,unsigned irq,unsigned entry){
+ printf("MASK %u %04x %02x %u %u %u %d\n",t,pc,op,i,irq,entry,bbc_get_romsel(s_p_bbc));
+}
+#endif

@@ -85,6 +85,35 @@ disc_get_time_for_position(uint32_t track_length,
   return (uint32_t) fraction;
 }
 
+/* A normal FM track advances 128 ticks per byte. The legacy double
+ * calculation sometimes truncates one tick early. Record those positions
+ * once using this target's own arithmetic, including the wrap endpoint. */
+enum { k_standard_ticks = k_disc_drive_ticks_per_revolution / k_ibm_disc_bytes_per_track };
+static uint8_t s_early_tick[(k_ibm_disc_bytes_per_track + 8) / 8];
+static int s_standard_ready;
+
+static void
+disc_prepare_standard_timing(void) {
+  uint32_t i;
+  if (s_standard_ready) return;
+  if (k_standard_ticks * k_ibm_disc_bytes_per_track != k_disc_drive_ticks_per_revolution) return;
+  for (i = 0; i <= k_ibm_disc_bytes_per_track; ++i) {
+    uint32_t ticks = disc_get_time_for_position(k_ibm_disc_bytes_per_track, i, 0);
+    uint32_t early = (i * k_standard_ticks) - ticks;
+    if (early > 1) return;
+    s_early_tick[i >> 3] |= (early << (i & 7));
+  }
+  s_standard_ready = 1;
+}
+
+static inline uint32_t
+disc_position_ticks(uint32_t length, uint32_t pos, uint32_t pulse) {
+  if (length == k_ibm_disc_bytes_per_track && !pulse && s_standard_ready) {
+    return (pos * k_standard_ticks) - ((s_early_tick[pos >> 3] >> (pos & 7)) & 1);
+  }
+  return disc_get_time_for_position(length, pos, pulse);
+}
+
 static uint32_t
 disc_drive_get_track_length(struct disc_drive_struct* p_drive) {
   struct disc_struct* p_disc = disc_drive_get_disc(p_drive);
@@ -163,9 +192,7 @@ disc_drive_timer_callback(void* p) {
   track_length = disc_drive_get_track_length(p_drive);
   assert(head_position < track_length);
 
-  this_ticks = disc_get_time_for_position(track_length,
-                                          head_position,
-                                          pulse_position);
+  this_ticks = disc_position_ticks(track_length, head_position, pulse_position);
 
   /* Advance head position. */
   if (num_pulses == 16) {
@@ -179,9 +206,7 @@ disc_drive_timer_callback(void* p) {
     head_position++;
   }
 
-  next_ticks = disc_get_time_for_position(track_length,
-                                          head_position,
-                                          pulse_position);
+  next_ticks = disc_position_ticks(track_length, head_position, pulse_position);
 
   if (head_position == track_length) {
     assert(pulse_position == 0);
@@ -209,6 +234,7 @@ disc_drive_create(uint32_t id,
   struct disc_drive_struct* p_drive =
       util_mallocz(sizeof(struct disc_drive_struct));
 
+  disc_prepare_standard_timing();
   p_drive->id = id;
   p_drive->p_timing = p_timing;
 
@@ -386,6 +412,9 @@ disc_drive_is_index_pulse(struct disc_drive_struct* p_drive) {
    * 0.5us. Most drives are in the milisecond range.
    */
   track_length = disc_drive_get_track_length(p_drive);
+  if (track_length == k_ibm_disc_bytes_per_track) {
+    return p_drive->head_position * 200 < k_ibm_disc_bytes_per_track * k_disc_index_ms;
+  }
   if (p_drive->head_position <
           (track_length * (k_disc_index_ms / (double) 200))) {
     return 1;

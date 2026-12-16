@@ -23,6 +23,9 @@ void intel_fdc_set_drives(struct intel_fdc_struct* p_fdc,
 void intel_fdc_power_on_reset(struct intel_fdc_struct* p_fdc);
 void intel_fdc_break_reset(struct intel_fdc_struct* p_fdc);
 
+/* Passive host pacing hint. Never reads a hardware register with side effects. */
+int intel_fdc_reading_data(struct intel_fdc_struct* p_fdc);
+
 /* Host hardware register I/O. */
 uint8_t intel_fdc_read(struct intel_fdc_struct* p_fdc, uint16_t addr);
 void intel_fdc_write(struct intel_fdc_struct* p_fdc,

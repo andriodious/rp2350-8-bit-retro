@@ -358,6 +358,49 @@ machine_install_screen(const char* p_what, int permille) {
  */
 static uint64_t s_turbo_time_us;
 
+#if BEEBJIT_BANK_COPY_TRIAL && PRESTO_BEEBJIT_PANEL_PIO
+/* Passive sample of the existing lock stats. Only !lock resets them. */
+void beeb_scan_json(char* out, uint32_t size) {
+  extern void beeb_clock_counts(uint32_t*, uint32_t*);
+  uint32_t changes, moves;
+  beeb_clock_counts(&changes, &moves);
+  int n = snprintf(out, size,
+    ",\"beeb_scan\":{\"lead_us\":%ld,\"error_us\":%ld,\"lock_frames\":%lu,"
+    "\"rows\":%lu,\"near_rows\":%lu,\"late_rows\":%lu,\"turbo\":%s,"
+    "\"clock_changes\":%lu,\"position_changes\":%lu}",
+    (long)s_lock_lead_us, (long)s_lock_err_us, (unsigned long)s_lock_frames,
+    (unsigned long)s_lock_rows, (unsigned long)s_lock_near_rows,
+    (unsigned long)s_lock_late_rows, s_turbo ? "true" : "false",
+    (unsigned long)changes, (unsigned long)moves);
+  if (size && (n < 0 || (uint32_t)n >= size)) out[0] = 0;
+}
+#endif
+
+#if PRESTO_BEEB_FAST_READS
+#include "disc_pacing.h"
+static struct bbc_struct* s_pacing_bbc;
+static uint32_t s_read_waits;
+static uint64_t s_read_credit_us;
+static struct disc_blank_stats s_disc_blanks;
+
+void
+beeb_disc_pacing_json(char* out, uint32_t size) {
+  int n = snprintf(out, size,
+                   ",\"beeb_disc\":{\"read_active\":%s,\"shortened_waits\":%lu,"
+                   "\"skipped_us\":%llu,\"blanks\":%lu,\"last_blank_us\":%llu,"
+                   "\"last_skipped_us\":%llu,\"longest_blank_us\":%llu,"
+                   "\"longest_skipped_us\":%llu}",
+                   disc_pacing_active(s_pacing_bbc) ? "true" : "false",
+                   (unsigned long) s_read_waits, (unsigned long long) s_read_credit_us,
+                   (unsigned long) s_disc_blanks.count,
+                   (unsigned long long) s_disc_blanks.last_us,
+                   (unsigned long long) s_disc_blanks.last_skipped,
+                   (unsigned long long) s_disc_blanks.longest_us,
+                   (unsigned long long) s_disc_blanks.longest_skipped);
+  if (size && (n < 0 || (uint32_t) n >= size)) out[0] = 0;
+}
+#endif
+
 #if PRESTO_BEEBJIT_WIRE
 /* ---- The render wire: core 0 emulates, core 1 draws. ---- */
 
@@ -517,6 +560,18 @@ beebjit_host_sleep_us(uint64_t us) {
     s_turbo_time_us += us;
     return;
   }
+#if PRESTO_BEEB_FAST_READS
+  /* Preserve explicit turbo ownership and the upload pause above. Advance
+   * the pacing clock by exactly the time removed, with no debt afterwards.
+   * Keep polling even when there is no remaining sleep. */
+  if (us && disc_pacing_active(s_pacing_bbc)) {
+    uint32_t credit = disc_pacing_credit(us);
+    s_read_credit_us += credit;
+    s_read_waits++;
+    s_turbo_time_us += credit;
+    us -= credit;
+  }
+#endif
   /* While waiting: the USB channel and the network. */
   t0 = time_us_64();
   end = (t0 + us);
@@ -954,6 +1009,9 @@ frame_callback(void* p, uint64_t cycles) {
     watchdog_enable(8000, 1);
   }
   watchdog_update();
+#if PRESTO_BEEB_FAST_READS
+  disc_blank_frame(&s_disc_blanks, s_pacing_bbc, time_us_64(), s_read_credit_us);
+#endif
   perf_frame(cycles);
 #if WITH_SOUND
   audio_frame(cycles, s_turbo);
@@ -1115,7 +1173,14 @@ run_beebjit(void) {
 #else
     presto_machine_init(p_bbc, NULL);
 #endif
+#if PRESTO_BEEB_FAST_READS
+    s_disc_blanks.blank = 0;
+    s_pacing_bbc = p_bbc;
+#endif
     (void) beebjit_embedded_run(p_bbc);
+#if PRESTO_BEEB_FAST_READS
+    s_pacing_bbc = NULL;
+#endif
     (void) printf("#beebjit exited\n");
   }
 }

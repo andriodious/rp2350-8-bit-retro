@@ -755,7 +755,7 @@ inturbo_enter(struct cpu_driver* p_cpu_driver) {
   uint16_t addr_6502 = state_6502_get_pc(p_state_6502);
   uint8_t* p_mem_read = p_cpu_driver->p_extra->p_memory_access->p_mem_read;
   struct timing_struct* p_timing = p_cpu_driver->p_extra->p_timing;
-  uint8_t opcode = p_mem_read[addr_6502];
+  uint8_t opcode = memory_access_read8(p_cpu_driver->p_extra->p_memory_access, addr_6502);
   void* p_start_address =
       (void*) (uintptr_t) (K_INTURBO_ADDR +
                            (opcode * K_INTURBO_OPCODE_SIZE));

@@ -939,9 +939,12 @@ video_get_fast_run_length(struct video_struct* p_video,
   if (p_video->cursor_skew_counter >= 0) {
     return 0;
   }
-  if (p_video->display_enable_bits == k_video_display_enable_all) {
+  /* R8 display skew 3 forces external DISPEN low even during the
+   * displayed part of a row. The blank path still advances the internal
+   * enable history, fetches the last byte and stops at cursor/sync edges. */
+  if (p_video->display_enable_bits == k_video_display_enable_all &&
+      p_video->skew_dispen_index != 3) {
     if (p_video->in_hsync ||
-        (p_video->skew_dispen_index > 2) ||
         (p_video->p_shadow_mem != NULL)) {
       return 0;
     }
@@ -3378,6 +3381,17 @@ video_check_hack_legacy_shift_mode7(struct video_struct* p_video) {
   video_framing_changed(p_video);
 }
 
+#if BEEBJIT_BANK_COPY_TRIAL
+/* Compare successive ULA clock changes in the same direction. A deliberate
+ * split change can move the position too. These are not error counters. */
+static uint32_t s_clock_changes, s_clock_moves;
+static uint16_t s_last_position[2];
+void beeb_clock_counts(uint32_t* changes, uint32_t* moves) {
+  *changes = s_clock_changes;
+  *moves = s_clock_moves;
+}
+#endif
+
 static void
 video_ula_write_ctrl(struct video_struct* p_video, uint8_t val) {
   int new_flash;
@@ -3391,8 +3405,24 @@ video_ula_write_ctrl(struct video_struct* p_video, uint8_t val) {
     video_advance_crtc_timing(p_video);
   }
 
+#if BANK_CHECK_IRQ
+  if (val != p_video->video_ula_control && p_video->is_rendering_active) {
+    extern void trace_line(unsigned, unsigned, unsigned);
+    trace_line(3, timing_get_total_timer_ticks(p_video->p_timing),
+      val<<24 | p_video->vert_counter<<16 | p_video->scanline_counter<<8 | p_video->horiz_counter);
+  }
+#endif
   old_clock_speed = p_video->is_ula_clock_fast;
   new_clock_speed = !!(val & k_ula_clock_speed);
+#if BEEBJIT_BANK_COPY_TRIAL
+  if (p_video->is_rendering_active && new_clock_speed != old_clock_speed) {
+    uint16_t pos = 1 + (p_video->vert_counter << 5) + p_video->scanline_counter;
+    uint16_t previous = s_last_position[new_clock_speed];
+    s_clock_changes++;
+    if (previous && previous != pos) s_clock_moves++;
+    s_last_position[new_clock_speed] = pos;
+  }
+#endif
   old_is_teletext = !!(p_video->video_ula_control & k_ula_teletext);
   new_is_teletext = !!(val & k_ula_teletext);
 

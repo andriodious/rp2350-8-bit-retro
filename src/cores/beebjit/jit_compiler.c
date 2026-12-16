@@ -267,7 +267,6 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
   int is_addr_known;
 
   struct memory_access* p_memory_access = p_compiler->p_memory_access;
-  uint8_t* p_mem_read = p_compiler->p_mem_read;
   void* p_memory_callback = p_memory_access->p_callback_obj;
   uint16_t addr_plus_1 = (addr_6502 + 1);
   uint16_t addr_plus_2 = (addr_6502 + 2);
@@ -289,7 +288,7 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
   p_details->min_6502_addr = -1;
   p_details->max_6502_addr = -1;
 
-  opcode_6502 = p_mem_read[addr_6502];
+  opcode_6502 = memory_access_read8(p_memory_access, addr_6502);
   optype = p_compiler->p_opcode_types[opcode_6502];
   opmode = p_compiler->p_opcode_modes[opcode_6502];
   opmem = p_compiler->p_opcode_mem[opcode_6502];
@@ -361,19 +360,19 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
     if (optype == k_brk) {
       break;
     }
-    operand_6502 = p_mem_read[addr_plus_1];
+    operand_6502 = memory_access_read8(p_memory_access, addr_plus_1);
     asm_make_uop1(p_uop, k_opcode_value_set, operand_6502);
     p_uop++;
     break;
   case k_zpg:
-    operand_6502 = p_mem_read[addr_plus_1];
+    operand_6502 = memory_access_read8(p_memory_access, addr_plus_1);
     p_details->min_6502_addr = operand_6502;
     p_details->max_6502_addr = operand_6502;
     asm_make_uop1(p_uop, k_opcode_addr_set, operand_6502);
     p_uop++;
     break;
   case k_zpx:
-    operand_6502 = p_mem_read[addr_plus_1];
+    operand_6502 = memory_access_read8(p_memory_access, addr_plus_1);
     p_details->min_6502_addr = 0;
     p_details->max_6502_addr = 0xFF;
     asm_make_uop1(p_uop, k_opcode_addr_set, operand_6502);
@@ -382,7 +381,7 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
     p_uop++;
     break;
   case k_zpy:
-    operand_6502 = p_mem_read[addr_plus_1];
+    operand_6502 = memory_access_read8(p_memory_access, addr_plus_1);
     p_details->min_6502_addr = 0;
     p_details->max_6502_addr = 0xFF;
     asm_make_uop1(p_uop, k_opcode_addr_set, operand_6502);
@@ -391,7 +390,7 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
     p_uop++;
     break;
   case k_rel:
-    operand_6502 = p_mem_read[addr_plus_1];
+    operand_6502 = memory_access_read8(p_memory_access, addr_plus_1);
     rel_target_6502 = ((int) addr_6502 + 2 + (int8_t) operand_6502);
     p_details->branch_addr_6502 = rel_target_6502;
     jit_addr =
@@ -401,7 +400,7 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
   case k_abs:
   case k_abx:
   case k_aby:
-    operand_6502 = ((p_mem_read[addr_plus_2] << 8) | p_mem_read[addr_plus_1]);
+    operand_6502 = ((memory_access_read8(p_memory_access, addr_plus_2) << 8) | memory_access_read8(p_memory_access, addr_plus_1));
     p_details->min_6502_addr = operand_6502;
     p_details->max_6502_addr = operand_6502;
     if ((optype == k_jmp) || (optype == k_jsr)) {
@@ -457,7 +456,7 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
     }
     break;
   case k_ind:
-    operand_6502 = ((p_mem_read[addr_plus_2] << 8) | p_mem_read[addr_plus_1]);
+    operand_6502 = ((memory_access_read8(p_memory_access, addr_plus_2) << 8) | memory_access_read8(p_memory_access, addr_plus_1));
     p_details->min_6502_addr = 0;
     p_details->max_6502_addr = 0xFFFF;
     asm_make_uop1(p_uop, k_opcode_addr_set, operand_6502);
@@ -466,7 +465,7 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
     p_uop++;
     break;
   case k_idx:
-    operand_6502 = p_mem_read[addr_plus_1];
+    operand_6502 = memory_access_read8(p_memory_access, addr_plus_1);
     p_details->min_6502_addr = 0;
     p_details->max_6502_addr = 0xFFFF;
     asm_make_uop1(p_uop, k_opcode_addr_set, operand_6502);
@@ -479,7 +478,7 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
     p_uop++;
     break;
   case k_idy:
-    operand_6502 = p_mem_read[addr_plus_1];
+    operand_6502 = memory_access_read8(p_memory_access, addr_plus_1);
     p_details->min_6502_addr = 0;
     p_details->max_6502_addr = 0xFFFF;
     asm_make_uop1(p_uop, k_opcode_addr_set, operand_6502);
@@ -798,6 +797,15 @@ jit_compiler_get_opcode_details(struct jit_compiler* p_compiler,
 #endif
     /* The handoff exits unconditionally; the live-opcode engine executes
      * the original conditional branch, including its flags and timings. */
+    p_details->opbranch_6502 = k_bra_n;
+    p_details->branch_addr_6502 = -1;
+  }
+#endif
+#if BEEBJIT_HOT_MAP
+  /* An instruction below the window can have bank-dependent operands. */
+  if (addr_6502 == 0x7ffe || addr_6502 == 0x7fff) {
+    use_interp = 1;
+    use_inturbo = 0;
     p_details->opbranch_6502 = k_bra_n;
     p_details->branch_addr_6502 = -1;
   }
@@ -1433,7 +1441,7 @@ jit_compiler_check_dynamics(struct jit_compiler* p_compiler) {
       uint32_t next_any_opcode_count;
       uint32_t next_any_opcode_invalidate_count;
       uint16_t next_addr_6502 = (addr_6502 + 1);
-      uint8_t next_opcode_6502 = p_compiler->p_mem_read[next_addr_6502];
+      uint8_t next_opcode_6502 = memory_access_read8(p_compiler->p_memory_access, next_addr_6502);
       uint8_t next_opmode = p_compiler->p_opcode_modes[next_opcode_6502];
       uint32_t next_opcode_6502_len = g_opmodelens[next_opmode];
 
@@ -2080,7 +2088,7 @@ jit_compiler_fixup_state(struct jit_compiler* p_compiler,
     default:
       assert(nz_fixup >= 0);
       assert(nz_fixup < k_6502_addr_space_size);
-      nz_val = p_compiler->p_mem_read[nz_fixup];
+      nz_val = memory_access_read8(p_compiler->p_memory_access, nz_fixup);
       break;
     }
 

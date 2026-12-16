@@ -311,6 +311,10 @@ static void status_json(char *j, size_t size) {
     if(n>0 && (size_t)n<size){c64_audio_diag_json(j+n,size-n);n+=(int)strlen(j+n);}
 #endif
 #endif
+#if MACHINE_BEEB && PRESTO_BEEB_FAST_READS
+    extern void beeb_disc_pacing_json(char*,uint32_t);
+    if(n>0 && (size_t)n+2<size){beeb_disc_pacing_json(j+n,size-n-2);n+=(int)strlen(j+n);}
+#endif
 #if MACHINE_BEEB && BEEBJIT_BANK_PROFILE
     if(n>0 && (size_t)n<size){beeb_bank_profile_json(j+n,size-n);n+=(int)strlen(j+n);}
 #endif
@@ -323,6 +327,20 @@ static void status_json(char *j, size_t size) {
     if(n>0 && (size_t)n<size){system_failure_json(j+n,size-n);n+=(int)strlen(j+n);}
 #if C64_RUNTIME_DIAG
     if(n>0 && (size_t)n<size){c64_runtime_diag_summary_json(j+n,size-n);n+=(int)strlen(j+n);}
+#endif
+#if MACHINE_BEEB && BEEBJIT_BANK_COPY_TRIAL
+    extern void beeb_bank_copy_json(char*, uint32_t);
+    if (n > 0 && (size_t) n + 2 < size) {
+        beeb_bank_copy_json(j + n, size - (size_t) n - 2);
+        n += (int) strlen(j + n);
+    }
+#if PRESTO_BEEBJIT_PANEL_PIO
+    extern void beeb_scan_json(char*, uint32_t);
+    if (n > 0 && (size_t)n + 2 < size) {
+        beeb_scan_json(j + n, size - (size_t)n - 2);
+        n += (int)strlen(j + n);
+    }
+#endif
 #endif
     if (n > 0 && (size_t) n + 2 <= size) strcpy(j + n, "}");
 }

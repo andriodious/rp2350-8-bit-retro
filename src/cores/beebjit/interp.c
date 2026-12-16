@@ -1,4 +1,4 @@
-#if BEEBJIT_BANK_POINTERS
+#if BEEBJIT_BANK_POINTERS || BEEBJIT_HOT_MAP
 #define INTERP_DIRECT_READ8(a) memory_access_read8(p_memory_access, (uint16_t)(a))
 #define INTERP_DIRECT_READ16(a) memory_access_read16(p_memory_access, (uint16_t)(a))
 #else
@@ -1147,6 +1147,9 @@ interp_check_log_bcd(struct interp_struct* p_interp) {
   zf = !(v & a);                                                              \
   v |= a;
 
+#if BEEBJIT_HOT_MAP && defined(__GNUC__) && !defined(__clang__)
+__attribute__((optimize("Os")))
+#endif
 int64_t
 interp_enter_with_countdown(struct interp_struct* p_interp,
                             int64_t countdown_in) {
@@ -1187,7 +1190,7 @@ interp_enter_with_countdown(struct interp_struct* p_interp,
   int (*memory_write_callback)(void*, uint16_t, uint8_t, uint16_t, int) =
       p_memory_access->memory_write_callback;
   void* p_memory_obj = p_memory_access->p_callback_obj;
-#if !BEEBJIT_BANK_POINTERS
+#if !BEEBJIT_BANK_POINTERS && !BEEBJIT_HOT_MAP
   uint8_t* p_mem_read = p_interp->p_mem_read;
 #endif
   uint8_t* p_mem_write = p_interp->p_mem_write;
@@ -1232,6 +1235,13 @@ interp_enter_with_countdown(struct interp_struct* p_interp,
   goto do_special_checks;
 
   while (1) {
+#if BANK_IRQ_DETAIL
+    uint32_t when = timing_get_total_timer_ticks(p_timing) + timing_get_countdown(p_timing) - countdown;
+    if ((when>=113771300 && when<=113772900) || (when>=81598000 && when<=81599300) || (when>=82701100 && when<=82701900) || (when>=89530000 && when<=89531300)){
+      extern void trace_mask(unsigned,unsigned,unsigned,unsigned,unsigned,unsigned);
+      trace_mask(when,pc,opcode,intf,p_state_6502->abi_state.irq_fire,do_irq);
+    }
+#endif
     switch (opcode) {
     case 0x00: /* BRK */
       /* EMU NOTE: if both an NMI and normal IRQ are asserted at the same time,        * only the NMI should fire. This is confirmed via visual 6502; see:
@@ -1266,6 +1276,12 @@ interp_enter_with_countdown(struct interp_struct* p_interp,
       /* EMU NOTE: for the NMOS part, if an NMI hits early enough in the 7-cycle
        * BRK sequence, the NMI overrides and the BRK can go missing!
        */
+#if BANK_CHECK_IRQ
+      if (do_irq && !is_nmi) {
+        extern void trace_line(unsigned, unsigned, unsigned);
+        trace_line(2, timing_get_total_timer_ticks(p_timing) - 3, pc);
+      }
+#endif
       if (is_nmi) {
         state_6502_clear_edge_triggered_irq(p_state_6502, k_state_6502_irq_nmi);
         addr = k_6502_vector_nmi;
@@ -1556,7 +1572,21 @@ interp_enter_with_countdown(struct interp_struct* p_interp,
       }
       break;
     case 0x2C: /* BIT abs */
+#if PRESTO_BEEB_FAST_READS
+      /* Only coalesce complete iterations of BIT &FE80 / BMI back to
+       * that BIT in DFS. PC already points at the branch. Preserve all
+       * interrupt checks and fall back for a cross-page branch. */
+      INTERP_MODE_ABS_READ(
+          INTERP_INSTR_BIT();
+          if (addr == 0xfe80 && nf && countdown > 7 && !do_irq &&
+              !p_state_6502->abi_state.irq_fire && !p_interp->driver.flags &&
+              !p_interp->debug_subsystem_active &&
+              !(special_checks & k_interp_special_poll_irq)) {
+            countdown = bbc_repeat_disc_poll(p_memory_obj, pc, countdown);
+          });
+#else
       INTERP_MODE_ABS_READ(INTERP_INSTR_BIT());
+#endif
       break;
     case 0x2D: /* AND abs */
       INTERP_MODE_ABS_READ(INTERP_INSTR_AND());

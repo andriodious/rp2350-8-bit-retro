@@ -169,6 +169,12 @@ void
 state_6502_set_irq_level(struct state_6502* p_state_6502, int irq, int level) {
   int old_level = !!(p_state_6502->state.irq_high & irq);
 
+#if BANK_CHECK_IRQ
+  if (level && !old_level && !state_6502_irq_is_edge_triggered(irq)) {
+    extern void trace_line(unsigned, unsigned, unsigned);
+    trace_line(1, timing_get_total_timer_ticks(p_state_6502->p_timing), irq);
+  }
+#endif
   if (level) {
     p_state_6502->state.irq_high |= irq;
   } else {
