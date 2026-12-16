@@ -8,7 +8,7 @@
 enum { CAP = 800 * 256, DATA = 4096 };
 static _Alignas(4) uint8_t flash[DATA + CAP], disc[CAP], staging[DRIVE_IMAGE_MAX], golden[CAP];
 static unsigned writes, calls, failures, flash_writes;
-static bool fail_write;
+static bool fail_write, fail_read, corrupt_write, fail_header;
 const char *machine_name(void) {
 #if MACHINE_BEEB
     return "beeb";
@@ -27,6 +27,9 @@ uint32_t machine_drive_writes(void) { return writes; }
 bool machine_drive_sector(int t, int s, uint8_t *out) {
     calls++; memcpy(out, disc + (t * 10 + s) * 256, 256); return true;
 }
+int machine_sd_sector(int t, int s, uint8_t *out) {
+    return fail_read ? -1 : machine_drive_sector(t, s, out);
+}
 void machine_drive_clean(void) { calls++; }
 bool mem_flash_region(int region, uint32_t *off, uint32_t *len) {
     *off = region == MEM_FLASH_SAVE_HEAD ? 0 : DATA;
@@ -39,9 +42,10 @@ const uint8_t *mem_flash_ptr(uint32_t off) {
 }
 bool mem_flash_write_sector(uint32_t off, const void *src, uint32_t len) {
     flash_writes++; assert(off <= CAP && len <= DATA);
-    if (fail_write) { failures++; return false; }
+    if (fail_write || (fail_header && !off)) { failures++; return false; }
     memset(flash + off, 255, DATA);
     if (src) memcpy(flash + off, src, len);
+    if (corrupt_write) flash[off] ^= 1;
     return true;
 }
 void sd_persist_json(char *out,uint32_t len) {
@@ -72,10 +76,67 @@ static unsigned read_image(const char *path, uint8_t *dest) {
     unsigned n = fread(dest,1,CAP,f); assert(n && fgetc(f)==EOF);
     fclose(f); return n;
 }
+static void flush(int code, const char *args, const char *query, bool changed) {
+    const char *path = "/api/flash-save/flush";
+    const api_cmd_t *cmd = api_find_http(path, true);
+    assert(cmd && !api_find_http(path, false) && cmd == api_find("flash-flush"));
+    char buf[160];
+    unsigned before = flash_writes;
+    api_req_t r = {.json=true, .out=buf, .size=sizeof buf, .args=args, .query=query};
+    api_run(cmd, &r);
+    assert(r.code == code);
+    if (code == 200) assert(!strcmp(buf, changed ? "{\"saved\":true}" : "{\"saved\":false}"));
+    else assert(strstr(buf, "\"error\""));
+    if (code != 500) assert(changed == (flash_writes > before));
+}
+
+static void test_flush(unsigned pos) {
+    flush(200, "", "", false);
+    assert(!strcmp(api_flash_state(), "idle"));
+    unsigned commits = s_flash_commits;
+    uint8_t *stored = flash + DATA + pos;
+    disc[pos] ^= 1; ++writes;
+    assert(!strcmp(api_flash_state(), "busy"));
+    flush(409, "", "", false);  // even before the first frame observes the write
+    for (int i=0; i<=50; ++i) drive0_frame();
+    assert(!strcmp(api_flash_state(), "pending"));
+    // The old save is due precisely as a second write begins.
+    s_since_commit = SAVE_EVERY - 1;
+    disc[pos] ^= 2; ++writes;
+    for (int i=0; i<50; ++i) drive0_frame();
+    assert(s_flash_commits == commits && *stored != disc[pos]);
+    flush(409, "", "", false);
+    drive0_frame();
+    ++commits;
+    assert(s_flash_commits == commits && *stored == disc[pos]);
+    disc[pos] ^= 4; ++writes;
+    for (int i=0; i<=50; ++i) drive0_frame();
+    flush(400, "restore", "", false);
+    flush(400, "", "file=E.JAMESON", false);
+    flash[4] ^= 1;
+    assert(!strcmp(api_flash_state(), "unavailable"));
+    flush(409, "", "", false);
+    flash[4] ^= 1;
+    fail_read=true; flush(500, "", "", false); fail_read=false;
+    fail_write=true; flush(500, "", "", false); fail_write=false;
+    corrupt_write=true; flush(500, "", "", false); corrupt_write=false;
+    assert(!strcmp(api_flash_state(), "failed") && s_flash_commits == commits);
+    flush(200, "", "", true);
+    ++commits;
+    assert(s_flash_commits == commits && !memcmp(flash+DATA, disc, CAP));
+    assert(!strcmp(api_flash_state(), "idle"));
+    flush(200, "", "", false);
+    ++writes; // identical data should never cost another erase
+    for (int i=0; i<=50; ++i) drive0_frame();
+    flush(200, "", "", false);
+    assert(s_flash_commits == commits);
+    puts("PASS flash flush");
+}
+
 int main(int argc, char **argv) {
     assert(argc == 4);
     unsigned n = read_image(argv[1], golden);
-    drive0_init(NULL,0,staging); poll_save("unsupported");
+    drive0_init(NULL,0,staging); poll_save("unsupported"); flush(409, "", "", false);
     drive0_init(golden,n,staging); poll_save("empty");
     read_image(argv[2],disc);
     ++writes; poll_save("before_frame");
@@ -131,5 +192,16 @@ int main(int argc, char **argv) {
     ++writes; disc[pos]^=1; fail_write=true; drive0_sync();
     assert(failures==1); poll_save("failed");
     fail_write=false; disc[pos]^=1; ++writes; drive0_sync(); poll_save("recovered");
-    assert(drive0_insert("other.ssd",512,false)); ++writes; poll_save("other");
+    assert(drive0_insert("other.ssd",512,false)); ++writes; poll_save("other"); flush(409, "", "", false);
+    drive0_eject();
+    test_flush(pos);
+    memset(flash, 255, DATA);
+    ++writes;
+    for (int i=0; i<=50; ++i) drive0_frame();
+    fail_header=true;
+    flush(500, "", "", false);
+    assert(s_commit_failed && !save_head());
+    fail_header=false;
+    flush(200, "", "", true);
+    assert(save_head() && !memcmp(flash+DATA, disc, CAP));
 }

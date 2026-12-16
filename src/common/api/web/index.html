@@ -68,6 +68,10 @@ label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--
 h2.indrive { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 h2.indrive .sep, #dnote { font-weight: 400; text-transform: none; letter-spacing: 0; }
 #dname { color: var(--ink); font-weight: 700; font-size: 14px; text-transform: none; letter-spacing: 0; }
+#flashControls { margin-top: 10px; font-size: 13px; color: var(--muted); }
+#flashNow { padding: 5px 10px; }
+#flashNow:disabled { opacity: .65; cursor: default; }
+#flashState.err { color: var(--error); }
 #dnote:not(:empty)::before { content: "· "; }
 h2.indrive #boot { margin-left: auto; padding: 2px 10px; font-size: 13px; text-transform: none; letter-spacing: 0; font-weight: 400; }
 #sthfind { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
@@ -259,6 +263,10 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
     <select id="sdsel" title="Boot a disc image from the SD card"><option value="">SD card…</option></select>
     <div id="drop" title="Drop a .ssd, .dsd or .zip (or a link to one) here, or click to choose a file">Drop or choose a file</div>
     <input type="file" id="file" accept=".ssd,.dsd,.zip" hidden>
+  </div>
+  <div class="row" id="flashControls" hidden>
+    <button id="flashNow" disabled aria-describedby="flashState">Save to flash now</button>
+    <span id="flashState" role="status"></span>
   </div>
   <div id="sthfind" hidden>
     <input type="search" id="sthq" placeholder="Search the archive: a title or a publisher" autocomplete="off">
@@ -937,6 +945,7 @@ function show(s) {
   const builtin = (s.builtin || '').replace(/^(\S )+\S$/, t => t.replace(/ /g, '')) || (s.machine==='c64'?'No disk mounted':'The built-in disc');   // "E L I T E": ELITE
   $('dname').textContent = s.disc ? s.disc.replace(/\.(ssd|dsd|d64|d81|t64)$/i, '') : builtin;
   $('dnote').textContent = s.machine==='c64'?(s.cartridge?.active?' · read-only cartridge':s.tape?.count?' · read-only T64 / P00':' · disk writes last this session'):'';
+  showFlash(s);
   showTape(s);
   const zxt=s.spectrum_tape;
   $('spectrumTapePanel').hidden=s.machine!=='spectrum'||!zxt||zxt.state==='none';
@@ -1091,6 +1100,55 @@ async function loadTape(run) {
 }
 $('tapeLoad').onclick = () => loadTape(false);
 $('tapeRun').onclick = () => loadTape(true);
+
+// --- built-in BBC disc saves
+let flashRequest = 0, flashSaving = false, flashSavedEpoch = -1;
+const flashLabels = {
+  idle: 'No pending changes. Save in the game first.',
+  busy: 'Waiting for the disc write to finish…',
+  pending: 'Built-in disc changes are waiting to be saved.',
+  failed: 'Flash save failed. Keep power connected and retry.'
+};
+function showFlash(s) {
+  const state = s.flash_save;
+  const active = ['master', 'beeb'].includes(s.machine) && !s.disc && Object.hasOwn(flashLabels, state);
+  if (state !== 'idle' || !active) flashSavedEpoch = -1;
+  $('flashControls').hidden = !active;
+  if (!active) {
+    ++flashRequest;
+    flashSaving = false;
+  }
+  $('flashNow').disabled = !active || flashSaving || !['pending', 'failed'].includes(state);
+  if (flashSaving) return;
+  $('flashState').className = state === 'failed' ? 'err' : '';
+  $('flashState').textContent = flashSavedEpoch === machineEpoch ? 'Built-in disc saved to flash.'
+    : active ? flashLabels[state] : '';
+}
+$('flashNow').onclick = async () => {
+  if ($('flashNow').disabled || switchingTo || flashSaving) return;
+  const request = ++flashRequest, epoch = machineEpoch;
+  const note = $('flashState');
+  flashSaving = true;
+  $('flashNow').disabled = true;
+  note.className = '';
+  note.textContent = 'Saving to flash…';
+  try {
+    const result = await api('/api/flash-save/flush');
+    if (epoch !== machineEpoch || request !== flashRequest) return;
+    if (typeof result.saved !== 'boolean') throw new Error('No confirmation received.');
+    if (result.saved) flashSavedEpoch = epoch;
+    note.textContent = result.saved ? 'Built-in disc saved to flash.' : 'No changes to save.';
+  } catch (e) {
+    if (epoch !== machineEpoch || request !== flashRequest) return;
+    note.className = 'err';
+    note.textContent = 'Save unconfirmed. ' + e.message;
+  } finally {
+    if (request === flashRequest) {
+      flashSaving = false;
+      pollSoon();
+    }
+  }
+};
 
 // --- discs
 function msg(text, cls = '') { $('msg').textContent = text; $('msg').className = cls; }

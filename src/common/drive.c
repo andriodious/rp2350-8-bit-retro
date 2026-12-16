@@ -25,7 +25,8 @@ static uint32_t s_golden_hash, s_last_writes, s_quiet;
 static uint32_t s_since_commit;         // frames since the last commit (up to SAVE_EVERY)
 static bool s_pending, s_committed;     // the drive written and quiet, not yet kept; a commit this boot
 static uint32_t s_flash_commits;        // successful changed-disc commits this boot
-static bool s_commit_failed;           // diagnosis only, never changes the commit schedule
+static bool s_commit_failed;           // allow explicit retry without writing every frame
+enum { QUIET_FRAMES = 50 };
 static uint32_t s_head_off, s_data_off, s_save_size;
 
 #define SAVE_MAGIC 0x53415645u      // "SAVE"
@@ -65,7 +66,8 @@ static void load_builtin(bool boot) {
     if (save_head()) machine_drive_load(save_data(), s_save_size, false, boot);
     else machine_drive_load(s_golden, s_golden_size, false, boot);
     s_last_writes = machine_drive_writes();
-    s_quiet = 50;       // nothing to keep until the drive is written to
+    s_quiet = QUIET_FRAMES;
+    s_pending = false; // a previous disc's timer does not belong to this one
     s_commit_failed = false;
 }
 
@@ -248,29 +250,34 @@ static void commit(void) {
         }
         bool any = false;
         for (uint32_t s = off / 256; s < (off + FLASH_SECTOR_SIZE) / 256; s++) {
-            any |= machine_drive_sector((int) (s / 10), (int) (s % 10), blk + (s * 256 - off));
+            // The sector exporter distinguishes a clean track from an unreadable dirty one.
+            int result = machine_sd_sector(s / 10, s % 10, blk + (s * 256 - off));
+            if (result < 0) {
+                printf("DISC save failed reading sector %lu\n", (unsigned long) s);
+                return;
+            }
+            any |= result > 0;
         }
         if (h && (!any || !memcmp(blk, save_data() + off, FLASH_SECTOR_SIZE))) continue;
-        if (!mem_flash_write_sector(s_data_off + off, blk, FLASH_SECTOR_SIZE)) {
+        if (!mem_flash_write_sector(s_data_off + off, blk, FLASH_SECTOR_SIZE) ||
+            memcmp(blk, save_data() + off, FLASH_SECTOR_SIZE)) {
             printf("DISC save failed\n");
             return;
         }
         blocks++;
     }
-    machine_drive_clean();
     if (!h) {
         // last, and once: a save disc half copied isn't one. (Not rewritten at each save, for the flash's sake:
         // its sectors take ~100,000 erases, and a Presto may play all day, every day)
         save_head_t nh = {SAVE_MAGIC, s_golden_hash, s_golden_size, 1};
-        s_commit_failed = !mem_flash_write_sector(s_head_off, &nh, sizeof nh);
-    } else {
-        s_commit_failed = false;
+        if (!mem_flash_write_sector(s_head_off, &nh, sizeof nh) || !save_head()) {
+            printf("DISC save header failed\n");
+            return;
+        }
     }
+    machine_drive_clean();
+    s_commit_failed = false;
     s_since_commit = 0, s_committed = true;
-    if (s_commit_failed) {
-        printf("DISC save header failed\n");
-        return;
-    }
     if (blocks) ++s_flash_commits;
     printf("DISC saved (%d blocks)\n", blocks);
 }
@@ -278,12 +285,13 @@ static void commit(void) {
 // A game's saves reach the flash a second after the drive goes quiet the first time after a boot, then at most once
 // an hour (SAVE_EVERY frames): the sectors a save writes (the catalogue, the file) take an erase each time, and a
 // Presto playing all day saves every few minutes. At 24 a day the flash's ~100,000 erases last ~11 years of play
-// without a break; a power cut loses at most the last hour. Until then the drive keeps what was written (machine_drive_sector
-// reads it back at the commit); a planned restart keeps it at once (drive0_sync)
+// without a break. Explicit saves and planned restarts can commit earlier. A physical reset loses
+// pending changes. Scheduled and manual saves both require a quiet drive.
 #define SAVE_EVERY (60u * 60u * 50u)
 drive_flash_view_t drive0_flash_view(void) {
     // Do not sync, read a mutable sector, or advance the quiet timer here.
     bool valid = save_head() != NULL;
+    bool busy = s_persist && (s_quiet < QUIET_FRAMES || machine_drive_writes() != s_last_writes);
     return (drive_flash_view_t) {
         .data = valid ? save_data() : NULL,
         .size = valid ? s_save_size : 0,
@@ -291,10 +299,21 @@ drive_flash_view_t drive0_flash_view(void) {
         .state = !s_save_ok ? "unavailable" : valid ? "matching" :
                  save_taken() ? "different_disc" : "no_save_disc",
         .active = s_persist,
-        .pending = s_persist && (s_pending || s_quiet < 50 ||
-                                 machine_drive_writes() != s_last_writes || s_commit_failed),
+        .busy = busy,
+        .pending = s_persist && (s_pending || busy || s_commit_failed),
         .commit_failed = s_persist && s_commit_failed,
     };
+}
+
+drive_flash_result_t drive0_flash_flush(void) {
+    drive_flash_view_t v = drive0_flash_view();
+    if (!v.active || save_taken()) return FLASH_INACTIVE;
+    if (v.busy) return FLASH_BUSY;
+    if (!v.pending) return FLASH_UNCHANGED;
+    s_pending = false;
+    commit();
+    if (s_commit_failed) return FLASH_FAILED;
+    return s_flash_commits != v.commits ? FLASH_SAVED : FLASH_UNCHANGED;
 }
 
 void drive0_frame(void) {
@@ -305,10 +324,11 @@ void drive0_frame(void) {
     if (w != s_last_writes) {
         s_last_writes = w;
         s_quiet = 0;
-    } else if (s_quiet < 50 && ++s_quiet == 50) {
+    } else if (s_quiet < QUIET_FRAMES && ++s_quiet == QUIET_FRAMES) {
         s_pending = true;
     }
-    if (s_pending && (!s_committed || s_since_commit >= SAVE_EVERY)) {
+    // An older pending save can reach its deadline during a newer disc write.
+    if (s_pending && s_quiet == QUIET_FRAMES && (!s_committed || s_since_commit >= SAVE_EVERY)) {
         s_pending = false;
         commit();
     }
@@ -317,9 +337,9 @@ void drive0_frame(void) {
 void drive0_sync(void) {
     if(!sd_persist_sync())return;
     if (!s_persist) return;
-    if (machine_drive_writes() != s_last_writes || s_quiet < 50 || s_pending) {
+    if (machine_drive_writes() != s_last_writes || s_quiet < QUIET_FRAMES || s_pending || s_commit_failed) {
         s_last_writes = machine_drive_writes();
-        s_quiet = 50, s_pending = false;
+        s_quiet = QUIET_FRAMES, s_pending = false;
         commit();
     }
 }

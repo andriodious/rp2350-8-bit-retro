@@ -1,7 +1,37 @@
-# BBC save inspector
+# Saving the built-in BBC disc to flash
+
+On the BBC Master or Model B, save in the game first. In the web panel's
+**Disc** section, choose **Save to flash now** when changes are pending.
+Wait for confirmation before resetting or updating firmware. The button
+persists completed writes to the active built-in disc. Progress still in
+the game's working memory requires an in-game save. SD cards, uploaded
+discs, C64 and Spectrum keep their own existing behaviour.
+
+The first automatic save follows 50 quiet frames. Subsequent automatic
+writes are spaced by 180,000 frames (about an hour at normal speed) to
+limit flash wear. If the deadline arrives during a disc write, the firmware
+waits for 50 quiet frames after the latest write. A manual save skips the
+hourly wait and keeps the same quiet period. Saving unchanged data costs
+no erase. A physical reset can lose pending changes.
+
+## Save command
+
+Use an empty POST to `/api/flash-save/flush` or `!flash-flush` over USB.
+The JSON response is `{"saved":true}` when changed blocks were written and
+verified, or `{"saved":false}` when no changes needed writing. HTTP 409
+means the drive is busy or the built-in save is unavailable. HTTP 500
+means the save could not be verified. Keep power connected and retry.
+A lost reply leaves the result uncertain. Check the status again.
+
+The BBC `flash_save` field in `/api/status` reports `idle`, `busy`,
+`pending`, `failed` or `unavailable`. The button is enabled for pending
+changes and retries. A successful command confirms the disc write only.
+For a particular game file, inspect its checksum as described below.
+
+## Read-only inspector
 
 Use the same GET endpoint on Master and Model B. It reads the running
-machine's built-in save disc through the uncached flash mapping. No request
+machine's built-in save disc through the uncached flash mapping. No GET request
 flushes a save, changes media or alters the normal save schedule.
 
 | Request | Result |
@@ -34,8 +64,8 @@ On USB use `!api flash-save` or `!api flash-save file=$.SCORES`.
   For frequent checks use the catalogue or small files. A full checksum
   reads the selected file on demand and can take longer for large files.
 - `no_save_disc`, `different_disc`, `unavailable`, `invalid_catalogue`,
-  `duplicate`, `missing` and `short_file` return no checksum. The API never
-  exports raw file contents. Non-DFS games still have drive write status.
+  `duplicate`, `missing` and `short_file` return no checksum. The inspector returns checksums only. Repeated prefix checksums can
+  reveal file contents, so use a trusted network. Non-DFS games still have drive write status.
 - The endpoint is accessible on the same network as the web interface.
   It adds no background polling.
 
@@ -55,10 +85,13 @@ read-only agent peek commands and compares the last in-memory record's
 76 bytes with the CRC32 of the same prefix on flash. It checks both game
 checksum bytes and reports the system, galaxy, credits and tally only on a
 match. A mismatch can mean a newer record is still waiting to be written.
-The helper cannot reconstruct an older commander from a checksum.
+A single checksum cannot identify an earlier commander without reference data.
 
 ## Local test
 
 Run `python3 tests/flash_save/test.py` with the two built-in SSDs available.
 Passing a native Model B SSD containing a fresh E.JAMESON save as the first
 argument additionally uses that image in the simulated drive.
+
+Run `node tests/flash_save/web_test.cjs` with Playwright available to test
+the panel against simulated responses. Set `CHROME_PATH` to use a local Chrome installation.

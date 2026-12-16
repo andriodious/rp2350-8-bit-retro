@@ -170,3 +170,36 @@ void api_flash_save(api_req_t *r) {
 #undef APPEND
     if (!r->json) puts(out);
 }
+
+// A small status field for the existing web poll. No catalogue scan or extra HTTP requests.
+const char *api_flash_state(void) {
+    drive_flash_view_t v = drive0_flash_view();
+    if (!v.active || !strcmp(v.state, "different_disc")) return "unavailable";
+    if (v.busy) return "busy";
+    if (v.commit_failed) return "failed";
+    return v.pending ? "pending" : "idle";
+}
+
+void api_flash_flush(api_req_t *r) {
+    if (*r->query || *r->args) {
+        api_error(r, 400, "This command takes no arguments");
+        return;
+    }
+    drive_flash_result_t result = drive0_flash_flush();
+    switch (result) {
+    case FLASH_INACTIVE:
+        api_error(r, 409, "Flash saving is unavailable for this disc");
+        return;
+    case FLASH_BUSY:
+        api_error(r, 409, "Disc write in progress. Try again when it finishes.");
+        return;
+    case FLASH_FAILED:
+        api_error(r, 500, "Flash save failed. Keep power connected and retry.");
+        return;
+    case FLASH_SAVED:
+    case FLASH_UNCHANGED:
+        api_reply(r, 200, "{\"saved\":%s}", boolean(result == FLASH_SAVED));
+        if (!r->json) printf("DISC %s\n", result == FLASH_SAVED ? "saved to flash" : "no changes");
+        return;
+    }
+}

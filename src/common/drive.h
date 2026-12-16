@@ -63,9 +63,14 @@ typedef struct {
     const uint8_t *data;
     uint32_t size, commits;
     const char *state;
-    bool active, pending, commit_failed;
+    bool active, busy, pending, commit_failed;
 } drive_flash_view_t;
 drive_flash_view_t drive0_flash_view(void);
+// Only the active built-in disc, and only after its last write has settled.
+typedef enum {
+    FLASH_SAVED, FLASH_UNCHANGED, FLASH_BUSY, FLASH_INACTIVE, FLASH_FAILED
+} drive_flash_result_t;
+drive_flash_result_t drive0_flash_flush(void);
 #endif
 // what's in the drive: "ORIGINAL", "SAVE DISC (n)" or a disc's name (a loading screen)
 const char *drive0_source(void);

@@ -244,6 +244,10 @@ static void status_json(char *j, size_t size) {
                      disc, builtin, drive0_saves(), free_ram, (unsigned) (clock_get_hz(clk_sys) / 1000000),
                      (frontend_temp_centi() + 50) / 100, machine_leds(),
                      app_program_json() ? "true" : "false", build, RETRO_IMAGE_ID, RETRO_LAUNCHER_SHA256);
+#if MACHINE_MASTER || MACHINE_BEEB
+    if (n > 0 && (size_t) n < size)
+        n += snprintf(j + n, size - n, ",\"flash_save\":\"%s\"", api_flash_state());
+#endif
     if(n>0 && (size_t)n<size){sd_persist_json(j+n,size-n);n+=(int)strlen(j+n);}
 #if BOARD_HAS_NET
     if (n > 0 && (size_t) n < size) {
@@ -826,6 +830,7 @@ static const api_cmd_t s_cmds[] = {
     {"status", NULL, false, cmd_status},
 #if MACHINE_MASTER || MACHINE_BEEB
     {"flash-save", NULL, false, api_flash_save},
+    {"flash-flush", "/api/flash-save/flush", true, api_flash_flush},
 #endif
 #if C64_RUNTIME_DIAG
     {"c64-runtime", NULL, false, cmd_c64_runtime},

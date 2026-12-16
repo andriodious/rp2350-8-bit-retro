@@ -19,6 +19,7 @@ curl --data-binary @Repton.ssd "http://8bitretro.local/api/disc?name=Repton.ssd"
 | Request | Reply |
 |---|---|
 | `GET /api/status` | everything the panel shows (below) |
+| `GET /api/flash-save` | [Read-only BBC flash catalogue and checksums](flash-save.md) |
 | `GET /api/stats` | `{"speed", "core0", "core1", "turbo"}`: the speed against the real machine and each core's load, in % |
 | `GET /api/discs` | `{"discs": [{"name", "size"}...], "card": true}`: the disc images on the SD card (`"card": false` without one) |
 | `GET /api/net` | `{"fetch": {...}, "wifi": "up"}`: the WiFi link, and a download in progress (`/api/fetch`) |
@@ -45,7 +46,8 @@ curl --data-binary @Repton.ssd "http://8bitretro.local/api/disc?name=Repton.ssd"
 | `speed`, `core0`, `core1` | the speed against the real machine, and each core's load, in % |
 | `disc` | the name of a disc loaded into the drive, or `null` for the built-in disc |
 | `builtin` | the built-in disc's title, from its catalogue |
-| `saves` | 1 once games have saved to the built-in disc (kept in the flash, at most once an hour), 0 before, -1 in a build that keeps no save disc |
+| `saves` | 1 if a matching built-in save disc exists, 0 before, -1 without flash saving |
+| `flash_save` | BBC built-in disc state (`idle`, `busy`, `pending`, `failed`, `unavailable`) |
 | `free` | free SRAM, in bytes |
 | `mhz`, `temp` | the clock, and the chip's temperature in °C |
 | `leds` | the keyboard's lights: 1 CAPS LOCK, 2 SHIFT LOCK, 4 the cassette motor |
@@ -64,6 +66,7 @@ the new `/api/status`.
 | Request | Body | |
 |---|---|---|
 | `POST /api/keys` | `d<hex>` / `u<hex>` / `b`, space separated | keys down and up, by their place in the BBC's keyboard matrix (`row << 4 \| column`, hex); `b` is BREAK. Queued, each held for a few frames so the machine sees it |
+| `POST /api/flash-save/flush` | empty | [Save completed BBC built-in disc writes to flash](flash-save.md) |
 | `POST /api/boot` | | SHIFT+BREAK: boot the disc in the drive |
 | `POST /api/break` | | BREAK |
 | `POST /api/turbo` | `1`, `0`, or empty to toggle | run as fast as it can |

@@ -7,7 +7,7 @@ import tempfile
 
 root = Path(__file__).resolve().parents[2]
 api = (root/'src/common/api/api.c').read_text()
-route = next(line for line in api.splitlines() if '{"flash-save"' in line)
+route = "\n".join(line for line in api.splitlines() if '{"flash-save"' in line or '{"flash-flush"' in line)
 router = (api[api.index("char *api_buffer"):api.index("// \"1\" on")] +
           'static const api_cmd_t s_cmds[] = {\n' + route + '\n};\n' +
           api[api.index('const api_cmd_t *api_find('):])
@@ -37,6 +37,7 @@ with tempfile.TemporaryDirectory() as t:
                         '-DMACHINE_'+machine.upper()+'=1','-I'+str(tmp),'-Isrc/common','-Isrc/common/api',
                         'tests/flash_save/test.c','src/common/api/flash_save.c','-o',tmp/'check'],cwd=root,check=True)
         output = subprocess.check_output([tmp/'check',builtin,image,'.github/release/JAMESON.cmdr'],cwd=root,text=True)
+        assert 'PASS flash flush' in output
         rows = {k:json.loads(v) for k,v in (s.split(' ',1) for s in output.splitlines() if ' {' in s)}
         import zlib
         def crc(data):
