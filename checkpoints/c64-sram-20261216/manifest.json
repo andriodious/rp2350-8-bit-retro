@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-16",
+  "board": "Presto",
+  "base_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6",
+  "sha256": "408352d133d3c0e8c3f62393548d62bf9c12e670bc9dd97a48b6b7a0e2ffc2c6",
+  "uf2_blocks": 15256,
+  "recombined_byte_match": true,
+  "physical_reset_passes": {
+    "Elite C64 PAL": 5,
+    "Bubble Bobble D64": 3,
+    "Cauldron II T64": 3,
+    "Monkey Island D81": 3
+  },
+  "sdk_version": "2.2.0",
+  "sdk_commit": "a1438dff1d38bd9c65dbd693f0e5db4b9ae91779",
+  "toolchain": "Arm GNU 14.2.rel1",
+  "reference_tag": "reference/c64-sram-20261216",
+  "firmware_file": "rp2350-8-bit-retro-presto-c64-sram-reset.uf2",
+  "components": {
+    "beeb": {
+      "image": "e2648dc69265869f",
+      "uf2_sha256": "2da6c38e0f5aa1aeacb306847fa1911aa1faaa78328805e7342af226f43c49ce",
+      "elf_sha256": "6f4a41e62685d69dc1c0606c1fc22a4c041bf168da713d3a1555a2ed47896241",
+      "map_sha256": "a63fe47410d6b97ee55ea9b80467596c1651c5069885f1a2835eb30697dc9d3c",
+      "checked_bytes": 1047440,
+      "git_commit": "3710a43d7543900aaa7ddeea30996a9a993f687e",
+      "local_source_archive_sha256": "73d5c7ffb5359465231c8aae38bec6d9c57ba8a87ab4995fed0b8a749cee9465"
+    },
+    "c64": {
+      "image": "8d26b3b9f834e779",
+      "uf2_sha256": "dfeccdc8cb3aac65c6490e306d63d37cfc7a7c6bd53cd47acd90047de88d2a73",
+      "elf_sha256": "1697ac0e12323cb9a2eb1f520665d4763c41eb6a9d7b5f18ccf06e262ae9cf01",
+      "map_sha256": "e5bb240eede14ffec0ba9acc27af420aa63fa02e53d52a52cac7d45d584b5401",
+      "checked_bytes": 1185496,
+      "git_commit": "86853e9cf9453f5b32f7861d59626d0cc7ad3b7e",
+      "local_source_archive_sha256": "8dbb6b6d1bb7874f03197c7552cb94fa43116739de48faac36ce0e4cb2338cbe"
+    },
+    "launcher": {
+      "image": null,
+      "uf2_sha256": "4c56e9d1057a56efc615b9f0a4ddebb408f042e111810c7aca93f50a69a404b3",
+      "elf_sha256": "9b87283fbf6074b69c0bd64d52cce529ae68ee5060055e6de9d3c7f2bc3a2ce2",
+      "map_sha256": "b55169a2f14502e8d2efbc77b6001f959f081049b22e835779a7f3c2ab62795e",
+      "checked_bytes": 9448,
+      "git_commit": "c33c07b20eb2b4c22e979c5521151fc6a195e627",
+      "local_source_archive_sha256": "aa517f16bae67f068e32f8062e3065734fb99a316f09b6bed06438d3f0e01b97"
+    },
+    "master": {
+      "image": "aa9df65c8c1cbdca",
+      "uf2_sha256": "e95c756a463fcd4e44477401653781da74c0438ae08052bc8615e63993046572",
+      "elf_sha256": "9c39497d705dcb75255a26d31b7977f314d9a0b1658f4779fc62c6bbfb5834b8",
+      "map_sha256": "64cb738a4bf3a7b54f46c15e8b0b6bb677b8085e83aa52062bae67a7e6e75807",
+      "checked_bytes": 945720,
+      "git_commit": "8331d0baba36c705b05d81ab03da7562a727906c",
+      "local_source_archive_sha256": "eb8e74f5992cf8cff41974f6e314fe0d42eb80740860ffc15885889c4386a51f"
+    },
+    "spectrum": {
+      "image": "fe8583b392041892",
+      "uf2_sha256": "51f982760c6ebf3a9cb7a93fd0b420d478dc480aceb356b05946bc9221712f39",
+      "elf_sha256": "1321c64e1fa44d0b993d7373a45b711a92bc2312082ce46053efe8d958ecbfd6",
+      "map_sha256": "46493ac4a7132134a875771e8647fa60b5ee98e544b36d3d71b427d9919db483",
+      "checked_bytes": 717016,
+      "git_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6",
+      "local_source_archive_sha256": "2a669d682849907af3613bbab0d48fffec8ad909882724ca84bc2bae2d8dc7b1"
+    }
+  },
+  "c64_options": [
+    "C64_RESET_TRACE=ON",
+    "C64_SRAM_VIDEO=ON",
+    "C64_SRAM_CHIPS=ON",
+    "C64_RENDER_OVERLAP=OFF",
+    "C64_PROFILE=OFF"
+  ],
+  "launcher_options": [
+    "LAUNCHER_RESET_TRACE=ON",
+    "STARTUP_DIAG=OFF"
+  ],
+  "local_symbols_zip_sha256": "2d2669009abfadd138e3f46190774c706d9b8fd7a3f028a811bda7cec6b1929b",
+  "local_bundle_sha256": "8d8ad16bc884edc85c0cb9f5293d17c2de8820282c803c928fbf6fea22774543"
+}
