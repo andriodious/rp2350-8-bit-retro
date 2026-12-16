@@ -24,7 +24,7 @@ static uint16_t pixels[256][482] __attribute__((aligned(4))),black[482];
 static const uint16_t *rows[481];
 static uint16_t palette[16];
 static spectrum_queue_t queue;
-static unsigned submitted,completed,queue_stalls,queue_wait_us;
+static unsigned submitted,completed;
 static volatile bool ambient_pending;
 static volatile uint32_t render_us;
 static bool turbo,hold;
@@ -37,13 +37,31 @@ uint32_t *machine_status_framebuffer(bool active){
 }
 #endif
 static unsigned load0,load1,speed=100;
+#ifdef SPECTRUM_PROFILE
+static unsigned queue_stalls,queue_wait_us;
 static uint32_t prof_window,prof_frames,prof_exec,prof_poll,prof_wait,prof_front,prof_draw;
+#define PROFILE(statement) statement
+#else
+#define PROFILE(statement)
+#endif
 void spectrum_status_json(char *dst,uint32_t size){
+ if(!size)return;
+#ifdef SPECTRUM_PROFILE
  uint32_t p[5];spectrum_profile_get(p);
- snprintf(dst,size,",\"spectrum_profile\":{\"version\":3,\"tick_sampling\":false,\"window_us\":%lu,\"frames\":%lu,\"exec_us\":%lu,\"poll_us\":%lu,\"render_wait_us\":%lu,\"frontend_us\":%lu,\"render_us\":%lu,\"tick_samples\":%lu,\"sample_cpu_us\":%lu,\"sample_video_us\":%lu,\"sample_bus_us\":%lu,\"sample_audio_us\":%lu}",
+ snprintf(dst,size,",\"spectrum_profile\":{\"version\":3,\"tick_sampling\":%s,\"window_us\":%lu,\"frames\":%lu,\"exec_us\":%lu,\"poll_us\":%lu,\"render_wait_us\":%lu,\"frontend_us\":%lu,\"render_us\":%lu,\"tick_samples\":%lu,\"sample_cpu_us\":%lu,\"sample_video_us\":%lu,\"sample_bus_us\":%lu,\"sample_audio_us\":%lu}",
+#ifdef SPECTRUM_TICK_PROFILE
+ "true",
+#else
+ "false",
+#endif
  (unsigned long)prof_window,(unsigned long)prof_frames,(unsigned long)prof_exec,(unsigned long)prof_poll,(unsigned long)prof_wait,(unsigned long)prof_front,(unsigned long)prof_draw,
  (unsigned long)p[0],(unsigned long)p[1],(unsigned long)p[2],(unsigned long)p[3],(unsigned long)p[4]);
  size_t n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_pipeline\":{\"slots\":8,\"bytes\":%u,\"submitted\":%u,\"completed\":%u,\"stalls\":%u,\"wait_us\":%u}",(unsigned)sizeof queue,submitted,__atomic_load_n(&completed,__ATOMIC_ACQUIRE),queue_stalls,queue_wait_us);
+#else
+ snprintf(dst,size,",\"spectrum_pipeline\":{\"slots\":8,\"bytes\":%u,\"submitted\":%u,\"completed\":%u,\"profiling\":false}",
+          (unsigned)sizeof queue,submitted,__atomic_load_n(&completed,__ATOMIC_ACQUIRE));
+ size_t n;
+#endif
 #ifdef SPECTRUM_AUDIO_PROFILE
  spectrum_audio_work_t work[2];spectrum_audio_work_get(work);
  n=strlen(dst);
@@ -59,9 +77,9 @@ static void submit_line(unsigned y,const spectrum_line_t *line){
  if(status_drawing)return;
 #endif
  if(!spectrum_queue_push(&queue,y,line)){
-  uint32_t start=time_us_32();
-  do {queue_stalls++;__sev();frontend_poll();sleep_us(1);}while(!spectrum_queue_push(&queue,y,line));
-  queue_wait_us+=time_us_32()-start;
+  PROFILE(uint32_t start=time_us_32());
+  do {PROFILE(queue_stalls++);__sev();frontend_poll();sleep_us(1);}while(!spectrum_queue_push(&queue,y,line));
+  PROFILE(queue_wait_us+=time_us_32()-start);
  }
  submitted++;__sev();
 }
@@ -82,7 +100,7 @@ static void core1(void){
    __atomic_fetch_add(&render_us,time_us_32()-t,__ATOMIC_RELAXED);
    __atomic_fetch_add(&completed,1,__ATOMIC_RELEASE);__sev();continue;
   }
-  __atomic_exchange_n(&ambient_pending,false,__ATOMIC_ACQUIRE);
+  (void)__atomic_exchange_n(&ambient_pending,false,__ATOMIC_ACQUIRE);
 #if WITH_AMBIENT
   if(board_leds_due()){board_leds_update();continue;}
 #endif
@@ -144,14 +162,31 @@ int main(void){
  rows[480]=NULL;board_display_init(rows);
  spectrum_init(board_psram());spectrum_media_storage(board_psram()+2097152,DRIVE_IMAGE_MAX);drive0_init(spectrum_elite,spectrum_elite_size,board_psram()+262144);
  multicore_launch_core1(core1);spectrum_set_line_sink(submit_line);frontend_init();
- uint64_t due=time_us_64();uint32_t window=time_us_32(),busy=0,draw=0,frames=0,exec=0,poll=0,wait=0,front=0;
+ uint64_t due=time_us_64();uint32_t window=time_us_32(),busy=0,draw=0,frames=0;
+#ifdef SPECTRUM_PROFILE
+ uint32_t exec=0,poll=0,wait=0,front=0;
+#endif
  for(;;){
   uint32_t start=time_us_32();
-  if(!hold && !spectrum_diag_recovery()){for(int i=0;i<20;i++){uint32_t t=time_us_32();spectrum_diag_begin();spectrum_exec(i==19?968:1000);spectrum_diag_end();exec+=time_us_32()-t;t=time_us_32();frontend_poll();poll+=time_us_32()-t;}}
-
-  uint32_t mark=time_us_32();
+  if(!hold && !spectrum_diag_recovery()){
+   for(int i=0;i<20;i++){
+    PROFILE(uint32_t t=time_us_32());
+    spectrum_diag_begin();
+    spectrum_exec(i==19?968:1000);
+    spectrum_diag_end();
+    PROFILE(exec+=time_us_32()-t);
+    PROFILE(t=time_us_32());
+    frontend_poll();
+    PROFILE(poll+=time_us_32()-t);
+   }
+  }
+  PROFILE(uint32_t mark=time_us_32());
   while(__atomic_load_n(&completed,__ATOMIC_ACQUIRE)!=submitted){frontend_poll();sleep_us(30);}
-  wait+=time_us_32()-mark;draw+=__atomic_exchange_n(&render_us,0,__ATOMIC_RELAXED);mark=time_us_32();frontend_frame();front+=time_us_32()-mark;
+  PROFILE(wait+=time_us_32()-mark);
+  draw+=__atomic_exchange_n(&render_us,0,__ATOMIC_RELAXED);
+  PROFILE(mark=time_us_32());
+  frontend_frame();
+  PROFILE(front+=time_us_32()-mark);
 #if WITH_AMBIENT
   board_leds_frame(0);
   __atomic_store_n(&ambient_pending,true,__ATOMIC_RELEASE);__sev();
@@ -160,6 +195,10 @@ int main(void){
   if(!turbo){while(time_us_64()<due){frontend_poll();sleep_us(100);}}
   if(time_us_64()>due+19968)due=time_us_64();
   uint32_t elapsed=time_us_32()-window;
-  if(elapsed>=1000000){prof_window=elapsed;prof_frames=frames;prof_exec=exec;prof_poll=poll;prof_wait=wait;prof_front=front;prof_draw=draw;exec=poll=wait=front=0;load0=(uint64_t)busy*100/elapsed;load1=(uint64_t)draw*100/elapsed;speed=(uint64_t)frames*19968*100/elapsed;busy=draw=frames=0;window=time_us_32();}
+  if(elapsed>=1000000){
+#ifdef SPECTRUM_PROFILE
+   prof_window=elapsed;prof_frames=frames;prof_exec=exec;prof_poll=poll;prof_wait=wait;prof_front=front;prof_draw=draw;exec=poll=wait=front=0;
+#endif
+   load0=(uint64_t)busy*100/elapsed;load1=(uint64_t)draw*100/elapsed;speed=(uint64_t)frames*19968*100/elapsed;busy=draw=frames=0;window=time_us_32();}
  }
 }

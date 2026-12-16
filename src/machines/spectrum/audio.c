@@ -26,24 +26,27 @@ static volatile bool enabled;
 static volatile unsigned volume=50;
 static volatile bool status_mute;
 void audio_status_mute(bool mute){status_mute=mute;}
-static volatile uint32_t produced, blocks, underruns, tone_remaining;
-static volatile int sid_min=32767,sid_max=-32768;
-static volatile unsigned pwm_min=1023,pwm_max;
+static volatile uint32_t tone_remaining;
 static unsigned tone_phase;
 static unsigned quiet_samples=IDLE_SAMPLES, output_gain;
 static int previous_sample;
 static unsigned last_level, mute_start, mute_gain;
 static bool was_playing;
-static volatile unsigned idle_pwm_gain;
 static bool initialized;
 
-void spectrum_add_sample(int16_t l,int16_t r){int sample=((int32_t)l+r)/2;produced++;if(sample<sid_min)sid_min=sample;if(sample>sid_max)sid_max=sample;uint32_t h=head;if(h-tail>=N)return;ring[h&(N-1)]=((int32_t)l+r)/2;__dmb();head=h+1;}
+void spectrum_add_sample(int16_t l,int16_t r){
+ uint32_t h=head;
+ if(h-tail>=N)return;
+ ring[h&(N-1)]=((int32_t)l+r)/2;
+ __dmb();
+ head=h+1;
+}
 int sid_get_buffer_fill(void){return head-tail;}
 static void fill(uint32_t *p){
  for(unsigned i=0;i<B;i++){
   int sample=0;uint32_t t=tail;
   bool have_sample=t!=head;
-  if(have_sample){__dmb();sample=ring[t&(N-1)];__dmb();tail=t+1;}else underruns++;
+  if(have_sample){__dmb();sample=ring[t&(N-1)];__dmb();tail=t+1;}
   bool test=tone_remaining!=0;
   if(test){sample=(tone_phase++%44)<22?24000:-24000;tone_remaining--;}
   bool playing=(enabled||test)&&!status_mute;
@@ -58,7 +61,8 @@ static void fill(uint32_t *p){
 
   if(have_sample)previous_sample=sample;
   int level=playing?512+(sample*(int)(test?50:volume)*1/100)/64:0;
-  if(level<0)level=0;if(level>1023)level=1023;
+  if(level<0)level=0;
+  if(level>1023)level=1023;
   // Freeze the last emitted duty during explicit mute, then ease it to zero.
   if(!playing){
    if(was_playing){
@@ -82,14 +86,11 @@ static void fill(uint32_t *p){
   }
   last_level=(unsigned)level;
   was_playing=playing;
-  if((unsigned)level<pwm_min)pwm_min=level;
-  if((unsigned)level>pwm_max)pwm_max=level;
   // One aligned word updates both PWM compare channels, without a halfword alias.
   p[i]=(uint32_t)level|((uint32_t)level<<16);
  }
- idle_pwm_gain=was_playing?output_gain:mute_gain;
 }
-static void irq_audio(void){for(int i=0;i<2;i++)if(dma_irqn_get_channel_status(1,channels[i])){dma_irqn_acknowledge_channel(1,channels[i]);blocks++;fill(buffers[i]);dma_channel_set_read_addr(channels[i],buffers[i],false);}}
+static void irq_audio(void){for(int i=0;i<2;i++)if(dma_irqn_get_channel_status(1,channels[i])){dma_irqn_acknowledge_channel(1,channels[i]);fill(buffers[i]);dma_channel_set_read_addr(channels[i],buffers[i],false);}}
 void audio_init(void){
  unsigned pin=BOARD_AUDIO_PWM_PIN,slice=pwm_gpio_to_slice_num(pin);
  gpio_set_function(pin,GPIO_FUNC_PWM);pwm_config pc=pwm_get_default_config();pwm_config_set_wrap(&pc,1023);pwm_init(slice,&pc,true);
@@ -127,24 +128,7 @@ void c64_audio_diag_poll(void) {
 #endif
 void audio_set(int on,int percent){if(on>=0)enabled=on!=0;if(percent>=0)volume=percent>200?200:percent;}
 void audio_get(bool *on,unsigned *percent){*on=enabled;*percent=volume;}
-void audio_command(const char *args){unsigned n;if(sscanf(args,"vol %u",&n)==1)audio_set(-1,n);printf("AUDIO SID PWM 44100 Hz vol=%u on=%u\n",volume,enabled);}
-void audio_test(const char *args){(void)args;tone_remaining=44100;printf("C64 speaker test: one second\n");}
+void audio_command(const char *args){unsigned n;if(sscanf(args,"vol %u",&n)==1)audio_set(-1,n);printf("AUDIO Spectrum PWM 44100 Hz vol=%u on=%u\n",volume,enabled);}
+void audio_test(const char *args){(void)args;tone_remaining=44100;printf("Spectrum speaker test: one second\n");}
 void audio_set_ring(void *p){(void)p;}size_t audio_ring_size(void){return sizeof ring;}
 void audio_sn_write(uint64_t t,uint8_t v){(void)t;(void)v;}void audio_frame(uint64_t t,bool mute){(void)t;(void)mute;}
-
-extern uint32_t c64_sid_state_size(void);
-extern bool c64_sid_state_in_sram(void);
-void c64_audio_json(char *out,uint32_t size){
- snprintf(out,size,",\"c64_audio\":{\"ready\":%s,\"on\":%s,\"volume\":%u,\"samples\":%lu,\"blocks\":%lu,\"underruns\":%lu,\"sid_min\":%d,\"sid_max\":%d,\"pwm_min\":%u,\"pwm_max\":%u,\"sid_state_bytes\":%lu,\"sid_state_sram\":%s}",
- initialized?"true":"false",enabled?"true":"false",volume,(unsigned long)produced,(unsigned long)blocks,(unsigned long)underruns,sid_min,sid_max,pwm_min,pwm_max,(unsigned long)c64_sid_state_size(),c64_sid_state_in_sram()?"true":"false");
-}
-
-#if WEBDIAG
-void c64_audio_diag_json(char *out,uint32_t size) {
- unsigned busy=0;
- if(initialized) for(int i=0;i<2;i++) if(dma_channel_is_busy(channels[i])) busy|=1u<<i;
- snprintf(out,size,",\"c64_audio_hw\":{\"stop_requested\":%s,\"stopped\":%s,\"busy_mask\":%u}",
- __atomic_load_n(&stop_requested,__ATOMIC_ACQUIRE)?"true":"false",
- __atomic_load_n(&dma_stopped,__ATOMIC_ACQUIRE)?"true":"false",busy);
-}
-#endif

@@ -42,6 +42,8 @@ if(C64_SID_FAST_STATE)
 endif()
 if(C64_1581_DRIVE_PROFILE)
     list(APPEND DRIVE1581_PREPARE_FLAGS --drive-profile)
+elseif(C64_PROFILE)
+    list(APPEND DRIVE1581_PREPARE_FLAGS --drive-timing)
 endif()
 if(C64_1581_IDLE_SRAM)
     list(APPEND DRIVE1581_PREPARE_FLAGS --idle-sram)
@@ -58,7 +60,7 @@ set(FRANK ${DRIVE1581_DIR}/core)
 set(DRIVE1581_LIB ${DRIVE1581_DIR}/rust/target/thumbv8m.main-none-eabi/release/libretro_1581_firmware.a)
 add_custom_command(OUTPUT ${DRIVE1581_LIB}
     COMMAND ${CMAKE_COMMAND} -E env CARGO_TARGET_DIR=${DRIVE1581_DIR}/rust/target ${C64_CARGO} build --release --target thumbv8m.main-none-eabi --manifest-path ${DRIVE1581_DIR}/rust/Cargo.toml
-    DEPENDS ${DRIVE1581_DIR}/rust/src/lib.rs
+    DEPENDS ${DRIVE1581_DIR}/rust/src/lib.rs ${DRIVE1581_DIR}/rust/Cargo.toml
     VERBATIM)
 option(C64_1581_CPU_SRAM "Experimental 1581 instruction dispatcher in SRAM" OFF)
 if(C64_1581_CPU_SRAM)

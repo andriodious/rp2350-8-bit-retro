@@ -1,12 +1,10 @@
 /* Exercise Spectrum's complete PWM driver using the established hardware mocks. */
 #define AUDIO_SOURCE "../../../src/machines/spectrum/audio.c"
 #define AUDIO_PCM_GAIN 1
-#define C64_AUDIO_EXTREMA 1
+#define AUDIO_NO_COUNTERS 1
 #define HAS_AUDIO_CLOCK_FRACTION 0
 #define sid_add_sample spectrum_add_sample
-#define main c64_schedule_main_unused
 #include "../c64/audio_host/audio_host.c"
-#undef main
 
 static void block(int sample, uint32_t *out) {
  for(unsigned i=0;i<B;i++)spectrum_add_sample(sample,sample);

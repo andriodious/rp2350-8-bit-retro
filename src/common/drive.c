@@ -210,9 +210,14 @@ bool drive0_import(uint32_t size, const char **why) {
 void drive0_frame(void) {}
 void drive0_sync(void) {}
 #else
-bool drive0_import(uint32_t size, const char **why) {
+// Core 0 serialises imports and commits. Flash writes finish synchronously
+// before the next sector is prepared. Reject re-entry from a callback.
+static _Alignas(4) uint8_t s_sector[FLASH_SECTOR_SIZE];
+static bool s_sector_busy;
+
+static bool import_save(uint32_t size, const char **why) {
     if(!sd_persist_sync()){*why="SD save failed";return false;}
-    static uint8_t blk[FLASH_SECTOR_SIZE];
+    uint8_t *blk = s_sector;
     const uint8_t *img = s_staging;
     if (!s_save_ok) { *why = "this build keeps no save disc"; return false; }
     if (!img || size < 512 || size > s_save_size) { *why = "not a single sided disc the save disc can hold"; return false; }
@@ -222,20 +227,36 @@ bool drive0_import(uint32_t size, const char **why) {
     uint32_t saves = h ? h->saves : 0;
     for (uint32_t off = 0; off < s_save_size; off += FLASH_SECTOR_SIZE) {
         for (uint32_t i = 0; i < FLASH_SECTOR_SIZE; i++) blk[i] = off + i < size ? img[off + i] : 0;
-        if (!mem_flash_write_sector(s_data_off + off, blk, FLASH_SECTOR_SIZE)) { *why = "the flash write failed"; return false; }
+        if (!mem_flash_write_sector(s_data_off + off, blk, FLASH_SECTOR_SIZE) ||
+            memcmp(blk, save_data() + off, FLASH_SECTOR_SIZE)) {
+            *why = "the flash write failed";
+            return false;
+        }
     }
-    // last: a save disc half written isn't one
+    // Write the header last. An import updates the existing slot in place.
     save_head_t nh = {SAVE_MAGIC, s_golden_hash, s_golden_size, saves + 1};
-    mem_flash_write_sector(s_head_off, &nh, sizeof nh);
+    if (!mem_flash_write_sector(s_head_off, &nh, sizeof nh) ||
+        memcmp(&nh, mem_flash_ptr(s_head_off), sizeof nh)) {
+        *why = "the save header write failed";
+        return false;
+    }
     load_builtin(true);
     printf("DISC imported as the save disc (%lu bytes)\n", (unsigned long) size);
     return true;
 }
 
+bool drive0_import(uint32_t size, const char **why) {
+    if (s_sector_busy) { *why = "save busy"; return false; }
+    s_sector_busy = true;
+    bool ok = import_save(size, why);
+    s_sector_busy = false;
+    return ok;
+}
+
 // the sectors written since the last time, into the save disc: only the flash sectors that changed
-static void commit(void) {
+static void commit_save(void) {
     s_commit_failed = true;
-    static uint8_t blk[FLASH_SECTOR_SIZE];
+    uint8_t *blk = s_sector;
     const save_head_t *h = save_head();
     if (!h && save_taken()) {
         printf("DISC not saved: the save disc is another disc's (restore to start one for this disc)\n");
@@ -282,6 +303,13 @@ static void commit(void) {
     printf("DISC saved (%d blocks)\n", blocks);
 }
 
+static void commit(void) {
+    if (s_sector_busy) { s_pending = true; return; }
+    s_sector_busy = true;
+    commit_save();
+    s_sector_busy = false;
+}
+
 // A game's saves reach the flash a second after the drive goes quiet the first time after a boot, then at most once
 // an hour (SAVE_EVERY frames): the sectors a save writes (the catalogue, the file) take an erase each time, and a
 // Presto playing all day saves every few minutes. At 24 a day the flash's ~100,000 erases last ~11 years of play
@@ -308,7 +336,7 @@ drive_flash_view_t drive0_flash_view(void) {
 drive_flash_result_t drive0_flash_flush(void) {
     drive_flash_view_t v = drive0_flash_view();
     if (!v.active || save_taken()) return FLASH_INACTIVE;
-    if (v.busy) return FLASH_BUSY;
+    if (s_sector_busy || v.busy) return FLASH_BUSY;
     if (!v.pending) return FLASH_UNCHANGED;
     s_pending = false;
     commit();

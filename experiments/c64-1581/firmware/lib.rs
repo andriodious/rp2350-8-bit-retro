@@ -4,7 +4,7 @@
 extern crate alloc;
 use core::cell::{RefCell, UnsafeCell};
 use core::alloc::{GlobalAlloc, Layout};
-extern "C" { fn psram_malloc(n:usize)->*mut u8; fn psram_free(p:*mut u8); fn retro_drive_panic()->!; fn retro_drive_time_us()->u32; }
+extern "C" { fn psram_malloc(n:usize)->*mut u8; fn psram_free(p:*mut u8); fn retro_drive_panic()->!; #[cfg(feature="drive-timing")] fn retro_drive_time_us()->u32; }
 // One dedicated drive RAM allocation. All other allocations remain in PSRAM.
 #[repr(align(8))] struct FastRam(UnsafeCell<[u8;8192]>);
 unsafe impl Sync for FastRam {}
@@ -47,15 +47,18 @@ impl Bridge {
  // This firmware exposes one drive at slot 8. All other slots release
  // the bus; run_cycles explicitly ignores its own slot's array entry.
  const BUS:[u8;16]=[0xff;16];
- let before=self.a.core.instructions;
- let started=unsafe{retro_drive_time_us()};
+ #[cfg(feature="drive-timing")]
+ let (before,started)=(self.a.core.instructions,unsafe{retro_drive_time_us()});
  #[cfg(feature="drive-profile")] retro_drive1581::profile::begin();
  self.a.run_cycles(target-self.last, ((65536u64*1_000_000)/985248) as u32,0,self.iec.drv_port(),self.iec.cpu_bus(),&BUS);
  #[cfg(feature="drive-profile")] retro_drive1581::profile::end();
- let elapsed=unsafe{retro_drive_time_us()}.wrapping_sub(started) as u64;
- self.run_us+=elapsed;
- if self.a.core.instructions==before {self.empty_calls+=1;self.empty_us+=elapsed;}
- self.run_calls+=1;
+ #[cfg(feature="drive-timing")]
+ {
+   let elapsed=unsafe{retro_drive_time_us()}.wrapping_sub(started) as u64;
+   self.run_us+=elapsed;
+   if self.a.core.instructions==before {self.empty_calls+=1;self.empty_us+=elapsed;}
+   self.run_calls+=1;
+ }
  }
  self.last=target;
  self.iec.drive_set_data_no_fold_slot(8,self.a.pb_iec_output());}

@@ -177,7 +177,11 @@ static void machine_fdc_nmi(void *ctx, int level)
 
 // Profiling switch for the per-cycle step (bit 0: skip the CRTC, bit 1:
 // skip the VIAs). Zero in normal use; main.c sets it while measuring.
+#ifdef MACHINE_STATS
 uint8_t machine_profile_skip;
+#else
+#define machine_profile_skip 0
+#endif
 
 // ---- paging -----------------------------------------------------------------
 

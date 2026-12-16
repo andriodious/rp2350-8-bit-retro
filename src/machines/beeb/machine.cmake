@@ -19,6 +19,10 @@ add_executable(presto_beebjit
         ${CMAKE_CURRENT_LIST_DIR}/romfs.c
         )
 target_compile_definitions(presto_beebjit PRIVATE MACHINE_BEEB=1)
+option(PRESTO_BEEBJIT_DEBUGGER "Include the interactive Model B debugger" OFF)
+if(NOT PRESTO_BEEBJIT_DEBUGGER)
+  target_compile_definitions(presto_beebjit PRIVATE BEEBJIT_NO_DEBUGGER=1)
+endif()
 option(PRESTO_BEEB_FAST_READS "Shorten host waits during DFS sector reads" OFF)
 if(PRESTO_BEEB_FAST_READS)
   target_compile_definitions(presto_beebjit PRIVATE PRESTO_BEEB_FAST_READS=1)

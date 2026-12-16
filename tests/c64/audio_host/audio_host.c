@@ -14,6 +14,14 @@
 #endif
 #include AUDIO_SOURCE
 
+/* Spectrum shares the hardware and waveform checks, without SID telemetry. */
+#ifdef AUDIO_NO_COUNTERS
+#define CHECK_COUNTERS(expr) ((void)0)
+#define idle_pwm_gain (was_playing ? output_gain : mute_gain)
+#else
+#define CHECK_COUNTERS(expr) assert(expr)
+#endif
+
 static unsigned mock_clock=250000000, numerator, denominator, channel_claims;
 static unsigned ack_count[4], addr_count[4], abort_count;
 static bool pending[4], irq_enabled, channel_irq[4], busy[4], pwm_enabled;
@@ -66,13 +74,20 @@ bool c64_sid_state_in_sram(void){return true;}
 
 static void reset_audio(void){
  memset(ring,0,sizeof ring);memset(buffers,0,sizeof buffers);head=tail=0;
- produced=blocks=underruns=tone_remaining=tone_phase=0;enabled=false;volume=50;status_mute=false;
+#ifndef AUDIO_NO_COUNTERS
+ produced=blocks=underruns=0;
+#endif
+ tone_remaining=tone_phase=0;enabled=false;volume=50;status_mute=false;
 #if !defined(IDLE_SAMPLES) || C64_AUDIO_EXTREMA
  sid_min=32767;sid_max=-32768;pwm_min=1023;pwm_max=0;
 #endif
 #ifdef IDLE_SAMPLES
  quiet_samples=IDLE_SAMPLES;output_gain=0;previous_sample=0;
- last_level=mute_start=mute_gain=idle_pwm_gain=0;was_playing=false;
+ last_level=mute_start=mute_gain=0;
+#ifndef AUDIO_NO_COUNTERS
+ idle_pwm_gain=0;
+#endif
+ was_playing=false;
 #endif
  initialized=false;
  channel_claims=abort_count=0;irq_enabled=false;irq_handler=NULL;
@@ -107,12 +122,12 @@ static void test_pcm(void){
    for(unsigned i=0;i<B;i++)check_word(out[i],expected_level(first+(int)i,v,true,false));
   }
  }
- assert(underruns==0);
+ CHECK_COUNTERS(underruns==0);
  /* Stereo average must truncate toward zero; test both saturated signs. */
  head=tail=0;sid_add_sample(-32768,32767);sid_add_sample(32767,-32768);sid_add_sample(32767,32767);
  sid_add_sample(-32768,-32768);assert(ring[0]==0&&ring[1]==0&&ring[2]==32767&&ring[3]==-32768);
 #ifdef IDLE_SAMPLES
- audio_set(0,-1);fill(out);assert(underruns==B-4);
+ audio_set(0,-1);fill(out);CHECK_COUNTERS(underruns==B-4);
  unsigned prior=out[0]&65535;
  for(unsigned b=0;b<RAMP_SAMPLES/B;b++){
   if(b)fill(out);
@@ -143,7 +158,7 @@ static void test_pcm(void){
  assert(idle_pwm_gain==RAMP_SAMPLES);
 #else
  audio_set(0,-1);fill(out);for(unsigned i=0;i<B;i++)check_word(out[i],512);
- assert(underruns==B-4);
+ CHECK_COUNTERS(underruns==B-4);
  audio_set(1,100);audio_status_mute(true);head=tail=0;
  for(unsigned i=0;i<B;i++)sid_add_sample(30000,30000);
  fill(out);for(unsigned i=0;i<B;i++)check_word(out[i],512);assert(head==tail);
@@ -167,19 +182,19 @@ static void test_ring(void){
  assert(head-start==N&&sid_get_buffer_fill()==N);
  int16_t saved[N];memcpy(saved,ring,sizeof ring);
  for(unsigned i=0;i<100;i++)sid_add_sample(-12345,123);
- assert(produced==N+100&&head-start==N&&!memcmp(saved,ring,sizeof ring));
+ CHECK_COUNTERS(produced==N+100);assert(head-start==N&&!memcmp(saved,ring,sizeof ring));
  uint32_t out[B];
  for(unsigned b=0;b<N/B;b++){
   fill(out);for(unsigned i=0;i<B;i++)check_word(out[i],expected_level(b*B+i,1,true,false));
  }
- assert(head==tail&&underruns==0);fill(out);assert(underruns==B);
+ assert(head==tail);CHECK_COUNTERS(underruns==0);fill(out);CHECK_COUNTERS(underruns==B);
  for(unsigned i=0;i<B;i++)check_word(out[i],512);
  assert(audio_ring_size()==N*sizeof(int16_t));
 }
 
 static void test_init_and_irq(void){
  reset_audio();audio_init();assert(initialized&&pwm_enabled&&irq_handler==irq_audio&&busy[2]);
- assert(underruns==2*B); /* Boot-time silence is counted although nothing was audible. */
+ CHECK_COUNTERS(underruns==2*B); /* Boot-time silence is counted although nothing was audible. */
  for(unsigned i=0;i<2;i++){
   unsigned ch=channels[i];assert(ch==2+i);
   assert(configured[ch].size==DMA_SIZE_32&&configured[ch].read_inc&&!configured[ch].write_inc);
@@ -190,16 +205,19 @@ static void test_init_and_irq(void){
  double rate=(double)mock_clock*numerator/denominator;
  assert(numerator>0&&rate>=44090&&rate<=44110);
  for(unsigned i=0;i<2*B;i++)sid_add_sample(1000,1000);
- pending[2]=pending[3]=true;irq_handler();assert(blocks==2&&head==tail&&underruns==2*B);
+ pending[2]=pending[3]=true;irq_handler();assert(head==tail);CHECK_COUNTERS(blocks==2&&underruns==2*B);
  assert(ack_count[2]==1&&ack_count[3]==1&&addr_count[2]==1&&addr_count[3]==1);
- irq_handler();assert(blocks==2);
+ irq_handler();CHECK_COUNTERS(blocks==2);
+#ifndef AUDIO_NO_COUNTERS
  char json[1024];c64_audio_json(json,sizeof json);assert(strstr(json,"\"ready\":true")&&strstr(json,"\"underruns\":512"));
+#endif
 #if WEBDIAG
  c64_audio_stop_request();c64_audio_diag_poll();assert(dma_stopped&&abort_count==2&&!pwm_enabled);
  c64_audio_diag_poll();assert(abort_count==2);
 #endif
 }
 
+#ifndef AUDIO_NO_COUNTERS
 typedef struct { uint32_t missing, generated, drained, remaining; } schedule_result;
 /* Events reproduce producer bursts and DMA block requests. They deliberately
  * exclude interrupts, LCD, flash and scheduling overhead, which need hardware. */
@@ -327,3 +345,5 @@ int main(void){
  printf(",\"status_mute_pause_20seconds\":{\"underruns_before\":%u,\"underruns_after_pause\":%u,\"underruns_one_second_after_resume\":%u,\"ring_after_resume\":%u}}\n",pause.before,pause.paused,pause.after,pause.ring_after);
  return 0;
 }
+
+#endif

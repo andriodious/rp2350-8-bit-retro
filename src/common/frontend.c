@@ -18,7 +18,7 @@
 //   !put <name> <size>         receive a disc image and write it to the SD card
 //   !app install <size>        receive an app's image and install it in the app slot (app.c)
 //   !temp, !bootsel            the chip's temperature; reboot to the USB bootloader
-//   !flashtest [n]             (a test aid) rewrite a flash sector n times: STATS shows what it
+//   !flashtest [n]             (PRESTO_FLASH_STRESS_TEST) rewrite settings n times. STATS shows what it
 //                              did to the display (lcd_rolls, lcd_missed) and flash_writes
 //   !audio, !beep              (SOUND) the sound's state, test sounds
 // and the first spellings, still taken: !disc (eject), !disc restore (restore), !disc <name> (sd),
@@ -75,6 +75,7 @@ const char *frontend_stats_tail(void) {
     return s;
 }
 
+#if PRESTO_FLASH_STRESS_TEST
 // "!flashtest [n]" (a test aid): rewrite the settings sector as it is, n times, a third of a
 // second apart (the machine waits meanwhile), to see what flash writes do to the display (STATS)
 static void flash_test(const char *args) {
@@ -91,6 +92,8 @@ static void flash_test(const char *args) {
     printf("FLASHTEST %d writes\n", n);
 }
 
+#endif
+
 // ---- The USB channel
 
 static void binary_out(const void *data, uint32_t len) {
@@ -102,16 +105,22 @@ static void binary_out(const void *data, uint32_t len) {
 
 // the panel's rows as shown, RGB565, big-endian
 static void shot(const char *args) {
-    static uint16_t s_out[BOARD_DISPLAY_WIDTH];
+    uint16_t *row = malloc(BOARD_DISPLAY_WIDTH * sizeof *row);
+    if (!row) {
+        puts("ERROR insufficient memory for screenshot");
+        fflush(stdout);
+        return;
+    }
     unsigned hold_ms = 0;
     (void) sscanf(args, "%u", &hold_ms);
     printf("SHOT %d %d\n", BOARD_DISPLAY_WIDTH, BOARD_DISPLAY_HEIGHT);
     fflush(stdout);
     for (int y = 0; y < BOARD_DISPLAY_HEIGHT; y++) {
-        const uint16_t *src = board_display_row_rgb565(y, s_out);
-        for (int x = 0; x < BOARD_DISPLAY_WIDTH; x++) s_out[x] = __builtin_bswap16(src[x]);
-        binary_out(s_out, BOARD_DISPLAY_WIDTH * sizeof(uint16_t));
+        const uint16_t *src = board_display_row_rgb565(y, row);
+        for (int x = 0; x < BOARD_DISPLAY_WIDTH; x++) row[x] = __builtin_bswap16(src[x]);
+        binary_out(row, BOARD_DISPLAY_WIDTH * sizeof(uint16_t));
     }
+    free(row);
     if (hold_ms > 10000) hold_ms = 10000;
     while (hold_ms > 0) {
         unsigned n = hold_ms > 100 ? 100 : hold_ms;
@@ -164,8 +173,10 @@ static void usb_command(char *cmd) {
         app_usb_install(after(cmd, "app install"));
     } else if (is(cmd, "put")) {
         board_sd_put(after(cmd, "put"));
+#if PRESTO_FLASH_STRESS_TEST
     } else if (is(cmd, "flashtest")) {
         flash_test(after(cmd, "flashtest"));
+#endif
     } else if (is(cmd, "temp")) {
         int centi = frontend_temp_centi();
         printf("TEMP %d.%02dC\n", centi / 100, centi % 100);

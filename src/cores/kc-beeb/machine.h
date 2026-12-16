@@ -33,6 +33,7 @@ struct machine {
     uint32_t synced;   // cycle count the peripherals have been stepped to
     uint32_t sync_due; // next cycle the core must catch up at (see machine.c)
     uint16_t wlo, whi; // display addresses fetched before sync_due
+#ifdef MACHINE_STATS
     // Tuning statistics, counted only when MACHINE_STATS is defined.
     uint32_t stat_calls, stat_chunks;
     uint32_t stat_sync_boundary, stat_sync_write, stat_sync_io;
@@ -44,6 +45,7 @@ struct machine {
     uint32_t stat_io_ticks, stat_zero_calls;   // IO_TICK advance calls; calls with nothing to run
     uint32_t stat_via_fast;   // VIA accesses through the quiet-window path
     uint32_t stat_crtc_deferred, stat_crtc_deferred_vsync;   // calls that left the CRTC behind; vsync changes found when catching it up (must be 0)   // which term set the due cycle: 0 cap, 1 via, 2 adc, 3 key, 4 crtc, 5 fdc, 6 nmi
+#endif
 
     uint8_t ram[0x8000];
     uint8_t lynne[0x5000];
@@ -114,7 +116,9 @@ struct machine {
     uint32_t nmi_cycle;
 };
 
+#ifdef MACHINE_STATS
 extern uint8_t machine_profile_skip;   // measurement only, see machine.c
+#endif
 void machine_init(struct machine *m);  // zero state, build tables, VIAs
 void machine_reset(struct machine *m); // power-on reset of CPU and VIAs
 // Runs until the machine's total cycle count reaches `until`.

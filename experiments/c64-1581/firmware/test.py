@@ -18,7 +18,7 @@ p.add_argument('--job-scan',action='store_true')
 p.add_argument('--serial-wait',action='store_true')
 p.add_argument('--drive-pc-profile',action='store_true',help='Host-only drive instruction histogram; changes timing')
 a=p.parse_args();out=a.output.resolve()
-if not a.reuse_prepared: subprocess.run([sys.executable,str(HERE/'prepare.py'),'--output',str(out),'--trx64',a.trx64,'--flush-lines',str(a.flush_lines),*(['--idle-sram'] if a.idle_sram else []),*(['--drive-profile'] if a.drive_profile else []),*(['--sid-fast-state'] if a.sid_fast_state else []),*(['--sid-hot-code'] if a.sid_hot_code else []),*(['--delay-loop'] if a.delay_loop else []),*(['--job-scan'] if a.job_scan else []),*(['--serial-wait'] if a.serial_wait else [])],check=True)
+if not a.reuse_prepared: subprocess.run([sys.executable,str(HERE/'prepare.py'),'--output',str(out),'--trx64',a.trx64,'--flush-lines',str(a.flush_lines),*(['--idle-sram'] if a.idle_sram else []),*(['--drive-profile'] if a.drive_profile else (['--drive-timing'] if a.benchmark else [])),*(['--sid-fast-state'] if a.sid_fast_state else []),*(['--sid-hot-code'] if a.sid_hot_code else []),*(['--delay-loop'] if a.delay_loop else []),*(['--job-scan'] if a.job_scan else []),*(['--serial-wait'] if a.serial_wait else [])],check=True)
 if a.drive_pc_profile:
  # Single emulation thread only; never included in hardware firmware.
  pc_source=out/'portable/src/drive_6510core.rs'

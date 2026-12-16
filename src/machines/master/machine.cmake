@@ -32,6 +32,10 @@ add_executable(presto_master
         )
 common_setup(presto_master)     # the command layer, the USB channel, the front end, the sound
 board_setup(presto_master)      # the board: panel, PSRAM, SD card, network and web page, LEDs
+option(PRESTO_MASTER_BENCHMARKS "Collect Master and renderer statistics and enable skip switches" OFF)
+if(PRESTO_MASTER_BENCHMARKS)
+    target_compile_definitions(presto_master PRIVATE MACHINE_STATS=1)
+endif()
 target_include_directories(presto_master PRIVATE ${PRESTO_DIR} ${MASTER_CORE_DIR})
 target_compile_options(presto_master PRIVATE -O2 -fwrapv -Wall -Wno-unused-function)
 # -DSOUND=ON (common_setup): the bytes the core's SN76489 takes go to sound.c through the

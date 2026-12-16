@@ -3,7 +3,9 @@
 # front end (frontend.c), drive 0 and the save disc (drive.c), the flash (mem.c), the boot
 # guard, the sound. A machine calls common_setup(<target>).
 
+option(PRESTO_FLASH_STRESS_TEST "Enable destructive USB settings-sector stress command" OFF)
 function(common_setup TARGET)
+    target_compile_definitions(${TARGET} PRIVATE PRESTO_FLASH_STRESS_TEST=$<BOOL:${PRESTO_FLASH_STRESS_TEST}>)
     target_compile_definitions(${TARGET} PRIVATE BOOT_STATUS_TRIAL=$<BOOL:${BOOT_STATUS_TRIAL}>)
     execute_process(COMMAND git describe --always --dirty WORKING_DIRECTORY ${TOP_DIR}
         OUTPUT_VARIABLE RETRO_BUILD_ID OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)

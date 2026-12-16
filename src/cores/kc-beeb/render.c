@@ -285,7 +285,9 @@ static RENDER_FN void palette_fixup(struct render *r)
 static RENDER_FN void prepare_tables(struct render *r)
 {
     int mode = r->mode;
+#ifdef MACHINE_STATS
     uint32_t c0 = RENDER_CYCLES();
+#endif
     if (mode == RENDER_MODE7) {
         return;
     }
@@ -307,8 +309,10 @@ static RENDER_FN void prepare_tables(struct render *r)
                 generate_2mhz(r, slot ? r->table_2mhz_b : r->table_2mhz, n);
             }
             sm[slot] = mode;
+#ifdef MACHINE_STATS
             r->stat_tables++;
             r->stat_clk_tables += RENDER_CYCLES() - c0;
+#endif
         }
         if (kind) {
             r->cur_1mhz = slot ? r->table_1mhz_b : r->table_1mhz;
@@ -320,9 +324,11 @@ static RENDER_FN void prepare_tables(struct render *r)
 #endif
     if (r->palette_dirty) {
         palette_fixup(r);
+#ifdef MACHINE_STATS
         r->stat_tables++;
         r->stat_clk_tables += RENDER_CYCLES() - c0;
         c0 = RENDER_CYCLES();
+#endif
     }
     switch (mode) {
     case RENDER_MODE0: case RENDER_MODE1: case RENDER_MODE2: case RENDER_MODE2_10:
@@ -331,8 +337,10 @@ static RENDER_FN void prepare_tables(struct render *r)
             uint32_t n = px[mode == RENDER_MODE0 ? 0 : mode == RENDER_MODE1 ? 1 : mode == RENDER_MODE2 ? 2 : 3];
             generate_2mhz(r, r->table_2mhz, n);
             r->palette_dirty = 0;
+#ifdef MACHINE_STATS
             r->stat_tables++;
             r->stat_clk_tables += RENDER_CYCLES() - c0;
+#endif
             r->tables_built |= 1;
             r->table_mode[0] = mode;
         }
@@ -343,8 +351,10 @@ static RENDER_FN void prepare_tables(struct render *r)
             uint32_t n = mode == RENDER_MODE4_80 ? 16 : mode == RENDER_MODE4 ? 8 : mode == RENDER_MODE5 ? 4 : 2;
             generate_1mhz(r, r->table_1mhz, n);
             r->palette_dirty = 0;
+#ifdef MACHINE_STATS
             r->stat_tables++;
             r->stat_clk_tables += RENDER_CYCLES() - c0;
+#endif
             r->tables_built |= 2;
             r->table_mode[1] = mode;
         }
@@ -546,7 +556,9 @@ static RENDER_FN void render_skip(struct render *r, uint32_t ticks)
             r->render_pos = pos + 8 * (int32_t)k;
             r->span_end = (uint32_t)r->render_pos;
             r->horiz_beam_pos += 8 * (int32_t)k;
+#ifdef MACHINE_STATS
             r->stat_fast_words += k;
+#endif
             ticks -= k;
             continue;
         }
@@ -578,7 +590,9 @@ static RENDER_FN void render_skip(struct render *r, uint32_t ticks)
             r->horiz_beam_pos = horiz + 8 * (int32_t)ticks;
             ticks = 0;
         }
+#ifdef MACHINE_STATS
         r->stat_fast_words++;
+#endif
     }
 }
 
@@ -609,7 +623,9 @@ RENDER_FN void render_word(struct render *r, uint16_t w)
         return;
     }
     uint8_t payload = w >> 8;
+#ifdef MACHINE_STATS
     r->stat_events++;
+#endif
     switch (w & 0xff) {
     case VS_HSYNC:
         do_hsync(r, (uint32_t)payload << (r->is_clock_2mhz ? 0 : 1));
@@ -630,7 +646,9 @@ RENDER_FN void render_word(struct render *r, uint16_t w)
         r->cursor_segment_index = 0;
         break;
     case VS_ULACTRL:
+#ifdef MACHINE_STATS
         r->stat_ulactrl++;
+#endif
         set_mode(r, (payload >> 4) & 1, (payload >> 2) & 3, (payload >> 1) & 1);
         set_flash(r, payload & 1);
         r->cursor_segments[0] = (payload >> 7) & 1;
@@ -639,7 +657,9 @@ RENDER_FN void render_word(struct render *r, uint16_t w)
         r->cursor_segments[3] = (payload >> 5) & 1;
         break;
     case VS_ULAPAL:
+#ifdef MACHINE_STATS
         r->stat_ulapal++;
+#endif
 #ifdef RENDER_INDEXED
         end_span(r);   // what is rendered keeps the old palette
         r->logical_to_physical[payload >> 4] = payload & 0x0f;
@@ -680,7 +700,9 @@ static inline RENDER_FN int run_event(struct render *r, uint16_t w)
     } else {
         return 0;
     }
+#ifdef MACHINE_STATS
     r->stat_events++;
+#endif
     return 1;
 }
 
@@ -690,19 +712,27 @@ static inline RENDER_FN int run_event(struct render *r, uint16_t w)
 // render_word would (the frame tests run through it).
 // Measurement only: when set every word takes the slow path. Never set in
 // normal use.
+#ifdef MACHINE_STATS
 volatile int render_bench_skip;
+#else
+#define render_bench_skip 0
+#endif
 
 // A word through render_word, counted as the slow path.
 static RENDER_FN void consume_slow(struct render *r, uint16_t w)
 {
+#ifdef MACHINE_STATS
     r->stat_slow_words++;
     uint32_t c0 = RENDER_CYCLES();
+#endif
     render_word(r, w);
+#ifdef MACHINE_STATS
     uint32_t dc = RENDER_CYCLES() - c0;
     r->stat_clk_slow += dc;
     int ty = (w & VS_EVENT) ? (w & 15) : 0;
     r->stat_ev_n[ty]++;
     r->stat_ev_clk[ty] += dc;
+#endif
 }
 
 RENDER_FN void render_consume_n(struct render *r, struct vstream *vs, int n)
@@ -809,7 +839,9 @@ RENDER_FN void render_consume_n(struct render *r, struct vstream *vs, int n)
                 consume_slow(r, w);
                 continue;
             }
+#ifdef MACHINE_STATS
             r->stat_fast_words += t - t0;
+#endif
             vs->tail = t;
             continue;
         }
@@ -947,9 +979,13 @@ RENDER_FN void render_consume_n(struct render *r, struct vstream *vs, int n)
                     if (kmax > (uint32_t)n) {
                         kmax = (uint32_t)n;
                     }
+#ifdef MACHINE_STATS
                     uint32_t rc0 = RENDER_CYCLES();
+#endif
                     c = teletext_run(tt, vs->ring, VS_RING - 1, t, kmax, line + pos, line2 + pos, want2);
+#ifdef MACHINE_STATS
                     r->stat_clk_ttrun += RENDER_CYCLES() - rc0;
+#endif
                 }
                 if (c == 0) {
                     // (render_bench_skip bits 3 and 4 drop the pipeline or the
@@ -1055,7 +1091,9 @@ RENDER_FN void render_consume_n(struct render *r, struct vstream *vs, int n)
             consume_slow(r, w);
             continue;
         }
+#ifdef MACHINE_STATS
         r->stat_fast_words += (uint32_t)(pos - pos0) / 8;
+#endif
         r->render_pos = pos;
         r->span_end = (uint32_t)pos;
         r->horiz_beam_pos = horiz;

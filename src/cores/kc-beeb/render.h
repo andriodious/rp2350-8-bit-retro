@@ -91,11 +91,13 @@ struct render {
     // or at every flyback (2, beebjit's video:always-clear-frame-buffer).
     int compat_clear;
     int framing_changed;
+#ifdef MACHINE_STATS
     uint32_t stat_fast_words, stat_slow_words;   // render_consume_n paths taken
     uint32_t stat_tables, stat_ulactrl, stat_ulapal, stat_events;   // rebuilds and events seen
     uint32_t stat_clk_tables, stat_clk_slow, stat_clk_runs;         // RENDER_CYCLES() in each
     uint32_t stat_ev_n[16], stat_ev_clk[16];
     uint32_t stat_clk_ttrun;   // cycles inside teletext_run   // slow words by event type (low nibble; 0 = a tick)
+#endif
 };
 
 void render_init(struct render *r, render_px *buffer);
@@ -104,7 +106,9 @@ void render_reset(struct render *r);   // beebjit's power-on state
 void render_consume(struct render *r, struct vstream *vs);
 // Consumes up to n words, runs of plain bitmap ticks on a fast path.
 void render_consume_n(struct render *r, struct vstream *vs, int n);
+#ifdef MACHINE_STATS
 extern volatile int render_bench_skip;   // measurement only, see render.c
+#endif
 // Processes one stream word.
 void render_word(struct render *r, uint16_t w);
 // Emits the part of the current raster rendered so far (for mid-line dumps).

@@ -7,6 +7,7 @@ ROOT=HERE.parents[2]
 p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--trx64',type=Path,required=True)
 p.add_argument('--idle-sram',action='store_true')
 p.add_argument('--drive-profile',action='store_true')
+p.add_argument('--drive-timing',action='store_true')
 p.add_argument('--flush-lines',type=int,choices=[1,4,8,16],default=1)
 p.add_argument('--sid-fast-state',action='store_true')
 p.add_argument('--sid-hot-code',action='store_true')
@@ -87,11 +88,11 @@ if a.idle_sram:
  p=rust/'Cargo.toml'
  p.write_text(p.read_text().replace('retro-drive1581={path="../portable"}', 'retro-drive1581={path="../portable",features=["idle-sram"]}'))
 
-if a.drive_profile:
- p=rust/'Cargo.toml'
- p.write_text(p.read_text()+'\n[features]\ndrive-profile=["retro-drive1581/drive-profile"]\n')
- # Enable instrumentation for this generated diagnostic crate only.
- p.write_text(p.read_text().replace('[features]', '[features]\ndefault=["drive-profile"]'))
+# The frame profiler only needs totals. Full drive sampling includes them.
+defaults = ["drive-profile"] if a.drive_profile else (["drive-timing"] if a.drive_timing else [])
+with (rust/'Cargo.toml').open('a') as manifest:
+ manifest.write('\n[features]\ndrive-timing=[]\ndrive-profile=["drive-timing","retro-drive1581/drive-profile"]\n')
+ manifest.write('default='+json.dumps(defaults)+'\n')
 
 features = [name for enabled, name in [(a.delay_loop,"delay-loop"),
     (a.job_scan,"job-scan"),(a.serial_wait,"serial-wait")] if enabled]

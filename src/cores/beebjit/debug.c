@@ -1,5 +1,45 @@
 #include "debug.h"
 
+#if BEEBJIT_NO_DEBUGGER
+#include "util.h"
+#include <stddef.h>
+
+/* The embedded CPU and Home-key paths still share a debugger interrupt.
+ * Keep its address stable without allocating a monitor or its two timers.
+ * Emulated IRQs are handled independently in the CPU driver. */
+struct debug_struct {
+  volatile int interrupt;
+};
+static struct debug_struct s_monitor;
+
+struct debug_struct*
+debug_create(struct bbc_struct* bbc, int active, struct bbc_options* options) {
+  if (active) {
+    util_bail("interactive debugger disabled");
+  }
+  s_monitor.interrupt = 0;
+  return &s_monitor;
+}
+
+void debug_init(struct debug_struct* debug) {}
+void debug_destroy(struct debug_struct* debug) {}
+
+volatile int* debug_get_interrupt(struct debug_struct* debug) {
+  return &debug->interrupt;
+}
+
+int debug_subsystem_active(void* debug) { return 0; }
+
+void debug_set_commands(struct debug_struct* debug, const char* commands) {
+  util_bail("debugger commands disabled");
+}
+
+void* debug_callback(struct cpu_driver* cpu, int do_irq) {
+  s_monitor.interrupt = 0;
+  return NULL;
+}
+#else
+
 #include "bbc.h"
 #include "bbc_options.h"
 #include "cpu_driver.h"
@@ -2701,3 +2741,5 @@ debug_set_commands(struct debug_struct* p_debug, const char* p_commands) {
   util_string_split(p_debug->p_pending_commands, p_commands, ';', '\'');
   debug_interrupt_callback();
 }
+
+#endif /* BEEBJIT_NO_DEBUGGER */

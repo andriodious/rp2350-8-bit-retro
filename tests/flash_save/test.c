@@ -8,7 +8,7 @@
 enum { CAP = 800 * 256, DATA = 4096 };
 static _Alignas(4) uint8_t flash[DATA + CAP], disc[CAP], staging[DRIVE_IMAGE_MAX], golden[CAP];
 static unsigned writes, calls, failures, flash_writes;
-static bool fail_write, fail_read, corrupt_write, fail_header;
+static bool corrupt_header, nested_import, fail_write, fail_read, corrupt_write, fail_header;
 const char *machine_name(void) {
 #if MACHINE_BEEB
     return "beeb";
@@ -41,11 +41,18 @@ const uint8_t *mem_flash_ptr(uint32_t off) {
     return flash + off;
 }
 bool mem_flash_write_sector(uint32_t off, const void *src, uint32_t len) {
+    if (nested_import) {
+        nested_import = false;
+        const char *reason = NULL;
+        assert(!drive0_import(512, &reason) && !strcmp(reason, "save busy"));
+        assert(drive0_flash_flush() == FLASH_BUSY);
+    }
     flash_writes++; assert(off <= CAP && len <= DATA);
     if (fail_write || (fail_header && !off)) { failures++; return false; }
     memset(flash + off, 255, DATA);
     if (src) memcpy(flash + off, src, len);
     if (corrupt_write) flash[off] ^= 1;
+    if (corrupt_header && !off) flash[sizeof(save_head_t)-1] ^= 1;
     return true;
 }
 void sd_persist_json(char *out,uint32_t len) {
@@ -204,4 +211,35 @@ int main(int argc, char **argv) {
     fail_header=false;
     flush(200, "", "", true);
     assert(save_head() && !memcmp(flash+DATA, disc, CAP));
+
+    const char *why=NULL;
+    memcpy(staging,golden,n);
+    staging[512] = disc[512] ^ 1;
+    uint8_t live = disc[512];
+    bool *faults[] = { &fail_write, &corrupt_write, &fail_header, &corrupt_header };
+    for (unsigned i=0; i<4; ++i) {
+        *faults[i] = true;
+        why = NULL;
+        assert(!drive0_import(n,&why) && why && !s_sector_busy);
+        assert(disc[512] == live); // failed import must not boot the newly written image
+        *faults[i] = false;
+    }
+    for (int i=0;i<100;i++){
+        memcpy(staging,golden,n);
+        unsigned pos=512+((unsigned)i*4099%(n-512));
+        staging[pos]^=0x73;
+        nested_import = true;
+        assert(drive0_import(n,&why) && !nested_import);
+        assert(!memcmp(flash+DATA, staging, n) && !memcmp(disc, staging, n));
+        disc[pos]^=0x59;
+        ++writes;
+        for(int j=0;j<=50;j++) drive0_frame();
+        if (drive0_flash_view().pending) {
+            nested_import = true;
+            flush(200,"","",true);
+            assert(!nested_import);
+        }
+        assert(!s_commit_failed && !memcmp(flash+DATA,disc,CAP));
+    }
+    puts("PASS alternating import and save 100");
 }

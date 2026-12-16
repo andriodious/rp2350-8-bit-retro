@@ -156,6 +156,15 @@ The comparison retains that baseline's ROM placement and timing instrumentation.
 Hardware improvement is unmeasured. Bridge bookkeeping is outside `drive_us`,
 so compare frame rate and total emulation time as well as drive execution time.
 
+## Timing availability
+
+The default build reports `drive1581.timing=false`. It keeps the drive PC,
+activity, instruction and idle counters. It omits `run_us`, `run_calls`,
+`empty_calls` and `empty_us`. Use `C64_1581_DRIVE_PROFILE=ON` for totals and
+stage sampling, or `C64_PROFILE=ON` for totals with the frame profiler.
+The frame profiler requires `C64_SRAM_VIDEO=OFF`. Use a fresh build directory.
+See [Firmware diagnostics](firmware-diagnostics.md) for the other machines.
+
 ## Instruction/work counters
 
 The next diagnostic build adds cumulative `drive1581.instructions`,
