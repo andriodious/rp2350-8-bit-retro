@@ -51,7 +51,7 @@ static void __attribute__((noreturn)) report_fallback(void) {
 static uint8_t s_work[4096] __aligned(4);
 
 // boot the image in a slot: only returns if there's no bootable image there
-#if LAUNCHER_RESET_TRACE
+#if LAUNCHER_C64_GUARD || LAUNCHER_RESET_TRACE
 static bool attempted;
 #endif
 static void chain(int slot) {
@@ -60,7 +60,7 @@ static void chain(int slot) {
     attempts[a].slot = slot;
     attempts[a].chain = 0x7fffffff; // Not called: lookup failed.
 #endif
-#if LAUNCHER_RESET_TRACE
+#if LAUNCHER_C64_GUARD || LAUNCHER_RESET_TRACE
     // Only the selected C64 on a non-watchdog boot. Arming on a software
     // restart would make the chained C64 interpret scratch[4] as a timeout.
     bool guard = !attempted && slot == SYSTEM_SLOT_C64 && !watchdog_hw->reason;
@@ -85,7 +85,7 @@ static void chain(int slot) {
     uint32_t first = (info[1] & PICOBIN_PARTITION_LOCATION_FIRST_SECTOR_BITS) >> PICOBIN_PARTITION_LOCATION_FIRST_SECTOR_LSB;
     uint32_t last = (info[1] & PICOBIN_PARTITION_LOCATION_LAST_SECTOR_BITS) >> PICOBIN_PARTITION_LOCATION_LAST_SECTOR_LSB;
     startup_diag_mark(0x105);
-#if LAUNCHER_RESET_TRACE
+#if LAUNCHER_C64_GUARD || LAUNCHER_RESET_TRACE
     // The existing C64 entry takes over with phase 10. On timeout, the
     // ordinary launcher recovery path reports this phase through Master.
     if (guard) watchdog_hw->scratch[0] = C64_DIAG_MAGIC | 91u;
@@ -97,7 +97,7 @@ static void chain(int slot) {
 #endif
     rom_chain_image(s_work, sizeof s_work, XIP_BASE + first * FLASH_SECTOR_SIZE, (last + 1 - first) * FLASH_SECTOR_SIZE);
 returned:
-#if LAUNCHER_RESET_TRACE
+#if LAUNCHER_C64_GUARD || LAUNCHER_RESET_TRACE
     // A failed lookup or a returned chain must not arm another machine.
     if (guard) {
         watchdog_disable();

@@ -23,6 +23,11 @@ pico_set_linker_script(presto_launcher ${CMAKE_CURRENT_LIST_DIR}/memmap_launcher
 pico_embed_pt_in_binary(presto_launcher ${CMAKE_CURRENT_LIST_DIR}/partitions.json)
 pico_add_extra_outputs(presto_launcher)
 
+option(LAUNCHER_C64_GUARD "Guard the C64 handoff on cold and physical reset" OFF)
+if(LAUNCHER_C64_GUARD)
+    target_compile_definitions(presto_launcher PRIVATE LAUNCHER_C64_GUARD=1)
+endif()
+
 option(LAUNCHER_RESET_TRACE "Trace physical startup and guard the C64 handoff" OFF)
 if(LAUNCHER_RESET_TRACE)
     if(STARTUP_DIAG)

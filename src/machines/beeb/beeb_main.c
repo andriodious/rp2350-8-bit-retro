@@ -379,6 +379,7 @@ void beeb_scan_json(char* out, uint32_t size) {
 #if PRESTO_BEEB_FAST_READS
 #include "disc_pacing.h"
 static struct bbc_struct* s_pacing_bbc;
+#if PRESTO_BEEB_DISC_DIAG
 static uint32_t s_read_waits;
 static uint64_t s_read_credit_us;
 static struct disc_blank_stats s_disc_blanks;
@@ -399,6 +400,7 @@ beeb_disc_pacing_json(char* out, uint32_t size) {
                    (unsigned long long) s_disc_blanks.longest_skipped);
   if (size && (n < 0 || (uint32_t) n >= size)) out[0] = 0;
 }
+#endif
 #endif
 
 #if PRESTO_BEEBJIT_WIRE
@@ -566,8 +568,10 @@ beebjit_host_sleep_us(uint64_t us) {
    * Keep polling even when there is no remaining sleep. */
   if (us && disc_pacing_active(s_pacing_bbc)) {
     uint32_t credit = disc_pacing_credit(us);
+#if PRESTO_BEEB_DISC_DIAG
     s_read_credit_us += credit;
     s_read_waits++;
+#endif
     s_turbo_time_us += credit;
     us -= credit;
   }
@@ -1009,7 +1013,7 @@ frame_callback(void* p, uint64_t cycles) {
     watchdog_enable(8000, 1);
   }
   watchdog_update();
-#if PRESTO_BEEB_FAST_READS
+#if PRESTO_BEEB_FAST_READS && PRESTO_BEEB_DISC_DIAG
   disc_blank_frame(&s_disc_blanks, s_pacing_bbc, time_us_64(), s_read_credit_us);
 #endif
   perf_frame(cycles);
@@ -1174,7 +1178,9 @@ run_beebjit(void) {
     presto_machine_init(p_bbc, NULL);
 #endif
 #if PRESTO_BEEB_FAST_READS
+#if PRESTO_BEEB_DISC_DIAG
     s_disc_blanks.blank = 0;
+#endif
     s_pacing_bbc = p_bbc;
 #endif
     (void) beebjit_embedded_run(p_bbc);

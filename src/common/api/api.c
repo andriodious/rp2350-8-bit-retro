@@ -311,7 +311,7 @@ static void status_json(char *j, size_t size) {
     if(n>0 && (size_t)n<size){c64_audio_diag_json(j+n,size-n);n+=(int)strlen(j+n);}
 #endif
 #endif
-#if MACHINE_BEEB && PRESTO_BEEB_FAST_READS
+#if MACHINE_BEEB && PRESTO_BEEB_FAST_READS && PRESTO_BEEB_DISC_DIAG
     extern void beeb_disc_pacing_json(char*,uint32_t);
     if(n>0 && (size_t)n+2<size){beeb_disc_pacing_json(j+n,size-n-2);n+=(int)strlen(j+n);}
 #endif

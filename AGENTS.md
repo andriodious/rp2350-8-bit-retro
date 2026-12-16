@@ -18,10 +18,12 @@ SRAM, 8 MB PSRAM, 480×480 ST7701 RGB panel). Four machine payloads plus a launc
 Current four-machine release recipe: `scripts/setup.sh --no-build --roms`, source
 `deps/env.sh`, then
 `scripts/build-release-four.sh build-release`. The release wrapper also enables
-BBC adaptive banks and palette-only VideoNuLA through BBC-only CMake arguments.
-This enables Classic keyboard, Nimbus and paused BOOT status/SD chooser with the
-tested D81 options, retained C64 terminal-caller capture and read-only runtime
-diagnostics (`/api/c64-runtime`, independent of WEBDIAG). Legacy two-machine
+Model B adaptive bank mapping, grouped copies, fast DFS reads and palette-only
+VideoNuLA. C64 uses SRAM line conversion and small startup allocations with
+render overlap off. The launcher guards the C64 handoff. Startup LED tracing
+and the optional runtime observers are off. Classic keyboard, Nimbus, BOOT
+status, SD chooser and the tested D81 options remain enabled. Use a fresh
+output directory for release builds. Legacy two-machine
 commands below are historical development entry points. See `docs/build-retro.md` and `docs/bluetooth-keyboard.md`.
 
 Shared input changes must preserve independent web/keyboard/Nimbus key ownership,

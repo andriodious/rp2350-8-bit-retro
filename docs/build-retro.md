@@ -24,12 +24,14 @@ Default release features: BT_KEYBOARD_CLASSIC=ON, BT_KEYBOARD_DISCOVERY=ON, BOOT
 C64_PROFILE=OFF. C64 per-sample audio extrema are off by default. Use
 `-DC64_AUDIO_EXTREMA=ON` in `EXTRA_OS_CMAKE_ARGS` when investigating SID or PWM
 levels. The C64 status still reports audio underruns and idle-gate state.
-The release command also sets C64_ABORT_DIAG=ON and
-C64_RUNTIME_DIAG=ON to retain terminal-caller capture and the read-only
-`/api/c64-runtime` register/event observer used by the hardware-tested firmware.
-Both underlying CMake defaults remain OFF; the runtime endpoint is independent
-of WEBDIAG. The four C64 optimisations remain enabled by default. NIMBUS_TEST
-is a legacy build-option name; it enables the complete original Nimbus support.
+Use a fresh output directory for this recipe. The Model B uses adaptive bank
+mapping, grouped copies for aligned banks, faster DFS reads and palette-only
+VideoNuLA. The timing counters and bank copy comparison are off. The C64
+converts each completed video line in SRAM, allocates small startup objects
+there and runs with overlapping rendering off. The launcher guards the C64
+handoff with the watchdog. Startup LED tracing, terminal-caller capture and
+the `/api/c64-runtime` observer are off. Normal status and recovery remain
+available. NIMBUS_TEST enables Nimbus controller support.
 For an independent build with web diagnostics, set `EXTRA_OS_CMAKE_ARGS="-DC64_ABORT_DIAG=ON -DC64_RUNTIME_DIAG=ON -DWEBDIAG=ON"` when calling the keyboard build script. For a custom build without Bluetooth, use the lower-level CMake options with NIMBUS_TEST=OFF, BT_KEYBOARD_CLASSIC=OFF and BT_KEYBOARD_DISCOVERY=OFF; the release wrapper deliberately enables Bluetooth.
 
 Pass NINJA_JOBS=2 on a memory-constrained host. `SDK_CMAKE_ARGS` remains available
@@ -39,8 +41,7 @@ single-machine CMake targets remain valid. The inherited setup command without
 are the recommended branded entry point.
 
 The release firmware has sound controls and hides general web test traces and raw
-controller readouts. Its C64 runtime observer remains available through the web
-API. Controller pairing, maps and reconnect remain visible. Existing saved
+controller readouts. Controller pairing, maps and reconnect remain visible. Existing saved
 pairing, Wi-Fi and disk-save locations are unchanged. Clock frequency is 250 MHz.
 
 ## GitHub build artifacts and symbols

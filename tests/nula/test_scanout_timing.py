@@ -13,6 +13,9 @@ p.write_text(r'''
 #include <stdio.h>
 typedef unsigned int uint;
 #define PRESTO_NULA_DISPLAY_EXPERIMENT 1
+#ifndef PRESTO_NULA_RUNTIME_DIAG
+#define PRESTO_NULA_RUNTIME_DIAG 1
+#endif
 #define PRESTO_LCD_TIMING_DMA 1
 #define BOARD_DISPLAY_WIDTH 480
 #define BOARD_DISPLAY_HEIGHT 480

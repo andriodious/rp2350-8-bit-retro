@@ -20,13 +20,20 @@ else:
  for name in ('cmake','ninja','python3'):
   tool=bin/name;tool.write_text(code);tool.chmod(0o755)
  env=dict(os.environ,PATH=str(bin)+os.pathsep+os.environ['PATH'],RECIPE_CALLS=str(log))
- for key in ('OS_CMAKE_ARGS','BEEB_CMAKE_ARGS','EXTRA_OS_CMAKE_ARGS','SDK_CMAKE_ARGS'):env.pop(key,None)
+ for key in ('OS_CMAKE_ARGS','BEEB_CMAKE_ARGS','C64_CMAKE_ARGS','LAUNCHER_CMAKE_ARGS','EXTRA_OS_CMAKE_ARGS','SDK_CMAKE_ARGS'):env.pop(key,None)
  subprocess.run(['sh',str(root/'scripts/build-release-four.sh'),str(p/'build')],env=env,check=True,capture_output=True)
  calls=[json.loads(line) for line in log.read_text().splitlines()]
  machines={next(a.split('=',1)[1] for a in args if a.startswith('-DMACHINE=')):args for args in calls if any(a.startswith('-DMACHINE=') for a in args)}
  assert set(machines)=={'master','beeb','c64','spectrum'}
+ launcher,=[args for args in calls if any(a.endswith('/src/launcher') for a in args)]
+ assert '-DLAUNCHER_C64_GUARD=ON' in launcher
+ for args in calls:
+  assert not any(a.endswith(('_DIAG=ON','_TRACE=ON','_PROFILE=ON','BANK_COPY_TRIAL=ON')) for a in args)
  for machine,args in machines.items():
-  assert ('-DPRESTO_NULA_DISPLAY_EXPERIMENT=ON' in args)==(machine=='beeb')
-  assert ('-DBEEBJIT_ADAPTIVE_BANKS=ON' in args)==(machine=='beeb')
-  for flag in ('-DC64_ABORT_DIAG=ON','-DC64_RUNTIME_DIAG=ON','-DBT_KEYBOARD_CLASSIC=ON','-DBOOT_STATUS_TRIAL=ON'):assert flag in args
- print('PASS: release wrapper enables BBC features only for BBC; all four targets retain release input/status/diagnostic flags')
+  for flag in ('PRESTO_NULA_DISPLAY_EXPERIMENT','BEEBJIT_ADAPTIVE_BANKS','PRESTO_BEEB_FAST_READS','BEEBJIT_HOT_MAP','BEEBJIT_BANK_COPY_WORDS'):
+   assert ('-D'+flag+'=ON' in args)==(machine=='beeb'),flag
+  for flag in ('-DC64_SRAM_VIDEO=ON','-DC64_SRAM_CHIPS=ON','-DC64_RENDER_OVERLAP=OFF'):
+   assert (flag in args)==(machine=='c64'),flag
+  assert '-DLAUNCHER_C64_GUARD=ON' not in args
+  for flag in ('-DC64_WATCHDOG=ON','-DBT_KEYBOARD_CLASSIC=ON','-DBOOT_STATUS_TRIAL=ON','-DSTARTUP_DIAG=OFF','-DWEBDIAG=OFF'):assert flag in args
+ print('PASS: clean release routes BBC, C64 and launcher options separately and retains input and watchdog support')

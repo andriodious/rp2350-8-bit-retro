@@ -18,6 +18,9 @@ p.write_text(r'''
 #include <stdio.h>
 typedef unsigned int uint;
 #define PRESTO_NULA_DISPLAY_EXPERIMENT 1
+#ifndef PRESTO_NULA_RUNTIME_DIAG
+#define PRESTO_NULA_RUNTIME_DIAG 1
+#endif
 #define PRESTO_LCD_TIMING_DMA 1
 #define BOARD_DISPLAY_WIDTH 480
 #define BOARD_DISPLAY_HEIGHT 480
@@ -62,11 +65,14 @@ int main(void){
   init(frame);
   unsigned stride=frame%9+1;
   for(unsigned y=0;y<480;y++){
-   if(memcmp(row_table[y],sources[y],sizeof source[0])){fprintf(stderr,"frame=%u y=%u completed=%d misses=%u active=%u\n",frame,y,nula_completed,nula_refill_misses,nula_active_source());assert(0);}
+   if(memcmp(row_table[y],sources[y],sizeof source[0])){fprintf(stderr,"frame=%u y=%u completed=%d active=%u\n",frame,y,nula_completed,nula_active_source());assert(0);}
    complete(y);
    if((y+1)%stride==0 || y==479)nula_refill_isr();
   }
-  assert(nula_completed==255 && nula_refill_misses==0);
+  assert(nula_completed==255);
+#if PRESTO_NULA_RUNTIME_DIAG
+  assert(nula_refill_misses==0);
+#endif
   assert(copy_count-before==504); /* 256 PSRAM reads + 248 SRAM commits (prefill is direct). */
   nula_prefill();
   assert(!memcmp(row_table[0],sources[0],sizeof source[0]));
@@ -82,14 +88,18 @@ int main(void){
  unsigned active=nula_active_source();
  uint32_t snapshot[241];memcpy(snapshot,nula_scan_pixels[active%8],sizeof snapshot);
  nula_refill_isr();
+#if PRESTO_NULA_RUNTIME_DIAG
  assert(nula_refill_misses>0);
- assert(!memcmp(snapshot,nula_scan_pixels[active%8],sizeof snapshot));
  unsigned misses=nula_refill_misses;
+#endif
+ assert(!memcmp(snapshot,nula_scan_pixels[active%8],sizeof snapshot));
  for(unsigned y=31;y<480;y++){
   if(y>=50)assert(!memcmp(row_table[y],sources[y],sizeof source[0]));
   complete(y);nula_refill_isr();
  }
+#if PRESTO_NULA_RUNTIME_DIAG
  assert(nula_refill_misses==misses);
+#endif
  nula_prefill();assert(nula_completed==-1);
  /* First of the doubled lines must not retire/reuse source row zero. */
  unsigned copied=copy_count;complete(0);nula_refill_isr();assert(copy_count==copied);
@@ -101,3 +111,8 @@ int main(void){
 ''')
 subprocess.run(['cc','-O2','-g','-fsanitize=address,undefined',str(p),'-o',str(p.with_suffix(''))],check=True)
 subprocess.run([str(p.with_suffix(''))],check=True)
+
+# Repeat the same pixel and recovery checks with all counters compiled out.
+release=p.with_name('scanout-release')
+subprocess.run(['cc','-O2','-DPRESTO_NULA_RUNTIME_DIAG=0','-fsanitize=address,undefined',str(p),'-o',str(release)],check=True)
+subprocess.run([str(release)],check=True)

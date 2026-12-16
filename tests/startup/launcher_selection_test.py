@@ -113,7 +113,7 @@ static void run_case(int expected_first) {
     uint32_t saved[8]; memcpy(saved,hw.scratch,sizeof saved);
     visited_count=0;chosen=-1;
     hw.reason=reset_reason; enabled=false; enabled_count=0;
-#if LAUNCHER_RESET_TRACE
+#if LAUNCHER_C64_GUARD || LAUNCHER_RESET_TRACE
     attempted=false;
 #endif
 #if LAUNCHER_BOOT_REPORT
@@ -122,7 +122,7 @@ static void run_case(int expected_first) {
     int result=setjmp(done); if(!result)launcher_main();
     assert(result==(final<0?2:1) && chosen==final && visited_count==length);
     for(int i=0;i<length;i++) assert(visited[i]==expected[i]);
-#if LAUNCHER_RESET_TRACE
+#if LAUNCHER_C64_GUARD || LAUNCHER_RESET_TRACE
     bool guard=expected_first==SYSTEM_SLOT_C64 && !reset_reason;
     assert(enabled_count==(unsigned)guard);
     assert(enabled==(guard && final==SYSTEM_SLOT_C64));
@@ -164,7 +164,7 @@ int main(void) {
         load_result=(boot&1)?-9:0;
         run_case(reason&&armed&&magic ? SYSTEM_SLOT_MASTER : system_slot(names[machine]));
     }
-#if LAUNCHER_RESET_TRACE
+#if LAUNCHER_C64_GUARD || LAUNCHER_RESET_TRACE
     // Inject stalls inside launch. Model a watchdog reset with retained scratch,
     // then a fresh launcher with the original saved choice still on flash.
     strcpy(settings.machine,"c64");
@@ -198,8 +198,8 @@ int main(void) {
         if(trial&1){settings.magic=SYSTEM_MAGIC;settings.version=SYSTEM_VERSION;}
         assert(!strcmp(system_settings_machine(&settings),SYSTEM_DEFAULT_MACHINE));
     }
-    printf("launcher report=%d trace=%d: %u reset/settings/fallback cases and 100000 malformed records passed\n",
-           LAUNCHER_BOOT_REPORT,LAUNCHER_RESET_TRACE,cases);
+    printf("launcher report=%d trace=%d guard=%d: %u reset/settings/fallback cases and 100000 malformed records passed\n",
+           LAUNCHER_BOOT_REPORT,LAUNCHER_RESET_TRACE,LAUNCHER_C64_GUARD,cases);
     return 0;
 }
 '''
@@ -207,11 +207,11 @@ int main(void) {
 with tempfile.TemporaryDirectory(prefix='presto-launcher-') as directory:
     path = Path(directory)
     (path/'test.c').write_text(prefix+source+suffix)
-    for report,trace in ((0,0),(1,0),(0,1)):
+    for report,trace,guard in ((0,0,0),(1,0,0),(0,1,0),(0,0,1)):
         executable = path/f'test-{report}'
         subprocess.run([
             'cc','-std=c11','-g','-fsanitize=address,undefined','-fno-sanitize-recover=all',
-            '-DNO_PICO_PLATFORM=1',f'-DLAUNCHER_BOOT_REPORT={report}',f'-DSTARTUP_DIAG={report}', f'-DLAUNCHER_RESET_TRACE={trace}',
+            '-DNO_PICO_PLATFORM=1',f'-DLAUNCHER_BOOT_REPORT={report}',f'-DSTARTUP_DIAG={report}', f'-DLAUNCHER_RESET_TRACE={trace}', f'-DLAUNCHER_C64_GUARD={guard}',
             '-I'+str(root/'src/common'),
             '-I'+str(sdk/'common/boot_picobin_headers/include'),
             '-I'+str(sdk/'rp2_common/boot_bootrom_headers/include'),

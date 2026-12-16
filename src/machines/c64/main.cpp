@@ -105,7 +105,7 @@ extern "C" void c64_diagnostics_json(char *out,uint32_t size){
         recovery?"true":"false",(unsigned long)previous_phase,(unsigned long)previous_pc,(unsigned long)previous_cfsr,
         (unsigned long)to_ms_since_boot(get_absolute_time()),(unsigned long)(watchdog_hw->scratch[0]&511),
         (unsigned long)trace_frames,(unsigned long)trace_rendered);
-#if C64_SRAM_VIDEO || C64_SRAM_CHIPS
+#if C64_RESET_TRACE && (C64_SRAM_VIDEO || C64_SRAM_CHIPS)
     size_t offset = strlen(out);
     uint32_t chip_bytes = 0;
 #if C64_SRAM_CHIPS

@@ -784,8 +784,9 @@ static uint64_t s_mapped_count;
 static struct bank_copy_stats s_bulk_copy, s_lib_copy;
 static uint32_t s_unaligned;
 static uint32_t s_sample = 1;
+#endif
 
-#if BEEBJIT_ASM_THUMB2
+#if (BEEBJIT_BANK_COPY_WORDS || BEEBJIT_BANK_COPY_TRIAL) && BEEBJIT_ASM_THUMB2
 /* Both regions are word-aligned, disjoint and exactly one BBC bank long.
  * Transfer two 32-byte groups per iteration without a scratch buffer. */
 static __attribute__((noinline)) void
@@ -806,6 +807,7 @@ bbc_copy_bank_words(uint8_t* dst, const uint8_t* src) {
 }
 #endif
 
+#if BEEBJIT_BANK_COPY_TRIAL
 static void
 bbc_copy_bank_trial(uint8_t* dst, const uint8_t* src) {
   if (((uintptr_t) dst | (uintptr_t) src) & 3u) {
@@ -931,6 +933,12 @@ bbc_page_rom(struct bbc_struct* p_bbc,
   if (p_sideways_new != NULL) {
 #if BEEBJIT_BANK_COPY_TRIAL
     bbc_copy_bank_trial(p_mem_sideways, p_sideways_new);
+#elif BEEBJIT_BANK_COPY_WORDS && BEEBJIT_ASM_THUMB2
+    if (((uintptr_t) p_mem_sideways | (uintptr_t) p_sideways_new) & 3u) {
+      memcpy(p_mem_sideways, p_sideways_new, k_bbc_rom_size);
+    } else {
+      bbc_copy_bank_words(p_mem_sideways, p_sideways_new);
+    }
 #else
     (void) memcpy(p_mem_sideways, p_sideways_new, k_bbc_rom_size);
 #endif

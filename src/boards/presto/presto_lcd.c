@@ -242,11 +242,21 @@ static const uint16_t *const *nula_source_rows;
 static int nula_completed = -1;
 static int (*nula_reader)(unsigned,void*);
 void board_display_nula_reader(int (*reader)(unsigned,void*)){nula_reader=reader;}
+#if PRESTO_NULA_RUNTIME_DIAG
 static uint32_t nula_packed_reads,nula_rgb_reads;
+#endif
 static void nula_read_source(unsigned row,uint32_t out[NULA_SCAN_WORDS]){
- if(nula_reader){if(nula_reader(row,out))nula_packed_reads++;else nula_rgb_reads++;out[240]=0;}
+ if(nula_reader){
+#if PRESTO_NULA_RUNTIME_DIAG
+    if(nula_reader(row,out))nula_packed_reads++;else nula_rgb_reads++;
+#else
+    nula_reader(row,out);
+#endif
+    out[240]=0;
+ }
  else memcpy(out,nula_source_rows[nula_first_lcd_row(row)],NULA_SCAN_WORDS*sizeof(uint32_t));
 }
+#if PRESTO_NULA_RUNTIME_DIAG
 static uint32_t nula_refill_misses, nula_copy_max_us, nula_refill_calls, nula_commit_max_us;
 /* Sample one IRQ per 64, changing phase each 64-IRQ group to avoid always
  * measuring the same repeated row. Unsigned sums wrap; compare short deltas. */
@@ -255,13 +265,18 @@ static struct {
     uint32_t irqs, samples, irq_us, read_us, commit_us, rows, read_max_us;
     uint32_t prefills, prefill_us;
 } nula_perf;
+#endif
 
 static void __not_in_flash_func(nula_prefill)(void) {
     if (!nula_rgb565) return;
+#if PRESTO_NULA_RUNTIME_DIAG
     uint32_t perf_begin=time_us_32();
+#endif
     for (uint i=0;i<NULA_SCAN_ROWS;i++)
         nula_read_source(i,nula_scan_pixels[i]);
+#if PRESTO_NULA_RUNTIME_DIAG
     nula_perf.prefills++;nula_perf.prefill_us+=time_us_32()-perf_begin;
+#endif
     nula_completed=-1;
     dma_irqn_acknowledge_channel(2,lcd_dma2);
 }
@@ -282,48 +297,66 @@ static void __not_in_flash_func(nula_refill_body)(void) {
     if (!nula_rgb565) return;
     int completed=(int)nula_active_source()-1;
     if (completed<=nula_completed) return; /* includes repeated LCD rows */
+#if PRESTO_NULA_RUNTIME_DIAG
     uint32_t begin=time_us_32();
+#endif
     while (nula_completed<completed) {
         unsigned target=(unsigned)++nula_completed+NULA_SCAN_ROWS;
         if (target>=NULA_SOURCE_ROWS) continue;
         /* PSRAM may stall arbitrarily. Fetch into a spare SRAM row first;
          * only publish if the target remains ahead after that fetch. */
         if (target<nula_active_source()+3) {
+#if PRESTO_NULA_RUNTIME_DIAG
             nula_refill_misses++;
+#endif
             continue;
         }
+#if PRESTO_NULA_RUNTIME_DIAG
         uint32_t read_begin=nula_measure?time_us_32():0;
+#endif
         nula_read_source(target,nula_copy_row);
+#if PRESTO_NULA_RUNTIME_DIAG
         if(nula_measure){
             uint32_t dt=time_us_32()-read_begin;
             nula_perf.read_us+=dt;nula_perf.rows++;
             if(dt>nula_perf.read_max_us)nula_perf.read_max_us=dt;
         }
+#endif
         /* SRAM-only commit is short and cannot be interrupted after its
          * deadline check. Two source rows leave at least one full LCD line
          * period (~34us) even at the end of the current source row. */
         uint32_t irq=save_and_disable_interrupts();
+#if PRESTO_NULA_RUNTIME_DIAG
         uint32_t commit_begin=time_us_32();
+#endif
         if(target>=nula_active_source()+2)
             memcpy(nula_scan_pixels[target%NULA_SCAN_ROWS],nula_copy_row,sizeof nula_copy_row);
+#if PRESTO_NULA_RUNTIME_DIAG
         else nula_refill_misses++;
         uint32_t commit_elapsed=time_us_32()-commit_begin;
         if(commit_elapsed>nula_commit_max_us)nula_commit_max_us=commit_elapsed;
         if(nula_measure)nula_perf.commit_us+=commit_elapsed;
+#endif
         restore_interrupts(irq);
     }
+#if PRESTO_NULA_RUNTIME_DIAG
     uint32_t elapsed=time_us_32()-begin;
     if(elapsed>nula_copy_max_us)nula_copy_max_us=elapsed;
     nula_refill_calls++;
+#endif
 }
 
 static void __not_in_flash_func(nula_refill_isr)(void) {
+#if PRESTO_NULA_RUNTIME_DIAG
     uint32_t seq=++nula_perf.irqs;
     nula_measure=(seq&63u)==((seq>>6)&63u);
     uint32_t begin=nula_measure?time_us_32():0;
+#endif
     nula_refill_body();
+#if PRESTO_NULA_RUNTIME_DIAG
     if(nula_measure){nula_perf.samples++;nula_perf.irq_us+=time_us_32()-begin;}
     nula_measure=false;
+#endif
 }
 
 #endif

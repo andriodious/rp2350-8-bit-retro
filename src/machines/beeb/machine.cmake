@@ -37,6 +37,14 @@ if(BEEBJIT_HOT_MAP)
   endif()
   target_compile_definitions(presto_beebjit PRIVATE BEEBJIT_HOT_MAP=1)
 endif()
+option(BEEBJIT_BANK_COPY_WORDS "Copy aligned sideways banks in word groups" OFF)
+if(BEEBJIT_BANK_COPY_WORDS)
+  target_compile_definitions(presto_beebjit PRIVATE BEEBJIT_BANK_COPY_WORDS=1)
+endif()
+option(PRESTO_BEEB_DISC_DIAG "Measure DFS read waits and blank frames" OFF)
+if(PRESTO_BEEB_DISC_DIAG)
+  target_compile_definitions(presto_beebjit PRIVATE PRESTO_BEEB_DISC_DIAG=1)
+endif()
 option(BEEBJIT_BANK_COPY_TRIAL "Compare grouped Model B bank copies with memcpy" OFF)
 if(BEEBJIT_BANK_COPY_TRIAL)
   target_compile_definitions(presto_beebjit PRIVATE BEEBJIT_BANK_COPY_TRIAL=1)
@@ -47,16 +55,20 @@ if(BEEBJIT_BANK_PROFILE)
   target_compile_definitions(presto_beebjit PRIVATE BEEBJIT_BANK_PROFILE=1)
 endif()
 option(PRESTO_NULA_DISPLAY_EXPERIMENT "Experimental palette-only VideoNuLA output" OFF)
+option(PRESTO_NULA_RUNTIME_DIAG "Collect VideoNuLA timing and fault data" OFF)
 if(PRESTO_NULA_DISPLAY_EXPERIMENT)
   target_sources(presto_beebjit PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/nula/indexed_scanline.c
     ${CMAKE_CURRENT_LIST_DIR}/nula/framebuffer.c
     ${CMAKE_CURRENT_LIST_DIR}/nula/triple.c
-    ${CMAKE_CURRENT_LIST_DIR}/nula/output.c
-    ${CMAKE_CURRENT_LIST_DIR}/nula/diagnostics.c)
+    ${CMAKE_CURRENT_LIST_DIR}/nula/output.c)
+  if(PRESTO_NULA_RUNTIME_DIAG)
+    target_sources(presto_beebjit PRIVATE ${CMAKE_CURRENT_LIST_DIR}/nula/diagnostics.c)
+    target_compile_definitions(presto_beebjit PRIVATE PRESTO_NULA_RUNTIME_DIAG=1)
+  endif()
   target_compile_definitions(presto_beebjit PRIVATE
     BEEBJIT_NULA_PALETTE_EXPERIMENT=1 BEEBJIT_NULA_INDEXED_EXPERIMENT=1
-    BEEBJIT_NULA_RENDER_BRIDGE=1 PRESTO_NULA_RUNTIME_DIAG=1)
+    BEEBJIT_NULA_RENDER_BRIDGE=1)
 endif()
 common_setup(presto_beebjit)    # the command layer, the USB channel, the front end, the sound
 board_setup(presto_beebjit)     # the board: panel, PSRAM, SD card, network and web page, LEDs
