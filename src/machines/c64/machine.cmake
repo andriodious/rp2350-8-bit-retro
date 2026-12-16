@@ -21,10 +21,35 @@ if(C64_FULL_1581)
     include(${TOP_DIR}/experiments/c64-1581/firmware/build.cmake)
 endif()
 
+option(C64_SRAM_VIDEO "Diagnostic: convert completed VIC lines from SRAM" OFF)
+option(C64_SRAM_CHIPS "Diagnostic: keep small C64 startup objects on chip" OFF)
+set(C64_VIC_SOURCE "${FRANK}/VIC.cpp")
+if(C64_SRAM_VIDEO)
+    if(C64_RENDER_OVERLAP OR C64_PROFILE)
+        message(FATAL_ERROR "SRAM video requires C64_RENDER_OVERLAP=OFF and C64_PROFILE=OFF")
+    endif()
+    # Keep the pinned dependency pristine and retain VIC.cpp's linker placement.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${C64_VIC_SOURCE}")
+    file(READ "${C64_VIC_SOURCE}" vic_source)
+    string(REGEX MATCHALL "chunky_line_start [+]= xmod" row_hooks "${vic_source}")
+    list(LENGTH row_hooks hook_count)
+    if(NOT hook_count EQUAL 1)
+        message(FATAL_ERROR "Review VIC scanline hook for this FRANK revision")
+    endif()
+    string(REPLACE "chunky_line_start += xmod;"
+        "c64_finish_line(raster - FIRST_DISP_LINE, chunky_line_start);"
+        vic_source "${vic_source}")
+    if(NOT vic_source MATCHES "c64_finish_line")
+        message(FATAL_ERROR "Missing VIC line hand-off")
+    endif()
+    set(C64_VIC_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/sram-video/VIC.cpp")
+    file(WRITE "${C64_VIC_SOURCE}" "extern void c64_finish_line(unsigned, const unsigned char *);\n${vic_source}")
+endif()
+
 add_executable(presto_c64 main.cpp display.cpp memory.cpp disk_file.c t64.c crt.cpp
     ${FRANK}/rp2350/C64_rp2350.cpp ${FRANK}/rp2350/Prefs_rp2350.cpp
     ${FRANK}/rp2350/ROM_data.cpp ${FRANK}/rp2350/SID_rp2350.cpp
-    ${FRANK}/rp2350/Tape_stub.cpp ${FRANK}/CPUC64.cpp ${FRANK}/VIC.cpp
+    ${FRANK}/rp2350/Tape_stub.cpp ${FRANK}/CPUC64.cpp ${C64_VIC_SOURCE}
     ${FRANK}/CIA.cpp ${FRANK}/IEC.cpp ${FRANK}/Cartridge.cpp ${FRANK}/REU.cpp
     ${FRANK}/1541d64.cpp ${FRANK}/1541gcr.cpp ${FRANK}/CPU1541.cpp ${FRANK}/VIA.cpp)
 # Relative sources above are relative to the top-level source directory.
@@ -54,6 +79,7 @@ common_setup(presto_c64)
 board_setup(presto_c64)
 target_include_directories(presto_c64 PRIVATE ${MACHINE_DIR} ${FRANK} ${FRANK}/rp2350)
 target_compile_definitions(presto_c64 PRIVATE C64_1581_NET_SLICES=$<BOOL:${C64_1581_NET_SLICES}> MACHINE_C64=1 FRODO_RP2350=1 C64_WATCHDOG=$<BOOL:${C64_WATCHDOG}>
+    C64_SRAM_VIDEO=$<BOOL:${C64_SRAM_VIDEO}> C64_SRAM_CHIPS=$<BOOL:${C64_SRAM_CHIPS}>
     C64_RAM_CPU=$<BOOL:${C64_RAM_CPU}> C64_PACKED_PIXELS=$<BOOL:${C64_PACKED_PIXELS}> C64_RENDER_OVERLAP=$<BOOL:${C64_RENDER_OVERLAP}> C64_PROFILE=$<BOOL:${C64_PROFILE}> C64_AUDIO_EXTREMA=$<BOOL:${C64_AUDIO_EXTREMA}> PSRAM_MAX_FREQ_MHZ=125 ENABLE_DEBUG_LOGS=0 PRESTO_DISC_STAGE_OFFSET=0
     $<$<COMPILE_LANGUAGE:CXX>:PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1>)
 target_compile_options(presto_c64 PRIVATE -O2 -fwrapv -Wall

@@ -44,7 +44,31 @@ extern "C" void *psram_realloc(void *p,size_t n) {
     if(n<=b->size)return p;
     void *q=psram_malloc(n);if(q){memcpy(q,p,b->size);psram_free(p);}return q;
 }
-void *operator new(size_t n) {void *p=psram_malloc(n);if(!p)panic("C64 PSRAM exhausted");return p;}
+#if C64_SRAM_CHIPS
+// Only during the single-threaded startup constructor. Later media, cartridge
+// and networking allocations retain their previous placement. psram_free
+// already calls free() for pointers outside the PSRAM heap.
+extern "C" void c64_init(void);
+static bool building_chips;
+static uint32_t chip_bytes;
+extern "C" uint32_t c64_chip_sram_bytes(void){return chip_bytes;}
+extern "C" void c64_init_sram_chips(void){
+    building_chips=true;
+    c64_init();
+    building_chips=false;
+}
+#endif
+void *operator new(size_t n) {
+#if C64_SRAM_CHIPS
+    if(building_chips && n && n<=2048 && n<=4096-chip_bytes){
+        if(void *p=malloc(n)){
+            chip_bytes+=(n+7u)&~7u;
+            return p;
+        }
+    }
+#endif
+    void *p=psram_malloc(n);if(!p)panic("C64 PSRAM exhausted");return p;
+}
 void *operator new[](size_t n) {return ::operator new(n);}
 void operator delete(void *p) noexcept {psram_free(p);}
 void operator delete[](void *p) noexcept {psram_free(p);}
