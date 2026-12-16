@@ -61,4 +61,18 @@ with tempfile.TemporaryDirectory() as t:
  (p/'test.c').write_text(stub+'\n#define STARTUP_DIAG 1\n'+(root/'src/common/startup_diag.h').read_text().replace('#pragma once','')+source+'\nint main(void){startup_diag_mark(6);assert(claimed==0&&writes==0);return 0;}\n')
  subprocess.run(['cc','-std=c11','-fsanitize=address,undefined',str(p/'test.c'),str(p/'override.c'),'-o',str(p/'override')],check=True)
  subprocess.run([str(p/'override')],check=True)
+ trace=stub+"\n#define LAUNCHER_RESET_TRACE 1\nstatic struct {unsigned reason;} hw;\n#define watchdog_hw (&hw)\n"
+ trace+=(root/'src/common/startup_diag.h').read_text().replace('#pragma once','')+source
+ trace+="""
+int main(void){
+ hw.reason=1;startup_diag_mark(0x101);assert(!writes&&!claimed);
+ hw.reason=2;startup_diag_mark(0x105);assert(!writes&&!claimed);
+ hw.reason=0;startup_diag_mark(0x105);assert(writes==7&&released==1);
+ for(unsigned i=0;i<7;i++)assert(words[i]==(i<5?0x800:0));
+ return 0;
+}
+"""
+ (p/'trace.c').write_text(trace)
+ subprocess.run(['cc','-std=c11','-fsanitize=address,undefined',str(p/'trace.c'),'-o',str(p/'trace')],check=True)
+ subprocess.run([str(p/'trace')],check=True)
 print('Startup LED count, PIO release and unavailable-resource paths passed')

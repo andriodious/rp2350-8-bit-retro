@@ -2,7 +2,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#if STARTUP_DIAG
+#if STARTUP_DIAG || LAUNCHER_RESET_TRACE
 void startup_diag_mark(unsigned stage);
 static inline unsigned startup_diag_pixel(unsigned stage, unsigned pixel) {
     unsigned colour = (stage & 0xf00u) == 0x100u ? 0x000008u :
