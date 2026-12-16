@@ -1,4 +1,9 @@
 #include "startup_diag.h"
+#if C64_RESET_TRACE
+#include "reset_trace.h"
+#else
+#define c64_trace_stage(stage) ((void)0)
+#endif
 /*
  * The Presto's 8MB PSRAM (an APS6404 on QMI chip select 1, GPIO 47), mapped at 0x11000000.
  * Used to hold disc images loaded from the SD card. The setup follows the usual RP2350 recipe:
@@ -33,14 +38,20 @@ static void __no_inline_not_in_flash_func(direct_command)(uint8_t cmd, bool quad
 // (not even a library call or a 64 bit divide: the timing is worked out beforehand, by the caller)
 static void __no_inline_not_in_flash_func(psram_setup)(uint32_t timing) {
     uint32_t irq = save_and_disable_interrupts();
+    c64_trace_stage(141);
     qmi_hw->direct_csr = 10 << QMI_DIRECT_CSR_CLKDIV_LSB | QMI_DIRECT_CSR_EN_BITS | QMI_DIRECT_CSR_AUTO_CS1N_BITS;
     while (qmi_hw->direct_csr & QMI_DIRECT_CSR_BUSY_BITS) {}
+    c64_trace_stage(142);
     direct_command(0xf5, true);     // leave QPI mode, in case a previous run left it there
+    c64_trace_stage(143);
     direct_command(0x66, false);    // reset enable
+    c64_trace_stage(144);
     direct_command(0x99, false);    // reset
     busy_wait_at_least_cycles(50 * 250);   // >= 50us at up to 250MHz (tRST)
+    c64_trace_stage(145);
     direct_command(0x35, false);    // enter QPI mode
 
+    c64_trace_stage(146);
     qmi_hw->m[1].timing = timing;
     // quad read 0xEB with 6 wait cycles (24 bits of dummy at quad width), quad write 0x38
     qmi_hw->m[1].rfmt = QMI_M0_RFMT_PREFIX_WIDTH_VALUE_Q << QMI_M0_RFMT_PREFIX_WIDTH_LSB |
@@ -62,6 +73,7 @@ static void __no_inline_not_in_flash_func(psram_setup)(uint32_t timing) {
                         QMI_M0_WFMT_SUFFIX_LEN_VALUE_NONE << QMI_M0_WFMT_SUFFIX_LEN_LSB;
     qmi_hw->m[1].wcmd = 0x38 << QMI_M0_WCMD_PREFIX_LSB;
     qmi_hw->direct_csr = 0;
+    c64_trace_stage(147);
     hw_set_bits(&xip_ctrl_hw->ctrl, XIP_CTRL_WRITABLE_M1_BITS);
     restore_interrupts(irq);
 }
@@ -87,7 +99,12 @@ static uint32_t psram_timing(void) {
 size_t board_psram_init(void) {
     startup_diag_mark(3);
     gpio_set_function(PSRAM_CS_PIN, GPIO_FUNC_XIP_CS1);
+#if C64_RESET_TRACE
+    c64_trace_stage(140);
+    if (!c64_trace_check_setup()) panic("PSRAM setup SRAM mismatch");
+#endif
     psram_setup(psram_timing());
+    c64_trace_stage(148);
     // check it's there: patterns at a few places in the 8MB, through the uncached alias
     volatile uint32_t *nocache = (volatile uint32_t *) 0x15000000;
     static const uint32_t at[] = {0, 1, 0x1234, (4u << 20) / 4 - 1, (8u << 20) / 4 - 1};

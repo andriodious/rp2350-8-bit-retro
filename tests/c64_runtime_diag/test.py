@@ -108,6 +108,19 @@ with tempfile.TemporaryDirectory(prefix='c64-runtime-diag-') as temporary:
     executable = directory / 'host'
     invoke(['cc', '-std=c11', '-O1', *SANITIZERS, '-DC64_RUNTIME_DIAG=1', '-DMACHINE_C64=1',
             '-I' + str(directory), '-I' + str(COMMON), str(directory / 'host.c'), '-o', str(executable)])
+    # Verify the opt-in diagnostic with the same full serializer, including bounded buffers.
+    (directory / 'hardware/structs/watchdog.h').write_text(
+        'static struct {uint32_t scratch[8];} mock_watchdog;\n#define watchdog_hw (&mock_watchdog)\n')
+    (directory / 'trace_host.c').write_text(
+        '#include "host.c"\nvolatile uint32_t c64_trace_word = 0xc64b12edu;\n'
+        'unsigned c64_trace_previous = 147; bool c64_trace_normal_boot;\n')
+    invoke(['cc', '-std=c11', '-O1', *SANITIZERS, '-DC64_RUNTIME_DIAG=1', '-DMACHINE_C64=1',
+            '-DC64_RESET_TRACE=1', '-I'+str(directory), '-I'+str(COMMON), '-I'+str(SUBJECT.parent),
+            str(directory/'trace_host.c'), '-o', str(directory/'trace')])
+    for scenario in ('normal','max'):
+        rows = [json.loads(line) for line in invoke([str(directory/'trace'),scenario]).splitlines()]
+        check_common(rows, scenario)
+        assert full(rows, 'baseline')['resetTrace'] == {'previous':147, 'current':18}
     scenarios = ['normal', 'max', 'sram', 'bootram', 'sram_last', 'bootram_last',
                  'missing_literal', 'null', 'odd', 'sram_past', 'bootram_past', 'outside']
     all_records = {}

@@ -45,6 +45,19 @@ static bool recovery, fault_seen;
 static uint32_t previous_phase, previous_pc, previous_cfsr;
 static struct { uint32_t scratch[8]; } hw;
 #define watchdog_hw (&hw)
+#include "reset_trace.h"
+#if C64_RESET_TRACE
+volatile uint32_t c64_trace_word;
+bool c64_trace_normal_boot;
+unsigned c64_trace_previous;
+void c64_trace_begin(bool normal) {
+    c64_trace_normal_boot=normal;
+    c64_trace_previous=c64_trace_decode(c64_trace_word);
+    c64_trace_stage(10);
+}
+static unsigned board_psram_size(){return 8u<<20;}
+static void panic(const char*){assert(false);}
+#endif
 static unsigned reset_reason, hang_stage, calls, selected_slot;
 static uint64_t elapsed, deadline;
 static bool enabled, interrupts_enabled;
@@ -156,6 +169,9 @@ int main() {
         assert(hw.scratch[0] == (DIAG_MAGIC | stage));
         assert(hw.scratch[4] == (C64_WATCHDOG ? WATCHDOG_NON_REBOOT_MAGIC : 0x12340004u));
         if (stage == 14) assert(!interrupts_enabled);
+#if C64_RESET_TRACE
+        assert(c64_trace_decode(c64_trace_word)==stage);
+#endif
         check_launcher(C64_WATCHDOG ? SYSTEM_SLOT_MASTER : SYSTEM_SLOT_C64);
         if (C64_WATCHDOG) assert(hw.scratch[0] == (C64_RETURN_MAGIC | stage));
     }
@@ -203,10 +219,13 @@ with tempfile.TemporaryDirectory(prefix='c64-startup-watchdog-') as temp:
     test = path / 'test.cpp'
     test.write_text(prefix + startup + '\nstatic int c64_startup_prefix(){' +
                     main_prefix + '\nreturn 0;\n}\n' + launcher + tests)
-    for enabled in (0, 1):
+    (path / "hardware/structs").mkdir(parents=True)
+    (path / "hardware/structs/watchdog.h").touch()
+    for enabled, trace in ((0,0), (1,0), (1,1)):
         binary = path / f'test-{enabled}'
         subprocess.run(['c++', '-std=c++17', '-g', '-fsanitize=address,undefined',
-                        f'-DC64_WATCHDOG={enabled}', '-DSTARTUP_DIAG=0',
+                        f'-DC64_WATCHDOG={enabled}', f'-DC64_RESET_TRACE={trace}',
+                        '-I'+str(path), '-I'+str(root/'src/machines/c64'), '-DSTARTUP_DIAG=0',
                         '-DLAUNCHER_BOOT_REPORT=0', '-I' + str(root / 'src/common'),
                         str(test), '-o', str(binary)], check=True)
         subprocess.run([str(binary)], check=True)

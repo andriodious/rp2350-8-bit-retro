@@ -1,4 +1,5 @@
 option(C64_ABORT_DIAG "Capture terminal callers in watchdog scratch registers" OFF)
+option(C64_RESET_TRACE "Trace C64 startup on physical reset (Presto diagnostics only)" OFF)
 option(C64_RUNTIME_DIAG "Read-only menu and preference-save runtime snapshots" OFF)
 option(C64_WATCHDOG "Keep C64 watchdog recovery enabled (disable only for reset diagnosis)" ON)
 option(C64_1581_NET_SLICES "Experimental intra-frame network polling" OFF)
@@ -30,6 +31,16 @@ add_executable(presto_c64 main.cpp display.cpp memory.cpp disk_file.c t64.c crt.
 get_target_property(_src presto_c64 SOURCES)
 list(TRANSFORM _src PREPEND "${MACHINE_DIR}/" REGEX "^[^/].*")
 set_property(TARGET presto_c64 PROPERTY SOURCES "${_src}")
+if(C64_RESET_TRACE)
+    if(NOT C64_RUNTIME_DIAG OR NOT C64_WATCHDOG OR NOT AMBIENT OR STARTUP_DIAG)
+        message(FATAL_ERROR "Reset trace requires runtime diagnostics, watchdog and ambient with legacy startup diagnostics off")
+    endif()
+    target_sources(presto_c64 PRIVATE ${MACHINE_DIR}/reset_trace.c ${BOARD_DIR}/startup_diag.c)
+    target_compile_definitions(presto_c64 PRIVATE C64_RESET_TRACE=1)
+    # Only emit the early LEDs from main. Avoid USB/CRT wrappers and stop before ambient owns the pins.
+    set_property(SOURCE ${MACHINE_DIR}/main.cpp ${BOARD_DIR}/startup_diag.c
+                 APPEND PROPERTY COMPILE_DEFINITIONS STARTUP_DIAG=1)
+endif()
 if(C64_RUNTIME_DIAG)
     target_sources(presto_c64 PRIVATE ${MACHINE_DIR}/runtime_diag.c)
     target_compile_definitions(presto_c64 PRIVATE C64_RUNTIME_DIAG=1)
@@ -73,6 +84,19 @@ if(C64_RAM_VIC)
         message(FATAL_ERROR "C64 VIC SRAM placement needs updating for this SDK linker script")
     endif()
     set(C64_LINKER "${C64_LINKER_RAM}")
+endif()
+if(C64_RESET_TRACE)
+    string(REPLACE "*(.time_critical*)" "
+        . = ALIGN(4);
+        __psram_first = .;
+        *(.time_critical.direct_command .time_critical.psram_setup)
+        . = ALIGN(4);
+        __psram_last = .;
+        *(.time_critical*)" C64_LINKER "${C64_LINKER}")
+    string(APPEND C64_LINKER "
+        __psram_load = LOADADDR(.data) + (__psram_first - ADDR(.data));
+        ASSERT(__psram_last > __psram_first, \"Missing PSRAM setup code\")
+    ")
 endif()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/memmap_c64.ld "${C64_LINKER}")
 pico_set_linker_script(presto_c64 ${CMAKE_CURRENT_BINARY_DIR}/memmap_c64.ld)

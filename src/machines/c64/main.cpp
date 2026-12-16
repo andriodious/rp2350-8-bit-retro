@@ -1,6 +1,7 @@
 #include "c64_abort_record.h"
 #include "c64_runtime_diag.h"
 #include "startup_diag.h"
+#include "reset_trace.h"
 #if C64_FULL_1581
 #include "drive_bridge.h"
 #endif
@@ -321,6 +322,7 @@ static void __no_inline_not_in_flash_func(slow_flash)(){
 }
 static void startup_phase(uint32_t n){
     phase(n);
+    c64_trace_stage(n);
 #if C64_WATCHDOG
     watchdog_update();
 #endif
@@ -339,6 +341,9 @@ static void c64_startup_init(){
 #if C64_WATCHDOG
     watchdog_enable(8000,true);
 #endif
+#if C64_RESET_TRACE
+    c64_trace_begin(!recovery);
+#endif
     startup_diag_mark(0x201);
     slow_flash();startup_diag_mark(0x202);
     startup_phase(11); // Voltage / system clock.
@@ -347,8 +352,23 @@ static void c64_startup_init(){
     startup_phase(12); // USB stdio.
     stdio_init_all();startup_diag_mark(0x204);
     startup_phase(13);board_init();
-    startup_phase(14);board_psram_init();
+    startup_phase(14);
+#if C64_RESET_TRACE
+    startup_diag_mark(0x205);
+#endif
+    board_psram_init();
+#if C64_RESET_TRACE
+    if (!board_psram_size()) {
+        c64_trace_stage(149);
+        startup_diag_mark(0x307);
+        panic("PSRAM readback failed");
+    }
+    startup_diag_mark(0x206);
+#endif
     startup_phase(15);c64_memory_init();
+#if C64_RESET_TRACE
+    startup_diag_mark(0x207);
+#endif
     startup_phase(1); // Display preparation; give it a fresh full timeout.
 }
 int main(){
@@ -372,12 +392,18 @@ int main(){
 #endif
     for(int y=0;y<480;y++)rows[y]=pixels[y*272/480];
     rows[480]=nullptr;
-    board_display_init(rows);phase(2);c64_init();phase(3);drive0_init(c64_default_disc,c64_default_disc_size,board_psram());boot_frames=100;frontend_init();
+    board_display_init(rows);
+    phase(2);c64_trace_stage(2);c64_init();
+    phase(3);c64_trace_stage(3);drive0_init(c64_default_disc,c64_default_disc_size,board_psram());
+    boot_frames=100;
+    c64_trace_stage(16);frontend_init();
+    c64_trace_stage(17);
     multicore_launch_core1(core1);
 #if C64_WATCHDOG
     watchdog_enable(8000,true);
 #endif
     c64_runtime_diag_capture(C64_RUNTIME_DIAG_BOOT_READY, 0);
+    c64_trace_stage(18);
     uint64_t due=time_us_64(),stat=due,busy=0;unsigned frames=0;
     for(;;){
         if(install_hold){
