@@ -56,6 +56,17 @@ void drive0_restore(void);
 bool drive0_import(uint32_t size, const char **why);
 // 1 with a save disc kept, 0 none yet, or -1 with no built-in disc to save to
 int drive0_saves(void);
+#if MACHINE_MASTER || MACHINE_BEEB
+// Uncached built-in save disc, valid only during this core-0 request.
+// A different disc in the drive does not change which flash slot is read.
+typedef struct {
+    const uint8_t *data;
+    uint32_t size, commits;
+    const char *state;
+    bool active, pending, commit_failed;
+} drive_flash_view_t;
+drive_flash_view_t drive0_flash_view(void);
+#endif
 // what's in the drive: "ORIGINAL", "SAVE DISC (n)" or a disc's name (a loading screen)
 const char *drive0_source(void);
 // each frame: a second after the drive's last write to the built-in disc, keep what changed

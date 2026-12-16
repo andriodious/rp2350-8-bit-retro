@@ -30,6 +30,9 @@ function(common_setup TARGET)
             ${COMMON_DIR}/app.c             # a program built in alongside (machine_hook.h)
             )
     target_include_directories(${TARGET} PRIVATE ${COMMON_DIR} ${COMMON_DIR}/api)
+    if (MACHINE STREQUAL "master" OR MACHINE STREQUAL "beeb")
+        target_sources(${TARGET} PRIVATE ${COMMON_DIR}/api/flash_save.c)
+    endif()
     # An allocation that fails comes back NULL, for the caller to deal with (a web reply dropped, an install
     # refused), not the SDK's panic: that stopped the board for good, USB still there but silent (the freezes:
     # the heap run out by the web server's replies and a plugin install's buffers)

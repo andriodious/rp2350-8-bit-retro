@@ -10,8 +10,7 @@
 //   (and the machine_hook_io in it), so the firmware can change underneath it;
 // - it brings its own libm and string functions (statically linked, -ffreestanding);
 // - it is linked at APP_SLOT_XIP and runs from there (execute in place, through the XIP cache);
-//   its .data and .bss are linked at the top of the SRAM, ending at APP_RAM_TOP (its header's
-//   ram_base: the build links it twice, to know its size): the loader copies .data in and zeroes
+//   link data for the appropriate machine (see below). The loader copies .data in and zeroes
 //   .bss before anything is called;
 // - its entry points are all called on core 0 between frames, on the firmware's stack
 //   (APP_STACK_SIZE of it at least), never at the same time;
@@ -36,14 +35,20 @@
 // from its own slot sees the flash through the boot ROM's address translation; the loader maps
 // the top 4 MB window (0x10c00000) back onto the flash itself (QMI ATRANS3), so the app runs
 // at its real address, cached.
+// A paired BBC package has an inert outer app_header with this machine ID.
+// At the next 4 KiB boundary is a Master BAPP, then a Model B BAPP at the
+// next 4 KiB boundary after it. Each is linked at its own in-slot address.
+// The installer checks all three CRCs. Legacy loaders reject the new ID.
+#define APP_BBC_PAIR 0x103u
+#define APP_PAIR_ALIGN 4096u
 #define APP_SLOT_OFFSET 0x00e00000u
 #define APP_SLOT_SIZE   0x00100000u
 #define APP_SLOT_XIP    (0x10000000u + APP_SLOT_OFFSET)
 
-// The app's RAM: the top of the SRAM's main 512 KB, as much as the app in the slot needs (from its
-// ram_base to APP_RAM_TOP, at most APP_RAM_MAX), kept out of the firmware's heap from the first
-// allocation; with no app, or one refused, the heap has it all. A machine that has none (the Model
-// B: its JIT wants the SRAM) says so in app_api.ram_size, 0, and refuses an app that needs RAM.
+// Master reserves SRAM downwards from APP_RAM_TOP. Model B reserves PSRAM
+// upwards from APP_BEEB_RAM_BASE, between the fixed JIT and the large allocator.
+#define APP_BEEB_RAM_BASE 0x11410000u
+#define APP_BEEB_RAM_MAX (40 * 1024)
 #define APP_RAM_TOP 0x20080000u
 #define APP_RAM_MAX (72 * 1024)
 // the stack an app's entry points can count on (core 0's, in SCRATCH_Y)
@@ -58,7 +63,7 @@ struct app_api {
     uint32_t (*time_us)(void);          // microseconds since boot, wrapping
     bool (*turbo_get)(void);            // the machine running as fast as it can
     void (*turbo_set)(bool on);
-    void *ram; uint32_t ram_size;       // the app's RAM (its ram_base, up to APP_RAM_TOP; 0: none)
+    void *ram; uint32_t ram_size;       // the app's RAM (from ram_base; 0: none)
 };
 
 // What the app gives the firmware: at the start of the slot (or compiled in).
@@ -91,7 +96,7 @@ struct app_header {
     void (*frame)(const struct machine_hook_io *io);
     bool (*command)(const char *cmd, char *reply, uint32_t reply_size);
     const char *(*program_json)(void);
-    uint32_t ram_base;                  // where its RAM starts: the .data and .bss, up to APP_RAM_TOP
+    uint32_t ram_base;                  // where its RAM starts: the .data and .bss
 };
 
 // (a header's layout is the API's: the same for the firmware and an app built apart, 152 bytes)

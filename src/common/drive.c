@@ -24,6 +24,8 @@ static bool s_save_ok;              // there's a save disc for it (the region, a
 static uint32_t s_golden_hash, s_last_writes, s_quiet;
 static uint32_t s_since_commit;         // frames since the last commit (up to SAVE_EVERY)
 static bool s_pending, s_committed;     // the drive written and quiet, not yet kept; a commit this boot
+static uint32_t s_flash_commits;        // successful changed-disc commits this boot
+static bool s_commit_failed;           // diagnosis only, never changes the commit schedule
 static uint32_t s_head_off, s_data_off, s_save_size;
 
 #define SAVE_MAGIC 0x53415645u      // "SAVE"
@@ -64,6 +66,7 @@ static void load_builtin(bool boot) {
     else machine_drive_load(s_golden, s_golden_size, false, boot);
     s_last_writes = machine_drive_writes();
     s_quiet = 50;       // nothing to keep until the drive is written to
+    s_commit_failed = false;
 }
 
 void drive0_init(const uint8_t *golden, uint32_t golden_size, uint8_t *staging) {
@@ -229,6 +232,7 @@ bool drive0_import(uint32_t size, const char **why) {
 
 // the sectors written since the last time, into the save disc: only the flash sectors that changed
 static void commit(void) {
+    s_commit_failed = true;
     static uint8_t blk[FLASH_SECTOR_SIZE];
     const save_head_t *h = save_head();
     if (!h && save_taken()) {
@@ -258,9 +262,16 @@ static void commit(void) {
         // last, and once: a save disc half copied isn't one. (Not rewritten at each save, for the flash's sake:
         // its sectors take ~100,000 erases, and a Presto may play all day, every day)
         save_head_t nh = {SAVE_MAGIC, s_golden_hash, s_golden_size, 1};
-        mem_flash_write_sector(s_head_off, &nh, sizeof nh);
+        s_commit_failed = !mem_flash_write_sector(s_head_off, &nh, sizeof nh);
+    } else {
+        s_commit_failed = false;
     }
     s_since_commit = 0, s_committed = true;
+    if (s_commit_failed) {
+        printf("DISC save header failed\n");
+        return;
+    }
+    if (blocks) ++s_flash_commits;
     printf("DISC saved (%d blocks)\n", blocks);
 }
 
@@ -270,6 +281,22 @@ static void commit(void) {
 // without a break; a power cut loses at most the last hour. Until then the drive keeps what was written (machine_drive_sector
 // reads it back at the commit); a planned restart keeps it at once (drive0_sync)
 #define SAVE_EVERY (60u * 60u * 50u)
+drive_flash_view_t drive0_flash_view(void) {
+    // Do not sync, read a mutable sector, or advance the quiet timer here.
+    bool valid = save_head() != NULL;
+    return (drive_flash_view_t) {
+        .data = valid ? save_data() : NULL,
+        .size = valid ? s_save_size : 0,
+        .commits = s_flash_commits,
+        .state = !s_save_ok ? "unavailable" : valid ? "matching" :
+                 save_taken() ? "different_disc" : "no_save_disc",
+        .active = s_persist,
+        .pending = s_persist && (s_pending || s_quiet < 50 ||
+                                 machine_drive_writes() != s_last_writes || s_commit_failed),
+        .commit_failed = s_persist && s_commit_failed,
+    };
+}
+
 void drive0_frame(void) {
     sd_persist_frame();
     if (s_since_commit < SAVE_EVERY) s_since_commit++;

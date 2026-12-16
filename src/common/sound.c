@@ -215,7 +215,11 @@ static inline uint32_t __not_in_flash_func(sn_tick)(void) {
 // ---------------------------------------------------------------------------------------
 // Playing
 
-static uint16_t s_buffer[2][BUFFER_SAMPLES];        // the PWM's level
+// Core 1 can't service the DMA interrupt during a flash erase. Each chained
+// channel must wrap its own read address even if it runs many times unattended.
+enum { DMA_RING_BITS = 9 };
+_Alignas(1u << DMA_RING_BITS) static uint16_t s_buffer[2][BUFFER_SAMPLES];
+_Static_assert(sizeof s_buffer[0] == (1u << DMA_RING_BITS), "DMA ring must span one buffer");
 static int s_dma[2] = { -1, -1 };
 static int s_dma_timer = -1;
 static uint32_t s_cursor;                           // the emulated time of the next sample
@@ -328,8 +332,9 @@ static void __not_in_flash_func(dma_isr)(void) {
     for (int b = 0; b < 2; b++) {
         if (dma_irqn_get_channel_status(1, s_dma[b])) {
             dma_irqn_acknowledge_channel(1, s_dma[b]);
-            dma_channel_set_read_addr(s_dma[b], s_buffer[b], false);
-            fill(s_buffer[b]);
+            // Both IRQs can be pending after a flash write. Leave the playing
+            // channel alone until its next completion. Hardware rewinds it.
+            if (!dma_channel_is_busy(s_dma[b])) fill(s_buffer[b]);
         }
     }
 }
@@ -338,9 +343,15 @@ static void pwm_dac(void) {
     pwm_config cfg = pwm_get_default_config();
     pwm_config_set_clkdiv(&cfg, 1.0f);
     pwm_config_set_wrap(&cfg, (uint16_t) s_dac_top);
-    gpio_set_function(SOUND_PIN, GPIO_FUNC_PWM);
     pwm_init(pwm_gpio_to_slice_num(SOUND_PIN), &cfg, true);
     pwm_set_gpio_level(SOUND_PIN, 0);
+    gpio_set_function(SOUND_PIN, GPIO_FUNC_PWM);
+}
+
+// Clamp the pin independently of DMA, including samples already in flight.
+// Explicit !beep tests temporarily own the pin. start() restores both mutes.
+static void update_output(void) {
+    gpio_set_outover(SOUND_PIN, s_off || status_mute ? GPIO_OVERRIDE_LOW : GPIO_OVERRIDE_NORMAL);
 }
 
 // a channel's CHAIN_TO, through the alias that doesn't trigger it (to itself: no chain)
@@ -352,6 +363,7 @@ static void chain(int ch, int to) {
 
 static void start(void) {
     pwm_dac();
+    update_output();
     for (int b = 0; b < 2; b++) {
         for (int i = 0; i < BUFFER_SAMPLES; i++) s_buffer[b][i] = 0;
         dma_channel_set_read_addr(s_dma[b], s_buffer[b], false);
@@ -403,6 +415,7 @@ void audio_init(void) {
         dma_channel_config c = dma_channel_get_default_config(s_dma[b]);
         channel_config_set_transfer_data_size(&c, DMA_SIZE_16);
         channel_config_set_read_increment(&c, true);
+        channel_config_set_ring(&c, false, DMA_RING_BITS);
         channel_config_set_write_increment(&c, false);
         channel_config_set_dreq(&c, dma_get_timer_dreq((uint) s_dma_timer));
         channel_config_set_chain_to(&c, s_dma[b ^ 1]);
@@ -415,11 +428,17 @@ void audio_init(void) {
     start();
 }
 
-void audio_status_mute(bool mute) { status_mute = mute; }
+void audio_status_mute(bool mute) {
+    status_mute = mute;
+    update_output();
+}
 
 void audio_set(int on, int percent) {
-    if (on >= 0) s_off = !on;
     if (percent >= 0) s_gain = ((uint32_t) (percent > 400 ? 400 : percent) * 256) / 100;
+    if (on >= 0) {
+        s_off = !on;
+        update_output();
+    }
 }
 
 void audio_get(bool *on, unsigned *percent) {

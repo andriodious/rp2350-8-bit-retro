@@ -806,6 +806,9 @@ static void cmd_spectrum_tape(api_req_t *r){
 
 static const api_cmd_t s_cmds[] = {
     {"status", NULL, false, cmd_status},
+#if MACHINE_MASTER || MACHINE_BEEB
+    {"flash-save", NULL, false, api_flash_save},
+#endif
 #if C64_RUNTIME_DIAG
     {"c64-runtime", NULL, false, cmd_c64_runtime},
 #endif

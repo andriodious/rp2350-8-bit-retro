@@ -33,6 +33,8 @@
 #endif
 #include "boot_guard.h"
 #include "machine_if.h"
+#include "app.h"
+#include "app_api.h"
 #include "drive.h"
 #include "frontend.h"
 
@@ -557,6 +559,7 @@ beebjit_host_term_write(uint8_t byte) {
  */
 #define PRESTO_JIT_REGION_START 0x11000000u
 #define PRESTO_JIT_REGION_END   0x11410000u
+_Static_assert(PRESTO_JIT_REGION_END == APP_BEEB_RAM_BASE, "app must follow the JIT");
 #define PRESTO_DISC_RAM_SIZE    (DRIVE_IMAGE_MAX + 0x10000)
 
 uint8_t*
@@ -587,8 +590,8 @@ beebjit_host_big_region(uint8_t** p_base) {
     *p_base = board_psram();
     return size;
   }
-  *p_base = (uint8_t*) PRESTO_JIT_REGION_END;
-  return (size - BOARD_STATUS_BYTES - (PRESTO_JIT_REGION_END - PRESTO_JIT_REGION_START) -
+  *p_base = (uint8_t*) PRESTO_JIT_REGION_END + app_beeb_reserved();
+  return (size - BOARD_STATUS_BYTES - app_beeb_reserved() - (PRESTO_JIT_REGION_END - PRESTO_JIT_REGION_START) -
           PRESTO_DISC_RAM_SIZE);
 }
 
@@ -606,7 +609,7 @@ machine_psram_used(void) {
     return (uint32_t) big_used;
   }
   return (uint32_t) ((PRESTO_JIT_REGION_END - PRESTO_JIT_REGION_START) +
-                     big_used + PRESTO_DISC_RAM_SIZE);
+                     big_used + app_beeb_reserved() + PRESTO_DISC_RAM_SIZE);
 }
 
 /* ---- Clocks ---- */
@@ -1142,6 +1145,9 @@ main(void) {
   boot_guard_step(1);
 
   s_psram = board_psram_init();
+  if ((uintptr_t) board_psram() == PRESTO_JIT_REGION_START && s_psram >= (8u << 20)) {
+    app_reserve_beeb_ram();
+  }
   boot_guard_step(2);
 
   beebjit_panel_init(&s_panel, s_fb, k_beebjit_panel_rows);

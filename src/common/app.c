@@ -94,11 +94,22 @@ static const char *model_name(uint32_t m) {
     case MACHINE_MODEL_BBC_B: return "BBC Model B";
     case MACHINE_MODEL_BBC_B_PLUS: return "BBC Model B+";
     case MACHINE_MODEL_MASTER_128: return "BBC Master 128";
+    case APP_BBC_PAIR: return "BBC Master 128 and Model B";
     case 0: return "any machine";
     default: return "an unknown machine";
     }
 }
 static const char *model_id(uint32_t m) {
+    // The web install response must keep the current BBC selected on restart.
+    if (m == APP_BBC_PAIR) {
+#if MACHINE_MASTER
+        return "master";
+#elif MACHINE_BEEB
+        return "beeb";
+#else
+        return "other";
+#endif
+    }
     return m == MACHINE_MODEL_MASTER_128 ? "master" : m == MACHINE_MODEL_BBC_B ? "beeb" : m == 0 ? "any" : "other";
 }
 
@@ -129,8 +140,64 @@ static uint32_t fnv(const uint8_t *p, uint32_t n) {       // (drive.c's disc has
     while (n--) h = (h ^ *p++) * 16777619u;
     return h;
 }
-static bool in_slot(uint32_t at, uint32_t size, uint32_t image_size) {
-    return at >= APP_SLOT_XIP && at - APP_SLOT_XIP <= image_size && size <= image_size - (at - APP_SLOT_XIP);
+static bool in_image(uint32_t base, uint32_t at, uint32_t size, uint32_t image_size) {
+    return at >= base && at - base <= image_size && size <= image_size - (at - base);
+}
+
+// The first sector stays in RAM during an upload. All child headers and code
+// are in flash. Check lengths before computing the next offset, even during
+// the early heap reservation before the full CRC check.
+static bool pair_child(const struct app_header *h, const struct app_header *outer,
+                       uint32_t model, uint32_t offset) {
+    if (h->magic != APP_MAGIC || h->api_version != APP_API_VERSION ||
+        h->header_size != sizeof *h || h->machine != model ||
+        h->image_size < sizeof *h || h->image_size > outer->image_size - offset ||
+        h->stack_size > APP_STACK_SIZE ||
+        memcmp(h->name, outer->name, sizeof h->name) ||
+        memcmp(h->version, outer->version, sizeof h->version)) return false;
+    uint32_t base = APP_SLOT_XIP + offset;
+    if (h->data_size && !in_image(base + sizeof *h, h->data_load, h->data_size, h->image_size - sizeof *h))
+        return false;
+    if (h->disc_size && !in_image(base + sizeof *h, h->disc_load, h->disc_size, h->image_size - sizeof *h))
+        return false;
+    uint32_t limit = model == MACHINE_MODEL_BBC_B ? APP_BEEB_RAM_MAX : APP_RAM_MAX;
+    if (h->data_size > limit || h->bss_size > limit - h->data_size) return false;
+    if (h->data_size || h->bss_size) {
+        if (model == MACHINE_MODEL_BBC_B) {
+            if (h->ram_base != APP_BEEB_RAM_BASE) return false;
+        } else if ((h->ram_base & 7) || h->ram_base < APP_RAM_TOP - limit ||
+                   h->ram_base > APP_RAM_TOP - h->data_size - h->bss_size) return false;
+    }
+    // Only Thumb entry points within this child's own image.
+    const uintptr_t hooks[] = {(uintptr_t)h->boot_image, (uintptr_t)h->init, (uintptr_t)h->frame,
+                               (uintptr_t)h->command, (uintptr_t)h->program_json};
+    for (unsigned i = 0; i < sizeof hooks / sizeof hooks[0]; ++i) {
+        if (hooks[i] && (!(hooks[i] & 1) || !in_image(base + sizeof *h, hooks[i] - 1, 2,
+                                                     h->image_size - sizeof *h))) return false;
+    }
+    return true;
+}
+
+static const struct app_header *select_image(const struct app_header *outer, const uint8_t *slot, uint32_t model) {
+    if (outer->machine != APP_BBC_PAIR) return outer;
+    if (outer->magic != APP_MAGIC || outer->api_version != APP_API_VERSION ||
+        outer->header_size != sizeof *outer || outer->image_size > APP_SLOT_SIZE ||
+        outer->image_size < APP_PAIR_ALIGN + sizeof *outer) return NULL;
+    const struct app_header *master = (const struct app_header *)(slot + APP_PAIR_ALIGN);
+    if (!pair_child(master, outer, MACHINE_MODEL_MASTER_128, APP_PAIR_ALIGN)) return NULL;
+    uint32_t next = (APP_PAIR_ALIGN + master->image_size + APP_PAIR_ALIGN - 1) & ~(APP_PAIR_ALIGN - 1);
+    if (next > outer->image_size - sizeof *outer) return NULL;
+    const struct app_header *beeb = (const struct app_header *)(slot + next);
+    if (!pair_child(beeb, outer, MACHINE_MODEL_BBC_B, next) ||
+        beeb->image_size != outer->image_size - next) return NULL;
+    return model == MACHINE_MODEL_MASTER_128 ? master : model == MACHINE_MODEL_BBC_B ? beeb : NULL;
+}
+
+static uint32_t image_crc(const uint8_t *raw, uint32_t size) {
+    uint32_t at = offsetof(struct app_header, crc), zero = 0;
+    uint32_t c = crc32_add(0xffffffffu, raw, at);
+    c = crc32_add(c, (const uint8_t *) &zero, 4);
+    return ~crc32_add(c, raw + at + 4, size - at - 4);
 }
 
 // ---- The app's RAM: the top of the SRAM, kept from the heap. The heap's limit is set at the first
@@ -144,9 +211,11 @@ static char *s_heap_end, *s_heap_limit;
 static uint32_t slot_ram_base(void) {
     qmi_hw->atrans[3] = (0x400u << QMI_ATRANS3_SIZE_LSB) | (0xc00u << QMI_ATRANS3_BASE_LSB);    // (app_load's)
     const struct app_header *h = (const struct app_header *) APP_SLOT_XIP;
+    h = select_image(h, (const uint8_t *)h, MACHINE_MODEL_MASTER_128);
+    if (!h || h->data_size > APP_RAM_MAX || h->bss_size > APP_RAM_MAX - h->data_size) return APP_RAM_TOP;
     uint32_t need = h->data_size + h->bss_size;
     if (h->magic != APP_MAGIC || h->api_version != APP_API_VERSION || !need || need > APP_RAM_MAX ||
-        h->ram_base < APP_RAM_TOP - APP_RAM_MAX || h->ram_base + need > APP_RAM_TOP || (h->ram_base & 7))
+        h->ram_base < APP_RAM_TOP - APP_RAM_MAX || h->ram_base > APP_RAM_TOP - need || (h->ram_base & 7))
         return APP_RAM_TOP;
     return h->ram_base;
 }
@@ -174,7 +243,7 @@ static void app_ram_release(void) {
 }
 
 static bool ram_fits(const struct app_header *h) {
-    return h->ram_base >= APP_RAM_TOP - APP_RAM_MAX && h->ram_base + h->data_size + h->bss_size <= APP_RAM_TOP &&
+    return h->ram_base >= APP_RAM_TOP - APP_RAM_MAX && h->ram_base <= APP_RAM_TOP - h->data_size - h->bss_size &&
            !(h->ram_base & 7) && (char *) h->ram_base >= s_heap_end && (char *) h->ram_base >= app_heap_limit();
 }
 #else
@@ -184,11 +253,33 @@ char *app_heap_limit(void) {
 }
 
 static void app_ram_release(void) {}
+#if MACHINE_BEEB
+// Boot-time reservation only. The emulator can keep pointers into the following
+// region, so even a refused upload cannot move it until a restart.
+static uint32_t s_psram_reserved;
+uint32_t app_beeb_reserved(void) { return s_psram_reserved; }
+
+void app_reserve_beeb_ram(void) {
+    const struct app_header *h = (const struct app_header *) mem_flash_ptr(APP_SLOT_OFFSET);
+    h = select_image(h, (const uint8_t *)h, MACHINE_MODEL_BBC_B);
+    if (!h || h->magic != APP_MAGIC || h->api_version != APP_API_VERSION ||
+        h->machine != MACHINE_MODEL_BBC_B || h->ram_base != APP_BEEB_RAM_BASE ||
+        h->header_size < sizeof *h || h->image_size < h->header_size || h->image_size > APP_SLOT_SIZE ||
+        h->data_size > APP_BEEB_RAM_MAX || h->bss_size > APP_BEEB_RAM_MAX - h->data_size) return;
+    s_psram_reserved = (h->data_size + h->bss_size + 63u) & ~63u;
+}
+
+static bool ram_fits(const struct app_header *h) {
+    return h->machine == MACHINE_MODEL_BBC_B && h->ram_base == APP_BEEB_RAM_BASE &&
+           h->data_size <= s_psram_reserved && h->bss_size <= s_psram_reserved - h->data_size;
+}
+#else
 static bool ram_fits(const struct app_header *h) { (void) h; return false; }
+#endif
 #endif
 
 // the slot's app checked (why not in s_why): true to take it
-static bool check_slot(const struct app_header *h, uint32_t model, const uint8_t *disc, uint32_t disc_size) {
+static bool check_slot(const struct app_header *h, uint32_t offset, uint32_t model, const uint8_t *disc, uint32_t disc_size) {
     if (h->magic == 0xffffffffu) {
         snprintf(s_why, sizeof s_why, "the app slot is empty");
         return false;
@@ -207,10 +298,7 @@ static bool check_slot(const struct app_header *h, uint32_t model, const uint8_t
     }
     // (read through the uncached alias: the check doesn't fill the cache with the whole slot)
     const uint8_t *raw = (const uint8_t *) (XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE + APP_SLOT_OFFSET);
-    uint32_t at = offsetof(struct app_header, crc), zero = 0;
-    uint32_t c = crc32_add(0xffffffffu, raw, at);
-    c = crc32_add(c, (const uint8_t *) &zero, 4);
-    c = ~crc32_add(c, raw + at + 4, h->image_size - at - 4);
+    uint32_t c = image_crc(raw + offset, h->image_size);
     if (c != h->crc) {
         refuse("refused", "the image is damaged (CRC %08lx, its header says %08lx)", (unsigned long) c, (unsigned long) h->crc);
         return false;
@@ -226,11 +314,13 @@ static bool check_slot(const struct app_header *h, uint32_t model, const uint8_t
     }
 #if APP_RAM
     const uint32_t ram = APP_RAM_MAX;
+#elif MACHINE_BEEB
+    const uint32_t ram = s_psram_reserved;
 #else
     const uint32_t ram = 0;
 #endif
     uint32_t need = h->data_size + h->bss_size;
-    if (need > ram || (h->data_size && !in_slot(h->data_load, h->data_size, h->image_size))) {
+    if (h->data_size > ram || h->bss_size > ram - h->data_size || (h->data_size && !in_image(APP_SLOT_XIP + offset, h->data_load, h->data_size, h->image_size))) {
         refuse("refused", "it needs %lu KB of app RAM, this machine has %lu KB",
                (unsigned long) (need + 1023) / 1024, (unsigned long) ram / 1024);
         return false;
@@ -244,7 +334,7 @@ static bool check_slot(const struct app_header *h, uint32_t model, const uint8_t
         refuse("refused", "it needs %lu bytes of stack, apps get %u", (unsigned long) h->stack_size, APP_STACK_SIZE);
         return false;
     }
-    if (h->disc_size ? !in_slot(h->disc_load, h->disc_size, h->image_size) || fnv((const uint8_t *) h->disc_load, h->disc_size) != h->disc_hash
+    if (h->disc_size ? !in_image(APP_SLOT_XIP + offset, h->disc_load, h->disc_size, h->image_size) || fnv((const uint8_t *) h->disc_load, h->disc_size) != h->disc_hash
                      : h->disc_hash && (!disc || fnv(disc, disc_size) != h->disc_hash)) {
         refuse("refused", "it needs the disc \"%.32s\", %s", h->disc,
                h->disc_size ? "and the one it carries is damaged" : "which this firmware hasn't got");
@@ -274,7 +364,12 @@ static void load(uint32_t model, const uint8_t **disc, uint32_t *disc_size) {
             return;
         }
     } else {
-        const struct app_header *h = (const struct app_header *) APP_SLOT_XIP;
+        const uint8_t *slot = (const uint8_t *) APP_SLOT_XIP;
+        const struct app_header *h = select_image((const struct app_header *)slot, slot, model);
+        if (!h) {
+            refuse("refused", "invalid BBC plugin package");
+            return;
+        }
         if (died && died == h->crc) {
             printf("APP it stopped the machine at the last boot: turned off\n");
             system_set_app_off(died);
@@ -286,12 +381,12 @@ static void load(uint32_t model, const uint8_t **disc, uint32_t *disc_size) {
             system_set_app_off(ovf);
             s_overflowed = true;
         }
-        if (!check_slot(h, model, disc ? *disc : NULL, disc_size ? *disc_size : 0)) return;
+        if (!check_slot(h, (uint32_t)((uintptr_t)h - APP_SLOT_XIP), model, disc ? *disc : NULL, disc_size ? *disc_size : 0)) return;
         s_app = h;
         s_id = h->crc;
         // its RAM
-        memcpy((void *) h->ram_base, (const void *) h->data_load, h->data_size);
-        memset((uint8_t *) h->ram_base + h->data_size, 0, h->bss_size);
+        if (h->data_size) memcpy((void *) h->ram_base, (const void *) h->data_load, h->data_size);
+        if (h->bss_size) memset((uint8_t *) h->ram_base + h->data_size, 0, h->bss_size);
         if (h->disc_size && disc && disc_size) {
             *disc = (const uint8_t *) h->disc_load;
             *disc_size = h->disc_size;
@@ -320,6 +415,9 @@ static void start(const struct machine_hook_io *io) {
         .turbo_get = machine_turbo_get, .turbo_set = machine_turbo_set,
 #if APP_RAM
         .ram = s_builtin ? NULL : (void *) s_app->ram_base, .ram_size = s_builtin ? 0 : APP_RAM_TOP - s_app->ram_base,
+#elif MACHINE_BEEB
+        .ram = !s_builtin && s_psram_reserved ? (void *) s_app->ram_base : NULL,
+        .ram_size = s_builtin ? 0 : s_psram_reserved,
 #endif
     };
     // the watchdog for its first minute, unless the machine runs one of its own (the boot guard's
@@ -492,7 +590,7 @@ bool app_install_end(char *why, uint32_t why_size) {
     else if (h->magic != APP_MAGIC) no = "it's not an app (no header)";
     else if (h->api_version != APP_API_VERSION) no = "it's for another app API version";
     else if (h->header_size < sizeof (struct app_header) || h->image_size != s_in.size) no = "its size isn't its header's";
-    else if (h->machine != 0 && h->machine != MACHINE_MODEL_MASTER_128 && h->machine != MACHINE_MODEL_BBC_B) no = "it's for a machine there isn't";
+    else if (h->machine != 0 && h->machine != MACHINE_MODEL_MASTER_128 && h->machine != MACHINE_MODEL_BBC_B && h->machine != APP_BBC_PAIR) no = "it's for a machine there isn't";
     else {
         // the CRC: the header's sector as it came, the rest as the flash has it now
         const uint8_t *raw = (const uint8_t *) (XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE + APP_SLOT_OFFSET);
@@ -502,6 +600,14 @@ bool app_install_end(char *why, uint32_t why_size) {
         c = crc32_add(c, s_in.first + at + 4, first - at - 4);
         c = ~crc32_add(c, raw + first, s_in.size - first);
         if (c != h->crc) no = "its CRC is wrong (damaged on the way?)";
+    }
+    if (!no && h->machine == APP_BBC_PAIR) {
+        const uint8_t *raw = mem_flash_ptr(APP_SLOT_OFFSET);
+        const struct app_header *master = select_image(h, raw, MACHINE_MODEL_MASTER_128);
+        const struct app_header *beeb = select_image(h, raw, MACHINE_MODEL_BBC_B);
+        if (!master || !beeb || image_crc((const uint8_t *)master, master->image_size) != master->crc ||
+            image_crc((const uint8_t *)beeb, beeb->image_size) != beeb->crc)
+            no = "invalid BBC plugin package";
     }
     if (!no && !mem_flash_write_sector(APP_SLOT_OFFSET, s_in.first, FLASH_SECTOR_SIZE)) no = "the flash couldn't be written";
     if (no) {
@@ -611,6 +717,8 @@ void app_json(char *o, uint32_t size, bool full) {
         uint32_t ram = s_app && !s_builtin ? s_app->data_size + s_app->bss_size : 0;
 #if APP_RAM
         const uint32_t ram_size = APP_RAM_MAX;
+#elif MACHINE_BEEB
+        const uint32_t ram_size = APP_BEEB_RAM_MAX;
 #else
         const uint32_t ram_size = 0;
 #endif

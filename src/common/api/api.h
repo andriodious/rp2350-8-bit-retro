@@ -43,6 +43,9 @@ const api_cmd_t *api_find_http(const char *path, bool post);
 // carry out a command: false if there's no such command
 bool api_call(const char *name, api_req_t *r);
 void api_run(const api_cmd_t *c, api_req_t *r);
+#if MACHINE_MASTER || MACHINE_BEEB
+void api_flash_save(api_req_t *r);
+#endif
 
 // replies: JSON into r->out (with an HTTP status), or nothing (text replies are printed)
 void api_reply(api_req_t *r, int code, const char *fmt, ...) __attribute__((format(printf, 3, 4)));

@@ -9,6 +9,12 @@ extern "C" {
 
 // The app run alongside the machine (app.c, app_api.h).
 
+#if MACHINE_BEEB
+// Call once before initialising the Model B allocator. Never change while it is live.
+void app_reserve_beeb_ram(void);
+uint32_t app_beeb_reserved(void);
+#endif
+
 // At power on, before the machine's boot image and disc: find the app (built in, or in the app
 // slot) and check it for this machine (enum machine_model). The machine's built-in disc in
 // *disc, *disc_size (NULL, 0: none): an app that carries its own puts that there instead.
