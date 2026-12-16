@@ -173,8 +173,11 @@ fi
 # ---- The Master 128's test discs
 if [ $MACH != beeb ]; then
   mkdir -p "$ROOT/discs"
+  if [ ! -f "$ROOT/discs/$DISC_DEFAULT" ]; then
+    say "Fetching $DISC_DEFAULT"
+    "$ROOT/scripts/fetch-master-elite.sh"
+  fi
   for u in \
-    https://elite.bbcelite.com/versions/flicker_free_elite/elite-master-flicker-free-sng47.ssd \
     https://bitshifters.github.io/content/pop-beeb.ssd \
     https://bitshifters.github.io/content/bs-scr-beeb.ssd \
     https://bitshifters.github.io/content/bs-twisted.ssd \

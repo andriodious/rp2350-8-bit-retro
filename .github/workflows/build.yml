@@ -28,17 +28,6 @@ jobs:
           key: deps-${{ runner.os }}-${{ hashFiles('scripts/setup.sh', 'third_party/c64-sources.json', 'third_party/frank-c64-presto.patch') }}
       - name: Fetch the toolchain, the SDK and Elite
         run: scripts/setup.sh --no-build --roms
-      - name: The Master's ROMs and disc
-        if: matrix.machine == 'master'
-        run: |
-          mkdir -p roms/mos3.20 discs
-          for r in mos dfs viewsht edit basic4 adfs view terminal; do
-            curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors --connect-timeout 30 -o roms/mos3.20/$r.rom https://raw.githubusercontent.com/scarybeasts/beebjit/master/roms/mos3.20/$r.rom
-          done
-          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors --connect-timeout 30 -o discs/elite-master-flicker-free-sng47.ssd \
-            https://elite.bbcelite.com/versions/flicker_free_elite/elite-master-flicker-free-sng47.ssd \
-            || { echo "::warning::the Elite disc's host is unreachable: building with a blank disc (only the build is checked)"; \
-                 head -c 204800 /dev/zero > discs/elite-master-flicker-free-sng47.ssd; }
       - name: Build
         run: |
           . deps/env.sh
@@ -84,17 +73,6 @@ jobs:
           path: deps
           key: deps-${{ runner.os }}-${{ hashFiles('scripts/setup.sh', 'third_party/c64-sources.json', 'third_party/frank-c64-presto.patch') }}
       - run: scripts/setup.sh --no-build --roms
-      - name: The Master's ROMs and disc
-        if: matrix.machine == 'master'
-        run: |
-          mkdir -p roms/mos3.20 discs
-          for r in mos dfs viewsht edit basic4 adfs view terminal; do
-            curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors --connect-timeout 30 -o roms/mos3.20/$r.rom https://raw.githubusercontent.com/scarybeasts/beebjit/master/roms/mos3.20/$r.rom
-          done
-          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors --connect-timeout 30 -o discs/elite-master-flicker-free-sng47.ssd \
-            https://elite.bbcelite.com/versions/flicker_free_elite/elite-master-flicker-free-sng47.ssd \
-            || { echo "::warning::the Elite disc's host is unreachable: building with a blank disc (only the build is checked)"; \
-                 head -c 204800 /dev/zero > discs/elite-master-flicker-free-sng47.ssd; }
       - name: Build with a program built in
         run: |
           . deps/env.sh
@@ -155,6 +133,8 @@ jobs:
         with:
           path: deps
           key: deps-${{ runner.os }}-${{ hashFiles('scripts/setup.sh', 'third_party/c64-sources.json', 'third_party/frank-c64-presto.patch') }}
+      - name: Master Elite download regression
+        run: sh tests/fetch_master_elite_test.sh
       - run: scripts/setup.sh --no-build --roms
       - name: Network timeout regression
         run: python3 tests/network/mdns_timeout_test.py

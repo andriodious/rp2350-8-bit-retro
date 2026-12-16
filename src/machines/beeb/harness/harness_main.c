@@ -72,7 +72,9 @@ static void soft_reset_test(void* unused) {
 
 static int s_fake_time;
 static int s_spin;
+#if BEEBJIT_RENDER_WIRE
 static uint64_t wire_cycles_now(void);
+#endif
 static int s_do_frame_trace;
 static uint64_t s_fake_us;
 static uint64_t s_slept_us;
@@ -92,22 +94,26 @@ void
 beebjit_host_sleep_us(uint64_t us) {
   static uint32_t ticks;
   static int prev;
-  if (s_p_bbc && (++ticks % 10)==0) {
+  if (s_do_frame_trace && s_p_bbc && (++ticks % 10) == 0) {
     uint8_t regs[18];
-    video_get_crtc_registers(bbc_get_video(s_p_bbc),regs);
-    int blank=(regs[8]&48)==48;
-    if (s_do_frame_trace) {
-      const uint8_t* mem=bbc_get_mem_read(s_p_bbc);
-      uint32_t h=2166136261u;
-      for (unsigned j=0;j<32768;j++) h=(h^mem[j])*16777619u;
-      printf("SYNC %u %llu %08lx %u %u %u\n",ticks,
-        timing_get_total_timer_ticks(bbc_get_timing(s_p_bbc)),(unsigned long)h,
-        regs[8], bbc_get_romsel(s_p_bbc),video_get_num_hw_writes(bbc_get_video(s_p_bbc)));
+    video_get_crtc_registers(bbc_get_video(s_p_bbc), regs);
+    int blank = (regs[8] & 48) == 48;
+    const uint8_t* mem = bbc_get_mem_read(s_p_bbc);
+    uint32_t h = 2166136261u;
+    for (unsigned j = 0; j < 32768; j++) h = (h ^ mem[j]) * 16777619u;
+    printf("SYNC %u %llu %08lx %u %u %u\n", ticks,
+           (unsigned long long) timing_get_total_timer_ticks(bbc_get_timing(s_p_bbc)),
+           (unsigned long) h, regs[8], bbc_get_romsel(s_p_bbc),
+           video_get_num_hw_writes(bbc_get_video(s_p_bbc)));
+    if (ticks >= 14000 && (prev != blank || ticks == 22000 || ticks == 24990)) {
+      uint64_t wire_cycles = 0;
+#if BEEBJIT_RENDER_WIRE
+      wire_cycles = wire_cycles_now();
+#endif
+      printf("EDGE %u %d %llu %llu\n", ticks, blank,
+             (unsigned long long) harness_host_cycles(), (unsigned long long) wire_cycles);
     }
-    if (ticks>=14000 && (prev!=blank || ticks==22000 || ticks==24990)) {
-      printf("EDGE %u %d %llu %llu\n",ticks,blank,harness_host_cycles(),wire_cycles_now());
-    }
-    prev=blank;
+    prev = blank;
   }
   s_slept_us += us;
   if (s_fake_time) {
@@ -307,7 +313,6 @@ static int s_frame_skip;
 static uint32_t s_fb_dump_frame;
 static char s_opt_flags[256];
 static int s_do_frame_crc;
-static int s_do_frame_trace;
 static uint32_t s_ram_dump_frame;
 static uint32_t s_frame_crc;
 
