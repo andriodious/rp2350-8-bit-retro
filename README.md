@@ -9,9 +9,9 @@ experiment. Original Git history, source notices and licence files are retained.
 
 ## Download and try it
 
-**[Download v0.9.9 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.9/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
+**[Download v0.9.10 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.10/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
 
-See the **[v0.9.9 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.9)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, tap the screen to use the machine keyboard or press BOOT to browse SD titles. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
+See the **[v0.9.10 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.10)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, tap the screen to use the machine keyboard or press BOOT to browse SD titles. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
 
 ## Machines and features
 
@@ -28,8 +28,11 @@ See the **[v0.9.9 release and first-time setup instructions](https://github.com/
 - Sound output, volume controls and ambient LEDs on supported builds. See the [Presto Sound Mod](docs/presto/sound-mod.md) for an external speaker.
 - Original SteelSeries Nimbus support: pairing, saved per-machine mappings,
   dead zone/inversion controls and reconnection across machine switches.
-- Tested C64 optimisations: CPU/VIC code in SRAM, packed pixel conversion and
-  overlapping emulation/display conversion. The RP2350 clock remains 250 MHz.
+- C64 video conversion and key chip data run in SRAM, with a guarded startup path for physical resets. The RP2350 remains at 250 MHz.
+
+Version **v0.9.10** adds **Save to flash now** for built-in BBC discs, improves Model B bank switching and DFS reads, fixes BBC muted audio glitches and improves C64 reset reliability. The [release notes](docs/releases/v0.9.10.md) include the four image IDs, matching source and debug symbols.
+
+On BBC Master and Model B, save in the game first. In the web panel, choose **Disc → Save to flash now** when changes are pending. Wait for confirmation before powering off. See [built-in flash saves](docs/flash-save.md) and [SD saving](docs/master-sd-saving.md).
 
 Version **v0.9.9** publishes the clean CI build that passed hardware testing on all four machines: touch input, sound, menu resume and save/load. The release includes the exact tested source and matching ELF/map symbols for the launcher and all four machines, with checksums. It retains the v0.9.8 touch and audio improvements and includes the CI repairs. See the [release notes and image IDs](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.9).
 
@@ -150,7 +153,7 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 Start in the extracted release source folder or clone this repository:
 
 ```sh
-git clone --branch v0.9.9 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.10 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
@@ -168,10 +171,12 @@ The source archive contains no downloaded commercial game images, commercial ROM
 
 Result: **`build-release/rp2350-8-bit-retro-presto.uf2`** containing the launcher and
 all four machines. Sound, ambient LEDs, Classic Bluetooth keyboard and original Nimbus support are enabled;
-general profiling and web diagnostics are disabled. C64 terminal-caller capture and the read-only runtime diagnostic endpoint are enabled, matching the tested release configuration. Source rebuilds are separate artifacts and are not automatically hardware verified. See [build instructions](docs/build-retro.md)
+profiling, startup tracing and the C64 runtime diagnostic endpoint are disabled. A source rebuild can have a different image ID from the hardware-tested UF2. See [build instructions](docs/build-retro.md)
 for options and an explanation of the legacy build entry points.
 
 ## Install and use
+
+Before upgrading, save in the game and let the disc finish writing. On older firmware, switch machines from the web panel and wait for startup to finish so the firmware can commit pending built-in disc changes.
 
 1. Hold the Presto's BOOT button, tap RESET and release BOOT to expose its USB drive.
 2. Copy `rp2350-8-bit-retro-presto.uf2` to that drive.
@@ -217,11 +222,11 @@ these records, so rolling back can require re-pairing devices and restoring sett
 
 ## Status and contributions
 
-The v0.9.9 download is the exact CI-built firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.9) for validation, image IDs, matching source and symbols, installation and the firmware checksum.
+The v0.9.10 download is the exact RC2 firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.10) for validation, image IDs, matching source and symbols, installation and the firmware checksum.
 
 Release documentation is committed separately. Future rebuilds are not automatically hardware verified. v0.9.1 and previous checkpoints remain unchanged. Compatibility with every game or Bluetooth device is not implied.
 
-See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.9), [credits](CREDITS.md), and
+See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.10), [credits](CREDITS.md), and
 [contribution guidance](CONTRIBUTING.md). The inherited [upstream README](UPSTREAM-README.md)
 and technical documents remain available as historical and engineering references.
 
