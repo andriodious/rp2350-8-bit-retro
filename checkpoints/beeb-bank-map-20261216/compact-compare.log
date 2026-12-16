@@ -1,0 +1,20 @@
+split matches for traces, memory and pixels
+bench/ref/split.log:7460586313 instructions in all: 106.6 M per BBC second
+bench/compact/split.log:7818244452 instructions in all: 111.7 M per BBC second
+bench/compact/split.log:BANK,"beeb_bank":{"time_us":70002000,"bytes_per_copy":16384,"bulk_count":324,"bulk_us":0,"bulk_max_us":0,"lib_count":15,"lib_us":0,"lib_max_us":0,"unaligned":0,"mapped":22591}
+solid matches for traces, memory and pixels
+bench/ref/solid.log:5331414184 instructions in all: 106.6 M per BBC second
+bench/compact/solid.log:5588925001 instructions in all: 111.8 M per BBC second
+bench/compact/solid.log:BANK,"beeb_bank":{"time_us":50002000,"bytes_per_copy":16384,"bulk_count":183,"bulk_us":0,"bulk_max_us":0,"lib_count":12,"lib_us":0,"lib_max_us":0,"unaligned":0,"mapped":15991}
+standard matches for traces, memory and pixels
+bench/ref/standard.log:1321091553 instructions in all: 94.4 M per BBC second
+bench/compact/standard.log:1361962645 instructions in all: 97.3 M per BBC second
+bench/compact/standard.log:BANK,"beeb_bank":{"time_us":14002000,"bytes_per_copy":16384,"bulk_count":62,"bulk_us":0,"bulk_max_us":0,"lib_count":3,"lib_us":0,"lib_max_us":0,"unaligned":0,"mapped":0}
+lander matches for traces, memory and pixels
+bench/ref/lander.log:772473794 instructions in all: 55.2 M per BBC second
+bench/compact/lander.log:792107079 instructions in all: 56.6 M per BBC second
+bench/compact/lander.log:BANK,"beeb_bank":{"time_us":14002000,"bytes_per_copy":16384,"bulk_count":37,"bulk_us":0,"bulk_max_us":0,"lib_count":1,"lib_us":0,"lib_max_us":0,"unaligned":0,"mapped":19}
+arcadians matches for traces, memory and pixels
+bench/ref/arcadians.log:691593177 instructions in all: 49.4 M per BBC second
+bench/compact/arcadians.log:707500869 instructions in all: 50.5 M per BBC second
+bench/compact/arcadians.log:BANK,"beeb_bank":{"time_us":14000000,"bytes_per_copy":16384,"bulk_count":111,"bulk_us":0,"bulk_max_us":0,"lib_count":7,"lib_us":0,"lib_max_us":0,"unaligned":0,"mapped":0}

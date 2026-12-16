@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-16",
+  "board": "Presto",
+  "sha256": "60db2f6c080d4eaed081549980b85184ab2e9b806cadde99f123694a1507d845",
+  "uf2_blocks": 15240,
+  "recombined_byte_match": true,
+  "base_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6",
+  "hardware": {
+    "mode": "Model B, solid-elite-bbc-micro.ssd, Elite Agent bbc-auto-20261215 from slot",
+    "samples": 12,
+    "deltas": {
+      "all_samples": {
+        "time_us": 137897104,
+        "mapped": 107040,
+        "bulk_count": 176,
+        "lib_count": 4,
+        "rows": 2234624,
+        "near_rows": 73072,
+        "late_rows": 544109,
+        "position_changes": 68,
+        "lcd_missed_frames": 0
+      },
+      "settled_flight": {
+        "time_us": 33047682,
+        "mapped": 19538,
+        "bulk_count": 0,
+        "lib_count": 0,
+        "rows": 423424,
+        "near_rows": 0,
+        "late_rows": 0,
+        "position_changes": 8,
+        "lcd_missed_frames": 0
+      }
+    }
+  },
+  "base_release_uf2_sha256": "2c19d98af5d014a185757aaf46bb5677c0f22a0bf02317dfbb528377058e9be2",
+  "reference_tag": "reference/beeb-bank-map-20261216",
+  "firmware_file": "rp2350-8-bit-retro-presto-beeb-bank-map-test.uf2",
+  "components": {
+    "beeb": {
+      "image": "e2648dc69265869f",
+      "uf2_sha256": "2da6c38e0f5aa1aeacb306847fa1911aa1faaa78328805e7342af226f43c49ce",
+      "elf_sha256": "6f4a41e62685d69dc1c0606c1fc22a4c041bf168da713d3a1555a2ed47896241",
+      "map_sha256": "a63fe47410d6b97ee55ea9b80467596c1651c5069885f1a2835eb30697dc9d3c",
+      "checked_bytes": 1047440,
+      "git_commit": "3710a43d7543900aaa7ddeea30996a9a993f687e",
+      "local_source_archive_sha256": "73d5c7ffb5359465231c8aae38bec6d9c57ba8a87ab4995fed0b8a749cee9465",
+      "local_snapshot_commit": "daa15141dab1b3e79d34a42c5b6bdc7d47e60ce9"
+    },
+    "c64": {
+      "image": "a62f16cbb2c4274f",
+      "uf2_sha256": "a7fbacc350a3c61cf824c5aab8c0337df359845fefd51edc39fa9fcfdec8be0b",
+      "elf_sha256": "b0b1aac7461f846cca5d5374edd8b50e38618f70a63f27927d217af766963601",
+      "map_sha256": "bacffc871160c76875c0ca6e4c2228e233bfc04698e5f72c7fcde5ff0b188a31",
+      "checked_bytes": 1183736,
+      "git_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6",
+      "local_source_archive_sha256": "2a669d682849907af3613bbab0d48fffec8ad909882724ca84bc2bae2d8dc7b1",
+      "local_snapshot_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6"
+    },
+    "launcher": {
+      "image": null,
+      "uf2_sha256": "951df1d7c9efa060da787d7949eff18d28375c38d0869cbf0301e50b2600ed48",
+      "elf_sha256": "25f4db348f2484141a1bbb80b78c9bc5da6508b3dca988ab8b6ef4ff3d8f7ec8",
+      "map_sha256": "ddf3ecf48d2ec2eb533e89660b4f8ee51a35a6639a979a8e3ed9cc1b6128abeb",
+      "checked_bytes": 6988,
+      "git_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6",
+      "local_source_archive_sha256": "2a669d682849907af3613bbab0d48fffec8ad909882724ca84bc2bae2d8dc7b1",
+      "local_snapshot_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6"
+    },
+    "master": {
+      "image": "aa9df65c8c1cbdca",
+      "uf2_sha256": "e95c756a463fcd4e44477401653781da74c0438ae08052bc8615e63993046572",
+      "elf_sha256": "9c39497d705dcb75255a26d31b7977f314d9a0b1658f4779fc62c6bbfb5834b8",
+      "map_sha256": "64cb738a4bf3a7b54f46c15e8b0b6bb677b8085e83aa52062bae67a7e6e75807",
+      "checked_bytes": 945720,
+      "git_commit": "8331d0baba36c705b05d81ab03da7562a727906c",
+      "local_source_archive_sha256": "eb8e74f5992cf8cff41974f6e314fe0d42eb80740860ffc15885889c4386a51f",
+      "local_snapshot_commit": "579aacb566d0c61c7a11f7574c1dd6983c8048ba"
+    },
+    "spectrum": {
+      "image": "fe8583b392041892",
+      "uf2_sha256": "51f982760c6ebf3a9cb7a93fd0b420d478dc480aceb356b05946bc9221712f39",
+      "elf_sha256": "1321c64e1fa44d0b993d7373a45b711a92bc2312082ce46053efe8d958ecbfd6",
+      "map_sha256": "46493ac4a7132134a875771e8647fa60b5ee98e544b36d3d71b427d9919db483",
+      "checked_bytes": 717016,
+      "git_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6",
+      "local_source_archive_sha256": "2a669d682849907af3613bbab0d48fffec8ad909882724ca84bc2bae2d8dc7b1",
+      "local_snapshot_commit": "643d90a375ceef18ef54ac193d7ed2eb241799e6"
+    }
+  },
+  "local_symbols_zip_sha256": "b23cc14e5dd8d270d28d7f555d1a1cce9cf60ad8ac1a65746b3219e73dc043ba",
+  "local_bundle_sha256": "06319ef94e7cf6474418ee7930b2900e305724786091495ad8d040f1d989b64f",
+  "model_b_options": [
+    "BEEBJIT_ADAPTIVE_BANKS",
+    "PRESTO_NULA_DISPLAY_EXPERIMENT",
+    "PRESTO_BEEB_FAST_READS",
+    "BEEBJIT_BANK_COPY_TRIAL",
+    "BEEBJIT_HOT_MAP"
+  ]
+}
