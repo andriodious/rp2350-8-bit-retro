@@ -858,9 +858,7 @@ void board_nula_display_diag(uint32_t out[8]) {
  out[0]=nula_rgb565;out[1]=resyncs;out[2]=missed_frames;out[3]=late_max_us;
  out[4]=nula_refill_misses;out[5]=nula_copy_max_us;out[6]=nula_refill_calls;out[7]=nula_commit_max_us;
 }
-#endif
 
-#if PRESTO_NULA_DISPLAY_EXPERIMENT
 void board_nula_perf_json(char *out,uint32_t size) {
     /* Only the small snapshot is interrupt-masked, never formatting. Core 0
      * owns these counters; API status is called on that same core. */
