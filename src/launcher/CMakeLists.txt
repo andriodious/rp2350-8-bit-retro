@@ -23,6 +23,17 @@ pico_set_linker_script(presto_launcher ${CMAKE_CURRENT_LIST_DIR}/memmap_launcher
 pico_embed_pt_in_binary(presto_launcher ${CMAKE_CURRENT_LIST_DIR}/partitions.json)
 pico_add_extra_outputs(presto_launcher)
 
+option(LAUNCHER_RESET_TRACE "Trace physical startup and guard the C64 handoff" OFF)
+if(LAUNCHER_RESET_TRACE)
+    if(STARTUP_DIAG)
+        message(FATAL_ERROR "Reset trace requires the normal partition loader")
+    endif()
+    target_compile_definitions(presto_launcher PRIVATE LAUNCHER_RESET_TRACE=1)
+    target_sources(presto_launcher PRIVATE ${BOARD_DIR}/startup_diag.c)
+    target_link_libraries(presto_launcher PRIVATE hardware_pio)
+    pico_generate_pio_header(presto_launcher ${BOARD_DIR}/ws2812.pio)
+endif()
+
 if(STARTUP_DIAG)
     target_compile_definitions(presto_launcher PRIVATE STARTUP_DIAG=1 STARTUP_DIAG_LAUNCHER=1)
     target_sources(presto_launcher PRIVATE ${BOARD_DIR}/startup_diag.c)

@@ -4,8 +4,15 @@
 #include "hardware/clocks.h"
 #include "ws2812.pio.h"
 #include "startup_diag.h"
+#if LAUNCHER_RESET_TRACE
+#include "hardware/structs/watchdog.h"
+#endif
 bool __attribute__((weak)) startup_diag_ambient(unsigned stage) {(void)stage;return false;}
 void startup_diag_mark(unsigned stage) {
+#if LAUNCHER_RESET_TRACE
+    // Leave intentional machine switches and watchdog recovery alone.
+    if (watchdog_hw->reason) return;
+#endif
     if (startup_diag_ambient(stage)) return;
     // Before ambient/display/Wi-Fi claim PIO0, borrow and then release it.
     PIO pio = pio0;

@@ -14,6 +14,13 @@ extern "C" uint8_t *c64_exchange_framebuffer() {
     return completed;
 }
 #endif
+#if C64_SRAM_VIDEO
+// The diagnostic VIC hands off the finished line before reusing this scratch row.
+static_assert(DISPLAY_X == 384 && DISPLAY_Y == 272);
+alignas(4) static uint8_t indexed_row[DISPLAY_X];
+Display::Display(C64 *c):the_c64(c) {vic_pixels=indexed_row;}
+Display::~Display() = default;
+#else
 Display::Display(C64 *c):the_c64(c) {
     vic_pixels=(uint8_t *)psram_malloc(DISPLAY_X*DISPLAY_Y);
     if(!vic_pixels)panic("C64 framebuffer allocation");
@@ -31,6 +38,7 @@ Display::~Display(){
 #endif
     psram_free(vic_pixels);
 }
+#endif
 uint8_t *Display::BitmapBase(){return vic_pixels;}
 int Display::BitmapXMod(){return DISPLAY_X;}
 void Display::PollKeyboard(uint8_t *k,uint8_t *r,uint8_t *j){c64_keyboard_poll(k,r,j);}

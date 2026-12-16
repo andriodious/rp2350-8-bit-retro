@@ -1,6 +1,9 @@
 #include "c64_runtime_diag.h"
 
 #if defined(C64_RUNTIME_DIAG) && C64_RUNTIME_DIAG && defined(MACHINE_C64) && MACHINE_C64
+#if C64_RESET_TRACE
+#include "reset_trace.h"
+#endif
 #include "pico/stdlib.h"
 #include "pico/bootrom.h"
 #include "hardware/clocks.h"
@@ -193,6 +196,10 @@ void c64_runtime_diag_json(char *out, size_t size) {
     append(&w, "],\"live\":"); write_snapshot(&w, &live);
     append(&w, ",\"flashWrites\":%lu,\"lcd\":", (unsigned long)mem_flash_writes());
     write_words(&w, lcd, 4);
+#if C64_RESET_TRACE
+    append(&w, ",\"resetTrace\":{\"previous\":%u,\"current\":%u}",
+           c64_trace_previous, c64_trace_decode(c64_trace_word));
+#endif
     append(&w, "}");
     if (!w.ok) output_error(out, size, false);
 }

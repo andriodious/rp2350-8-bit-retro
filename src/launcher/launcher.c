@@ -51,11 +51,27 @@ static void __attribute__((noreturn)) report_fallback(void) {
 static uint8_t s_work[4096] __aligned(4);
 
 // boot the image in a slot: only returns if there's no bootable image there
+#if LAUNCHER_RESET_TRACE
+static bool attempted;
+#endif
 static void chain(int slot) {
 #if LAUNCHER_BOOT_REPORT
     unsigned a = attempt_count++;
     attempts[a].slot = slot;
     attempts[a].chain = 0x7fffffff; // Not called: lookup failed.
+#endif
+#if LAUNCHER_RESET_TRACE
+    // Only the selected C64 on a non-watchdog boot. Arming on a software
+    // restart would make the chained C64 interpret scratch[4] as a timeout.
+    bool guard = !attempted && slot == SYSTEM_SLOT_C64 && !watchdog_hw->reason;
+    attempted = true;
+    uint32_t saved[5];
+    if (guard) {
+        for (unsigned i = 0; i < 5; ++i) saved[i] = watchdog_hw->scratch[i];
+        watchdog_hw->scratch[1] = watchdog_hw->scratch[2] = watchdog_hw->scratch[3] = 0;
+        watchdog_hw->scratch[0] = C64_DIAG_MAGIC | 90u;
+        watchdog_enable(8000, true);
+    }
 #endif
     startup_diag_mark(0x103);
     uint32_t info[3];
@@ -65,17 +81,30 @@ static void chain(int slot) {
 #if LAUNCHER_BOOT_REPORT
     attempts[a].lookup = n;
 #endif
-    if (n != 3) return;
+    if (n != 3) goto returned;
     uint32_t first = (info[1] & PICOBIN_PARTITION_LOCATION_FIRST_SECTOR_BITS) >> PICOBIN_PARTITION_LOCATION_FIRST_SECTOR_LSB;
     uint32_t last = (info[1] & PICOBIN_PARTITION_LOCATION_LAST_SECTOR_BITS) >> PICOBIN_PARTITION_LOCATION_LAST_SECTOR_LSB;
     startup_diag_mark(0x105);
+#if LAUNCHER_RESET_TRACE
+    // The existing C64 entry takes over with phase 10. On timeout, the
+    // ordinary launcher recovery path reports this phase through Master.
+    if (guard) watchdog_hw->scratch[0] = C64_DIAG_MAGIC | 91u;
+#endif
 #if LAUNCHER_BOOT_REPORT
     attempts[a].first = first;
     attempts[a].last = last;
     attempts[a].chain =
 #endif
     rom_chain_image(s_work, sizeof s_work, XIP_BASE + first * FLASH_SECTOR_SIZE, (last + 1 - first) * FLASH_SECTOR_SIZE);
-    startup_diag_mark(0x106);
+returned:
+#if LAUNCHER_RESET_TRACE
+    // A failed lookup or a returned chain must not arm another machine.
+    if (guard) {
+        watchdog_disable();
+        for (unsigned i = 0; i < 5; ++i) watchdog_hw->scratch[i] = saved[i];
+    }
+#endif
+    if (n == 3) startup_diag_mark(0x106);
 }
 
 int main(void) {

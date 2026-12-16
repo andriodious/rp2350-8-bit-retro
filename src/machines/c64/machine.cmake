@@ -1,4 +1,5 @@
 option(C64_ABORT_DIAG "Capture terminal callers in watchdog scratch registers" OFF)
+option(C64_RESET_TRACE "Trace C64 startup on physical reset (Presto diagnostics only)" OFF)
 option(C64_RUNTIME_DIAG "Read-only menu and preference-save runtime snapshots" OFF)
 option(C64_WATCHDOG "Keep C64 watchdog recovery enabled (disable only for reset diagnosis)" ON)
 option(C64_1581_NET_SLICES "Experimental intra-frame network polling" OFF)
@@ -20,16 +21,51 @@ if(C64_FULL_1581)
     include(${TOP_DIR}/experiments/c64-1581/firmware/build.cmake)
 endif()
 
+option(C64_SRAM_VIDEO "Diagnostic: convert completed VIC lines from SRAM" OFF)
+option(C64_SRAM_CHIPS "Diagnostic: keep small C64 startup objects on chip" OFF)
+set(C64_VIC_SOURCE "${FRANK}/VIC.cpp")
+if(C64_SRAM_VIDEO)
+    if(C64_RENDER_OVERLAP OR C64_PROFILE)
+        message(FATAL_ERROR "SRAM video requires C64_RENDER_OVERLAP=OFF and C64_PROFILE=OFF")
+    endif()
+    # Keep the pinned dependency pristine and retain VIC.cpp's linker placement.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${C64_VIC_SOURCE}")
+    file(READ "${C64_VIC_SOURCE}" vic_source)
+    string(REGEX MATCHALL "chunky_line_start [+]= xmod" row_hooks "${vic_source}")
+    list(LENGTH row_hooks hook_count)
+    if(NOT hook_count EQUAL 1)
+        message(FATAL_ERROR "Review VIC scanline hook for this FRANK revision")
+    endif()
+    string(REPLACE "chunky_line_start += xmod;"
+        "c64_finish_line(raster - FIRST_DISP_LINE, chunky_line_start);"
+        vic_source "${vic_source}")
+    if(NOT vic_source MATCHES "c64_finish_line")
+        message(FATAL_ERROR "Missing VIC line hand-off")
+    endif()
+    set(C64_VIC_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/sram-video/VIC.cpp")
+    file(WRITE "${C64_VIC_SOURCE}" "extern void c64_finish_line(unsigned, const unsigned char *);\n${vic_source}")
+endif()
+
 add_executable(presto_c64 main.cpp display.cpp memory.cpp disk_file.c t64.c crt.cpp
     ${FRANK}/rp2350/C64_rp2350.cpp ${FRANK}/rp2350/Prefs_rp2350.cpp
     ${FRANK}/rp2350/ROM_data.cpp ${FRANK}/rp2350/SID_rp2350.cpp
-    ${FRANK}/rp2350/Tape_stub.cpp ${FRANK}/CPUC64.cpp ${FRANK}/VIC.cpp
+    ${FRANK}/rp2350/Tape_stub.cpp ${FRANK}/CPUC64.cpp ${C64_VIC_SOURCE}
     ${FRANK}/CIA.cpp ${FRANK}/IEC.cpp ${FRANK}/Cartridge.cpp ${FRANK}/REU.cpp
     ${FRANK}/1541d64.cpp ${FRANK}/1541gcr.cpp ${FRANK}/CPU1541.cpp ${FRANK}/VIA.cpp)
 # Relative sources above are relative to the top-level source directory.
 get_target_property(_src presto_c64 SOURCES)
 list(TRANSFORM _src PREPEND "${MACHINE_DIR}/" REGEX "^[^/].*")
 set_property(TARGET presto_c64 PROPERTY SOURCES "${_src}")
+if(C64_RESET_TRACE)
+    if(NOT C64_RUNTIME_DIAG OR NOT C64_WATCHDOG OR NOT AMBIENT OR STARTUP_DIAG)
+        message(FATAL_ERROR "Reset trace requires runtime diagnostics, watchdog and ambient with legacy startup diagnostics off")
+    endif()
+    target_sources(presto_c64 PRIVATE ${MACHINE_DIR}/reset_trace.c ${BOARD_DIR}/startup_diag.c)
+    target_compile_definitions(presto_c64 PRIVATE C64_RESET_TRACE=1)
+    # Only emit the early LEDs from main. Avoid USB/CRT wrappers and stop before ambient owns the pins.
+    set_property(SOURCE ${MACHINE_DIR}/main.cpp ${BOARD_DIR}/startup_diag.c
+                 APPEND PROPERTY COMPILE_DEFINITIONS STARTUP_DIAG=1)
+endif()
 if(C64_RUNTIME_DIAG)
     target_sources(presto_c64 PRIVATE ${MACHINE_DIR}/runtime_diag.c)
     target_compile_definitions(presto_c64 PRIVATE C64_RUNTIME_DIAG=1)
@@ -43,6 +79,7 @@ common_setup(presto_c64)
 board_setup(presto_c64)
 target_include_directories(presto_c64 PRIVATE ${MACHINE_DIR} ${FRANK} ${FRANK}/rp2350)
 target_compile_definitions(presto_c64 PRIVATE C64_1581_NET_SLICES=$<BOOL:${C64_1581_NET_SLICES}> MACHINE_C64=1 FRODO_RP2350=1 C64_WATCHDOG=$<BOOL:${C64_WATCHDOG}>
+    C64_SRAM_VIDEO=$<BOOL:${C64_SRAM_VIDEO}> C64_SRAM_CHIPS=$<BOOL:${C64_SRAM_CHIPS}>
     C64_RAM_CPU=$<BOOL:${C64_RAM_CPU}> C64_PACKED_PIXELS=$<BOOL:${C64_PACKED_PIXELS}> C64_RENDER_OVERLAP=$<BOOL:${C64_RENDER_OVERLAP}> C64_PROFILE=$<BOOL:${C64_PROFILE}> C64_AUDIO_EXTREMA=$<BOOL:${C64_AUDIO_EXTREMA}> PSRAM_MAX_FREQ_MHZ=125 ENABLE_DEBUG_LOGS=0 PRESTO_DISC_STAGE_OFFSET=0
     $<$<COMPILE_LANGUAGE:CXX>:PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1>)
 target_compile_options(presto_c64 PRIVATE -O2 -fwrapv -Wall
@@ -73,6 +110,19 @@ if(C64_RAM_VIC)
         message(FATAL_ERROR "C64 VIC SRAM placement needs updating for this SDK linker script")
     endif()
     set(C64_LINKER "${C64_LINKER_RAM}")
+endif()
+if(C64_RESET_TRACE)
+    string(REPLACE "*(.time_critical*)" "
+        . = ALIGN(4);
+        __psram_first = .;
+        *(.time_critical.direct_command .time_critical.psram_setup)
+        . = ALIGN(4);
+        __psram_last = .;
+        *(.time_critical*)" C64_LINKER "${C64_LINKER}")
+    string(APPEND C64_LINKER "
+        __psram_load = LOADADDR(.data) + (__psram_first - ADDR(.data));
+        ASSERT(__psram_last > __psram_first, \"Missing PSRAM setup code\")
+    ")
 endif()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/memmap_c64.ld "${C64_LINKER}")
 pico_set_linker_script(presto_c64 ${CMAKE_CURRENT_BINARY_DIR}/memmap_c64.ld)

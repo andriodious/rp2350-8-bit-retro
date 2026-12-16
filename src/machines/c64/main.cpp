@@ -1,6 +1,7 @@
 #include "c64_abort_record.h"
 #include "c64_runtime_diag.h"
 #include "startup_diag.h"
+#include "reset_trace.h"
 #if C64_FULL_1581
 #include "drive_bridge.h"
 #endif
@@ -104,6 +105,16 @@ extern "C" void c64_diagnostics_json(char *out,uint32_t size){
         recovery?"true":"false",(unsigned long)previous_phase,(unsigned long)previous_pc,(unsigned long)previous_cfsr,
         (unsigned long)to_ms_since_boot(get_absolute_time()),(unsigned long)(watchdog_hw->scratch[0]&511),
         (unsigned long)trace_frames,(unsigned long)trace_rendered);
+#if C64_SRAM_VIDEO || C64_SRAM_CHIPS
+    size_t offset = strlen(out);
+    uint32_t chip_bytes = 0;
+#if C64_SRAM_CHIPS
+    chip_bytes = c64_chip_sram_bytes();
+#endif
+    if(offset < size) snprintf(out+offset,size-offset,
+        ",\"c64_sram\":{\"line_video\":%s,\"startup_bytes\":%lu}",
+        C64_SRAM_VIDEO?"true":"false",(unsigned long)chip_bytes);
+#endif
 #if WEBDIAG
     size_t wd_used = strlen(out);
     if (wd_used < size) snprintf(out + wd_used, size - wd_used,
@@ -144,7 +155,9 @@ static uint16_t pixels[272][482] __attribute__((aligned(4)));
 static const uint16_t *rows[481];
 static_assert(std::atomic<bool>::is_always_lock_free, "Frame hand-off must be lock-free");
 static std::atomic<bool> frame_ready{false};
+#if !C64_SRAM_VIDEO
 static const uint8_t *render_source;
+#endif
 #if BOOT_STATUS_TRIAL
 static std::atomic<bool> status_drawing{false};
 extern "C" uint32_t *machine_status_framebuffer(bool active) {
@@ -153,10 +166,22 @@ extern "C" uint32_t *machine_status_framebuffer(bool active) {
     return (uint32_t *)pixels;
 }
 #endif
+#if C64_RENDER_OVERLAP
 static bool render_pending;
+#endif
 static volatile uint32_t conversion_us;
 static const uint32_t palette[16]={0x000000,0xffffff,0x813338,0x75cec8,0x8e3c97,0x56ac4d,0x2e2c9b,0xedf171,0x8e5029,0x553800,0xc46c71,0x4a4a4a,0x7b7b7b,0xa9ff9f,0x706deb,0xb2b2b2};
 static uint16_t pin_palette[16];
+#if C64_SRAM_VIDEO
+// Same 4:5 expansion and padding as the full-frame path. The BOOT UI pauses
+// emulation at frame boundaries, so this writer cannot run during the menu.
+static bool submit_lines;
+void __not_in_flash_func(c64_finish_line)(unsigned y,const uint8_t *src){
+    if(!submit_lines || y>=272)return;
+    for(unsigned g=0;g<96;g++)
+        c64_convert_four<C64_PACKED_PIXELS>(src+g*4,pixels[y]+g*5,pin_palette);
+}
+#else
 static void convert_frame(){
 #if BOOT_STATUS_TRIAL
     if(status_drawing.load(std::memory_order_acquire))return;
@@ -172,6 +197,7 @@ static void convert_frame(){
 #endif
     }
 }
+#endif
 #if WITH_SOUND && WEBDIAG
 extern "C" void c64_audio_diag_poll(void);
 #endif
@@ -184,17 +210,21 @@ static void core1(){
 #if WITH_SOUND && WEBDIAG
         c64_audio_diag_poll();
 #endif
+#if !C64_SRAM_VIDEO
         if(!frame_ready.load(std::memory_order_acquire)){
+#endif
 #if WITH_AMBIENT
             if(board_leds_due()){board_leds_update();continue;}
 #endif
             __wfe();continue;
+#if !C64_SRAM_VIDEO
         }
         __dmb();uint32_t t=time_us_32();convert_frame();trace_rendered++;conversion_us=time_us_32()-t;
 #if WITH_AMBIENT
         if(board_leds_due())board_leds_update();
 #endif
         frame_ready.store(false,std::memory_order_release);__sev();
+#endif
     }
 }
 // App installation is shared with BBC modes. Keep the last C64 picture while
@@ -321,6 +351,7 @@ static void __no_inline_not_in_flash_func(slow_flash)(){
 }
 static void startup_phase(uint32_t n){
     phase(n);
+    c64_trace_stage(n);
 #if C64_WATCHDOG
     watchdog_update();
 #endif
@@ -339,6 +370,9 @@ static void c64_startup_init(){
 #if C64_WATCHDOG
     watchdog_enable(8000,true);
 #endif
+#if C64_RESET_TRACE
+    c64_trace_begin(!recovery);
+#endif
     startup_diag_mark(0x201);
     slow_flash();startup_diag_mark(0x202);
     startup_phase(11); // Voltage / system clock.
@@ -347,8 +381,23 @@ static void c64_startup_init(){
     startup_phase(12); // USB stdio.
     stdio_init_all();startup_diag_mark(0x204);
     startup_phase(13);board_init();
-    startup_phase(14);board_psram_init();
+    startup_phase(14);
+#if C64_RESET_TRACE
+    startup_diag_mark(0x205);
+#endif
+    board_psram_init();
+#if C64_RESET_TRACE
+    if (!board_psram_size()) {
+        c64_trace_stage(149);
+        startup_diag_mark(0x307);
+        panic("PSRAM readback failed");
+    }
+    startup_diag_mark(0x206);
+#endif
     startup_phase(15);c64_memory_init();
+#if C64_RESET_TRACE
+    startup_diag_mark(0x207);
+#endif
     startup_phase(1); // Display preparation; give it a fresh full timeout.
 }
 int main(){
@@ -372,12 +421,23 @@ int main(){
 #endif
     for(int y=0;y<480;y++)rows[y]=pixels[y*272/480];
     rows[480]=nullptr;
-    board_display_init(rows);phase(2);c64_init();phase(3);drive0_init(c64_default_disc,c64_default_disc_size,board_psram());boot_frames=100;frontend_init();
+    board_display_init(rows);
+    phase(2);c64_trace_stage(2);
+#if C64_SRAM_CHIPS
+    c64_init_sram_chips();
+#else
+    c64_init();
+#endif
+    phase(3);c64_trace_stage(3);drive0_init(c64_default_disc,c64_default_disc_size,board_psram());
+    boot_frames=100;
+    c64_trace_stage(16);frontend_init();
+    c64_trace_stage(17);
     multicore_launch_core1(core1);
 #if C64_WATCHDOG
     watchdog_enable(8000,true);
 #endif
     c64_runtime_diag_capture(C64_RUNTIME_DIAG_BOOT_READY, 0);
+    c64_trace_stage(18);
     uint64_t due=time_us_64(),stat=due,busy=0;unsigned frames=0;
     for(;;){
         if(install_hold){
@@ -400,12 +460,19 @@ reset_pending=false;memset(pressed,0,sizeof pressed);rebuild_keys();}
         if(!retro_drive_enabled){drive_net_calls=0;drive_net_us=0;drive_net_max_gap=0;drive_net_last=0;}
 #endif
         phase(4);uint64_t t=time_us_64();
+#if C64_SRAM_VIDEO
+        submit_lines = !turbo || ((trace_frames+1u)&1u)==0;
+#endif
         C64_PROFILE_CALL(EMULATION, c64_run_frame());
         trace_frames++;busy+=time_us_64()-t;
         phase(5);
 #if WITH_AMBIENT
         board_leds_frame(0);
 #endif
+#if C64_SRAM_VIDEO
+        if(submit_lines)trace_rendered=trace_rendered+1u;
+        __sev(); // Wake the ambient LED worker even without a frame hand-off.
+#else
         // Turbo skips alternate display conversions, giving emulation more time.
         bool submitted = !turbo || (trace_frames&1)==0;
         bool converted = false;
@@ -432,6 +499,7 @@ reset_pending=false;memset(pressed,0,sizeof pressed);rebuild_keys();}
         converted=submitted;
 #if C64_PROFILE
         if(converted)c64_profile::add(c64_profile::CONVERSION,conversion_us);
+#endif
 #endif
 #endif
         phase(6);C64_PROFILE_CALL(FRONTEND, frontend_frame());watchdog_update();
