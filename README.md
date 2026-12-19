@@ -54,7 +54,11 @@ The original `ELITE.ADF` has SHA-256 `f547de606363ac47c2cd66cc48a4a848ad7811a107
 |:---:|:---:|
 | ![Archimedes Elite title screen](docs/images/a3000-elite.png) | ![Elite equipment and ship display](docs/images/a3000-equipment.png) |
 
-[Download Elite Agent R40.5 Splash](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.12/elite-agent.bin) separately. Install the firmware first, then use **Plugin → Install plugin** in the web interface on any of the three Acorn machines. One shared slot serves Master, Model B and A3000. The Agent stays inactive on C64 and Spectrum. A firmware update leaves the installed plugin and user data in place.
+**[Download Elite Agent — Leesti fix (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-leesti-f2fd154/elite-agent.bin)** · [Release notes and SHA-256 checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-leesti-f2fd154)
+
+The Leesti release fixes missed equipment purchases on the A3000. It supersedes the R40.5 Splash plugin on the v0.9.12 firmware release page. **If you already run v0.9.12, you only need to update the plugin.**
+
+Install v0.9.12 first if you’re using older firmware. Save your game, then open **Plugin → Install plugin** in the Presto web interface on any Acorn machine and select `elite-agent.bin`. This replaces the plugin in the shared slot for BBC Master, Model B and A3000. The Agent stays inactive on C64 and Spectrum. Firmware updates preserve the installed plugin and user data.
 
 The Agent can trade, upgrade equipment, save commanders and manage turbo. The A3000 panel also lets you select a pilot and control docking music. This view shows Adaptive controls with replay data. The Presto switching test used Classic.
 
