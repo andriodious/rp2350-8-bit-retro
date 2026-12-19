@@ -39,10 +39,20 @@ static bool recover_adf(const char *path,FILINFO *info){
     if(f_stat(bak,info)!=FR_OK||info->fsize!=ADF_BYTES||(info->fattrib&AM_DIR))return false;
     return f_rename(bak,path)==FR_OK;
 }
+// USB diagnostic only. Keep cumulative times across slow or missed reports.
+// preflight, temporary write + sync, readback, file swap, failures, successes.
+unsigned arc_sd_stats[6];
+static unsigned sd_stage,sd_begin;
+static void sd_mark(unsigned next){
+    unsigned now=(unsigned)time_us_64();
+    arc_sd_stats[sd_stage]+=now-sd_begin;
+    sd_begin=now;sd_stage=next;
+}
 static bool checkpoint(void){
     FILINFO info;char tmp[96],bak[96];
     if(!drive_writable()||!adf_name(mounted)||!recover_adf(mounted,&info)||
        (info.fattrib&(AM_RDO|AM_DIR))||!file_matches(mounted,NULL,source_hash))return false;
+    sd_mark(1);
     snprintf(tmp,sizeof tmp,"%s.presto-tmp",mounted);
     snprintf(bak,sizeof bak,"%s.presto-bak",mounted);
     FRESULT stale=f_unlink(tmp);
@@ -59,7 +69,9 @@ static bool checkpoint(void){
     }
     if(ok)ok=f_sync(&f)==FR_OK;
     if(f_close(&f)!=FR_OK)ok=false;
+    sd_mark(2);
     if(!ok||!file_matches(tmp,disc,0))return false;
+    sd_mark(3);
     stale=f_unlink(bak);
     if(stale!=FR_OK&&stale!=FR_NO_FILE)return false;
     if(f_rename(mounted,bak)!=FR_OK)return false;
@@ -75,7 +87,10 @@ bool sd_persist_sync(void){
     if(busy||drive_saving())return false;
     if(drive_writes==saved_writes)return true;
     busy=true;
+    sd_stage=0;sd_begin=(unsigned)time_us_64();
     bool ok=checkpoint();
+    sd_mark(0);
+    arc_sd_stats[ok?5:4]++;
     busy=false;failed=!ok;
     if(!ok){retry_at=time_us_64()+5000000;return false;}
     saved_writes=seen=drive_writes;retry_at=0;commits++;drive_committed();return true;

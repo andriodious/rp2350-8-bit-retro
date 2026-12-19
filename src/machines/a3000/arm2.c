@@ -492,6 +492,7 @@ static inline u32 clip_rect(u32 *r,u32 p){
     else return sub_psr(p,r[6],r[8]);
 }
 #include "desktop_line.inc"
+#include "desktop_move.inc"
 static __attribute__((noinline))
 unsigned clip_entry_run(Bus *b,u32 *r,u32 *flags,u32 *next_pc,unsigned slots){
     u32 p=*flags;
@@ -1148,6 +1149,13 @@ stack_word:{
     if(b->learning || b->code_pages[off>>12] || off-b->reg[0]<81920 ||
        off-b->reg[3]<256)goto logical_block;
     b->logical++;b->ramwrites++;r[13]=sp-4;*v=r[14];goto next;
+}
+desktop_relocate:{
+    pc=region+4*(q-block);
+    unsigned used=desktop_move(active,r,&p,&pc,slots);
+    if(!used)goto logical_block;
+    cycles+=used/2-(pc!=region+4*(q-block)?2:0);
+    active->batched+=used-1;slots-=used;goto lookup;
 }
 logical_block:{
     // Translate one aligned logical span once. Keep unusual register
@@ -2130,6 +2138,15 @@ overrides:
         case 0x03819c10:q->handler=&&dotted_test;break;
         case 0x03819c18:q->handler=&&dotted_rotate;break;
         }
+    }
+    if((region==0x039a3e00 || region==0x039a3d00) && active &&
+       active->size==ROM_SIZE && q->handler==&&logical_block){
+        const volatile u32 *v=active->rom+((region-HIGH)>>2)+idx;
+        if((region==0x039a3e00 && idx==26 && op==0xe8b0100e &&
+            v[1]==0xe8a5100e && v[2]==0xe1500006 && v[3]==0xbafffffb) ||
+           (region==0x039a3d00 && idx==31 && op==0xe931001d &&
+            v[1]==0xe928001d && v[2]==0xe1510007 && v[3]==0xcafffffb))
+            q->handler=&&desktop_relocate;
     }
     if(region==0x03972180 && idx==17 && active && active->draw_ok && active->desktop_idle){
         q->arg=op;q->handler=&&search_loop;

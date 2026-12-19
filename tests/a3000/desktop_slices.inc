@@ -6,6 +6,48 @@ static void desktop_slices(void){
     if(!bus.line_ok || !bus.search_ok)return;
     bus.live=bus.desktop_idle=1;bus.overlay=0;bus.shift=15;bus.map[0]=0;
     bus.vid[56]=0xe000007a;bus.reg[0]=0x2000;bus.reg[3]=0x5000;
+    // Check all timer poll prefixes against the ARM2 interpreter including
+    // the write-only boundary, final decrement and the partial next latch.
+    for(unsigned j=0;j<8;j++)for(unsigned n=1;n<=64;n++){
+        Arm start={0};start.psr=0xb0000003u;start.r[2]=0x03200000;
+        start.r[0]=j&1?1:6;start.r[1]=j&2?0x56:0x55;
+        start.r[15]=HIGH+0x234a4;
+        if((j&3)==1 && n>7)continue;
+        bus.timer[0]=0x3456;bus.touches=j&4?11:20;bus.io=0x12345678;
+        bus.ioc[64]=bus.ioc[68]=0;bus.ioread=bus.iowrite=0;
+        Arm fast=start,slow=start;
+        Bus before=bus;
+        execute_v3(&slow,n);
+        unsigned io=bus.io,rd=bus.ioread,wr=bus.iowrite,nt=bus.touches;
+        unsigned a=bus.lastaddr,v=bus.lastval,lo=bus.ioc[64],hi=bus.ioc[68];
+        bus=before;
+        execute(&fast,n);
+        assert(!memcmp(slow.r,fast.r,sizeof slow.r)&&slow.psr==fast.psr);
+        assert(io==bus.io&&rd==bus.ioread&&wr==bus.iowrite&&nt==bus.touches);
+        assert(a==bus.lastaddr&&v==bus.lastval&&lo==bus.ioc[64]&&hi==bus.ioc[68]);
+        bus=before;
+    }
+    // Both ROM relocation directions, overlapping physical aliases,
+    // user and supervisor, unaligned base, page split and screen fallback.
+    bus.map[1]=0;
+    for(unsigned back=0;back<2;back++)for(unsigned j=0;j<8;j++){
+        cpu.psr=0xf0000000u|((j&1)?3u:0u);
+        cpu.r[15]=HIGH+(back?0x1a3d7c:0x1a3e68);
+        unsigned src=j==4?0xff8:0x1400;
+        unsigned dst=j==0?0x1600:j==1?0x2000:j==2?0x8000+src+4:
+            j==3?src-4:j==5?0x17fc:j==6?0x17fe:0x1600;
+        cpu.r[back?1:0]=src+(back?320:0);
+        cpu.r[back?8:5]=dst+(back?320:0);
+        cpu.r[back?7:6]=src+(back?0:320);
+        for(unsigned k=0;k<80;k++)ram[src/4+k]=0x80004000u+k;
+        for(unsigned n=1;n<=64;n++)replay_run(cpu,n);
+        cpu.r[back?7:6]=src+(back?304:16);
+        replay_run(cpu,4);
+    }
+    assert(bus.batched);
+    reset_bus(&bus,&cpu,ram,rom,ROM_SIZE);
+    bus.live=bus.desktop_idle=1;bus.overlay=0;bus.shift=15;bus.map[0]=0;
+    bus.vid[56]=0xe000007a;bus.reg[0]=0x2000;bus.reg[3]=0x5000;
     cpu.psr=3;
     for(unsigned j=0;j<8;j++){
         cpu.r[0]=400;cpu.r[1]=0x1540;cpu.r[2]=j&1?-38u:202;

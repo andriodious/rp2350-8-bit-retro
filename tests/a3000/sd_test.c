@@ -72,5 +72,6 @@ int main(void){
     FIL f;UINT put;assert(f_open(&f,"Elite.adf",FA_WRITE)==FR_OK);
     assert(f_write(&f,"X",1,&put)==FR_OK&&put==1&&f_close(&f)==FR_OK);
     prev[0]='X';assert(!sd_persist_sync()&&file_matches("Elite.adf",prev,0));
+    assert(arc_sd_stats[4] && arc_sd_stats[5]);
     puts("ADF transfer, protection, retry, rollback, recovery and external edit checks passed");
 }
