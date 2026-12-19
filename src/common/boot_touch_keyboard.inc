@@ -50,6 +50,16 @@ static const char *touch_key_label(int code) {
     if(code==6)return "F6";
     if(code==3)return "F8";
 #else
+#if MACHINE_A3000
+        if(code==26)return ")";
+        if(code==27)return "_";
+        if(code==28)return "+";
+        if(code==49)return "{";
+        if(code==50)return "}";
+        if(code==51)return "|";
+        if(code==69)return ":";
+        if(code==70)return "@";
+#else
         if(code==23)return "=";
     if(code==24)return "~";
     if(code==120)return "|";
@@ -58,6 +68,7 @@ static const char *touch_key_label(int code) {
     if(code==87)return "+";
     if(code==72)return "*";
     if(code==40)return "POUND";
+#endif
 #endif
     }
 #endif
@@ -132,7 +143,9 @@ static void touch_key_button(uint32_t *fb,int x,int y,int w,int h,int code) {
 static void touch_key_draw(uint32_t *fb) {
     const touch_key_row_t *rows;unsigned count;
 #define TK_ROWS(name) rows=name;count=sizeof name/sizeof *name
-#if MACHINE_C64
+#if MACHINE_A3000
+    if(touch_key_extra){TK_ROWS(touch_arc_extra);}else{TK_ROWS(touch_arc_main);}
+#elif MACHINE_C64
     if(touch_key_extra){TK_ROWS(touch_c64_extra);}else{TK_ROWS(touch_c64_main);}
 #elif MACHINE_SPECTRUM
     TK_ROWS(touch_spectrum_main);
@@ -168,7 +181,9 @@ static void touch_key_activate(int code) {
     if(code==TK_RESET||code==128)snprintf(command,sizeof command,"b");
     else {
         unsigned shift=
-#if MACHINE_C64
+#if MACHINE_A3000
+            76;
+#elif MACHINE_C64
             15;
 #else
             0;

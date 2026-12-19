@@ -1,6 +1,11 @@
 // Target codes match the web mapping picker; special reset actions are excluded.
 typedef struct { const char *name; int16_t code; } setup_key_t;
-#if MACHINE_C64
+#if MACHINE_A3000
+static const setup_key_t setup_keys[]={
+#include "arc_targets.inc"
+ {"SELECT",112},{"MENU",113},{"ADJUST",114}
+};
+#elif MACHINE_C64
 static const setup_key_t setup_keys[]={
  {"LEFT ARROW",57},
  {"1",56},

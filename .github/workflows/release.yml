@@ -22,12 +22,18 @@ jobs:
           key: deps-${{ runner.os }}-${{ hashFiles('scripts/setup.sh', 'third_party/c64-sources.json', 'third_party/frank-c64-presto.patch') }}
       - name: Fetch SDK, ROMs and BBC Elite
         run: scripts/setup.sh --no-build --roms
-      - name: Build four-machine release configuration
+      - name: Build five-machine release configuration
         run: |
           . deps/env.sh
-          RUSTUP_TOOLCHAIN=1.100.0 scripts/build-release-four.sh build-release
+          RUSTUP_TOOLCHAIN=1.100.0 scripts/build-five-test.sh build-release
+          python3 tests/a3000/verify.py build-release
           python3 tests/bluetooth/firmware_test.py build-release "$(command -v arm-none-eabi-nm)"
       - uses: actions/upload-artifact@v6
         with:
-          name: four-machine-source-rebuild
-          path: build-release/rp2350-8-bit-retro-presto.uf2
+          name: five-machine-source-rebuild
+          if-no-files-found: error
+          path: |
+            build-release/rp2350-8-bit-retro-presto.uf2
+            build-release/*/*.uf2
+            build-release/*/*.elf
+            build-release/*/*.elf.map

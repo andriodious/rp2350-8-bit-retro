@@ -13,6 +13,10 @@
  * the asynchronous same-format board_display_set_rows API. */
 /* Register while RGB scanout is stopped; reader returns 240 pin-order words. */
 void board_display_nula_reader(int (*reader)(unsigned,void*));
+#if MACHINE_A3000
+// Called on the display core before the first row of each RGB frame.
+bool arc_latch_menu(void);
+#endif
 uint32_t board_nula_cache_lock(void);
 void board_nula_cache_unlock(uint32_t irq);
 bool board_display_switch_nula(bool rgb565,const uint16_t* const* rows);

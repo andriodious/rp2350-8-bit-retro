@@ -6,7 +6,7 @@ where things are, what has already been tried, and the traps that cost time.
 ## What this is
 
 A BBC Micro on an RP2350 board, the Pimoroni Presto (two Cortex-M33 cores at 250 MHz, 520 KB
-SRAM, 8 MB PSRAM, 480×480 ST7701 RGB panel). Four machine payloads plus a launcher are packaged into the release UF2. One machine per payload build:
+SRAM, 8 MB PSRAM, 480×480 ST7701 RGB panel). Five machine payloads plus a launcher are packaged into the release UF2. One machine per payload build:
 
 - `-DMACHINE=beeb` (the default): the BBC Model B on [beebjit](https://github.com/scarybeasts/beebjit),
   Chris Evans' cycle-exact emulator, with a new Thumb-2 JIT backend. Target `presto_beebjit`.
@@ -14,10 +14,11 @@ SRAM, 8 MB PSRAM, 480×480 ST7701 RGB panel). Four machine payloads plus a launc
   Target `presto_master`.
 - `-DMACHINE=c64`: FRANK/Frodo C64 PAL, target `presto_c64`.
 - `-DMACHINE=spectrum`: pinned chips ZX Spectrum 48K, target `presto_spectrum`.
+- Separate CMake project `src/machines/a3000`, target `a3000`, requests 266 MHz.
 
-Current four-machine release recipe: `scripts/setup.sh --no-build --roms`, source
+Current five-machine release recipe: `scripts/setup.sh --no-build --roms`, source
 `deps/env.sh`, then
-`scripts/build-release-four.sh build-release`. The release wrapper also enables
+`scripts/build-five-test.sh build-release`. The release wrapper also enables
 Model B adaptive bank mapping, grouped copies, fast DFS reads and palette-only
 VideoNuLA. C64 uses SRAM line conversion and small startup allocations with
 render overlap off. The launcher guards the C64 handoff. Startup LED tracing

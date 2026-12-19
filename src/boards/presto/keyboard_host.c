@@ -151,15 +151,15 @@ void keyboard_host_json(char *out,size_t size){
 const char *keyboard_host_boot_status(void) {
  if(connected && descriptor_ready)return "CONNECTED";
  if(connecting || connected)return pin[0]?"PAIRING - SEE WEB":"CONNECTING";
- if(!saved())return "NOT PAIRED";
+ if(!saved())return "NOT CONFIGURED";
  if(!enabled)return "DISCONNECTED";
- return ready?"SEARCHING":"STARTING";
+ return "WAITING TO CONNECT";
 }
 
 void keyboard_host_setup_state(bluetooth_setup_state_t *out) {
  memset(out,0,sizeof *out);
  snprintf(out->address,sizeof out->address,"%s",bd_addr_to_str(address));
  snprintf(out->pin,sizeof out->pin,"%s",pin);
- out->connected=connected;out->connecting=connecting;out->reconnect=enabled;
+ out->reports=reports;out->connected=connected;out->connecting=connecting;out->reconnect=enabled;
  out->remembered=saved();out->capturing=capturing;out->captured_usage=captured_usage;
 }

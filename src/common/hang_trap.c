@@ -110,3 +110,19 @@ void ht_report(void) {
         printf("\n");
     }
 }
+
+#ifdef A3000_HANG_TRAP
+// Each CDC log rotates through one pair of saved samples from the last reset.
+const char *ht_usb_summary(void) {
+    static char text[224];
+    static unsigned sample;
+    if (!have_last) return "trap=none";
+    unsigned k = sample++ % HT_N;
+    unsigned a = (last.n[0] - 1 - k) % HT_N, b = (last.n[1] - 1 - k) % HT_N;
+    snprintf(text, sizeof text,
+             "trap=%u at_ms=%u stalled=%u faultcore=%u fpc=%08x flr=%08x cfsr=%08x bfar=%08x sample=%u core0=%08x/%08x core1=%08x/%08x",
+             last.state, last.at_ms, last.stalled, last.fcore, last.fpc, last.flr,
+             last.cfsr, last.bfar, k, last.pc[0][a], last.lr[0][a], last.pc[1][b], last.lr[1][b]);
+    return text;
+}
+#endif

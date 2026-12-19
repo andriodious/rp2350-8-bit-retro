@@ -7,7 +7,7 @@ build=pathlib.Path(sys.argv[1]); nm=sys.argv[2]
 spec=importlib.util.spec_from_file_location('uf2',root/'tools/dual_boot_uf2.py')
 u=importlib.util.module_from_spec(spec);spec.loader.exec_module(u)
 expected={}
-for machine,name,offset in [('launcher','presto_launcher',0),('master','presto_master',32768),('beeb','presto_beebjit',4128*1024),('c64','presto_c64',8224*1024),('spectrum','presto_spectrum',12320*1024)]:
+for machine,name,offset in [('launcher','presto_launcher',0),('master','presto_master',32768),('beeb','presto_beebjit',4128*1024),('c64','presto_c64',8224*1024),('spectrum','presto_spectrum',12320*1024),('a3000','a3000',13344*1024)]:
     for address,payload in u.blocks(build/machine/(name+'.uf2')):
         assert address+offset not in expected
         expected[address+offset]=payload
@@ -33,7 +33,15 @@ for machine,name,offset in [('launcher','presto_launcher',0),('master','presto_m
     assert 'btstack_cyw43_init' in symbols
     assert 'btstack_link_key_db_memory_instance' in symbols
     assert not any('pico_flash_bank' in s or 'btstack_link_key_db_tlv' in s for s in symbols)
-    cache=(build/machine/'CMakeCache.txt').read_text();assert 'NIMBUS_TEST:BOOL=ON' in cache
+    cache=(build/machine/'CMakeCache.txt').read_text()
+    if machine=='a3000':
+        # The standalone A3000 project sets these directly on the target.
+        rules=(build/machine/'build.ninja').read_text()
+        for define in ['NIMBUS_TEST','BT_KEYBOARD_CLASSIC','BT_KEYBOARD_DISCOVERY']:
+            assert '-D'+define+'=1' in rules
+        assert {'keyboard_host_frame','presto_keyboard_boot_status','keyboard_discovery_start'} <= symbols.keys()
+    else:
+        assert 'NIMBUS_TEST:BOOL=ON' in cache
     if 'BT_KEYBOARD_CLASSIC:BOOL=ON' in cache:
         assert 'keyboard_host_frame' in symbols
         assert 'presto_keyboard_boot_status' in symbols

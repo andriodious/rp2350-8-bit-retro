@@ -192,6 +192,14 @@ progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent
 #kbcase.spectrum .k.down,#kbcase.spectrum .k.latched{background:#4e6577;border-color:#69d2fc;box-shadow:0 0 0 2px #69d2fc}
 
 select:disabled { color: #777; background: #eee; opacity: 1; }
+#kbcase.arc{background:#deded3;min-width:700px;padding:4px}
+#kbcase.arc #kb{display:block;padding:0;position:relative;container-type:inline-size;background:linear-gradient(#eeeede,#d4d4c9);border:8px solid #deded3;border-radius:9px;box-shadow:0 4px #97978e;aspect-ratio:94/28;touch-action:none;margin:20px 0;user-select:none}
+#kbcase.arc #kb button{position:absolute;margin:0;overflow:hidden;white-space:nowrap;font:bold 1.13cqw Arial;color:#262523;border:.13cqw solid #343632;border-radius:.35cqw;box-shadow:inset 0 -.32cqw #0003,0 .15cqw #343530;background:linear-gradient(145deg,#fffef3,#cbccbf);padding:0;touch-action:none}
+#kbcase.arc #kb button.grey{background:linear-gradient(145deg,#c9cac3,#868880)}
+#kbcase.arc #kb button.red{background:linear-gradient(145deg,#f53823,#a80c06);color:white}
+#kbcase.arc #kb button.down{background:#12824e;color:white;transform:translateY(.2cqw)}
+#arcBadge{position:absolute;right:1.2%;top:3%;font:bold 1.42cqw/3.2cqw Georgia;text-align:center;width:16.6%;letter-spacing:.08em;color:#13542c;background:linear-gradient(110deg,#bea449,#f9e3a1,#b69638)}
+#arcPad{display:grid;place-items:center;touch-action:none;user-select:none;width:min(100%,340px);aspect-ratio:480/256;background:#80808015;border:1px dashed var(--muted);border-radius:7px;color:var(--muted);cursor:crosshair}
 </style>
 </head>
 <body>
@@ -202,7 +210,7 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
 <header>
   <h1><a href="https://github.com/andriodious/rp2350-8-bit-retro" target="_blank" rel="noopener" title="The project on GitHub"><span id="mname">RP2350</span> <span>8-bit Retro</span></a></h1>
   <div class="msel" id="msel" hidden title="Restart into another installed machine">
-    <span>Machine</span><button data-m="master">BBC Master</button><button data-m="beeb">BBC Model B</button><button data-m="c64">Commodore 64</button><button data-m="spectrum">ZX Spectrum</button>
+    <span>Machine</span><button data-m="master">BBC Master</button><button data-m="beeb">BBC Model B</button><button data-m="c64">Commodore 64</button><button data-m="spectrum">ZX Spectrum</button><button data-m="a3000">Acorn A3000</button>
   </div>
 </header>
 
@@ -257,7 +265,7 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
   </div>
 </section>
 <section>
-  <h2 class="indrive" title="The disc in the drive">Disc<span class="sep">·</span><span id="dname">…</span><span id="dnote"></span><button id="boot" title="Boot the disc in the drive (SHIFT+BREAK)">Boot</button></h2>
+  <h2 class="indrive" title="The disc in the drive">Disc<span class="sep">·</span><span id="dname">…</span><span id="dnote"></span><button id="adfsync" hidden>Retry save</button><button id="boot" title="Boot the disc in the drive (SHIFT+BREAK)">Boot</button></h2>
   <div class="discs">
     <select id="sthsel" title="Boot a disc from the Stairway to Hell archive (fetched by this browser, from the internet)"><option value="">Download game…</option></select>
     <select id="sdsel" title="Boot a disc image from the SD card"><option value="">SD card…</option></select>
@@ -289,6 +297,10 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
 
 <section>
   <h2>Keyboard</h2>
+  <details id="arcPointer" hidden><summary>Mouse</summary>
+    <div id="arcPad">Click to position the pointer</div>
+    <p>Left selects, middle opens the menu and right adjusts.</p>
+  </details>
   <div id="kbwrap"><div id="kbcase"><div id="kb"></div></div></div>
   <div class="row" id="capture-row" style="margin-top:10px">
     <button id="capture" title="Send your keyboard input to the selected machine">Use my keyboard</button>
@@ -484,7 +496,39 @@ function buildSpectrumKeyboard(){
  kb.appendChild(controls);
 }
 
+// Only the A3000 payload embeds the physical layout from keyboard.py.
+const arcKeys=/*LAYOUT*/[];
+const arcHid={Enter:40,Escape:41,Backspace:42,Tab:43,Space:44,Minus:45,Equal:46,BracketLeft:47,BracketRight:48,Backslash:49,Semicolon:51,Quote:52,Backquote:53,Comma:54,Period:55,Slash:56,CapsLock:57,PrintScreen:70,ScrollLock:71,Pause:72,Insert:73,Home:74,PageUp:75,Delete:76,End:77,PageDown:78,ArrowRight:79,ArrowLeft:80,ArrowDown:81,ArrowUp:82,NumLock:83,NumpadDivide:84,NumpadMultiply:85,NumpadSubtract:86,NumpadAdd:87,NumpadEnter:88,NumpadDecimal:99,IntlBackslash:100,NumpadEqual:103,ControlLeft:224,ShiftLeft:225,AltLeft:226,ControlRight:228,ShiftRight:229,AltRight:230};
+for(let i=0;i<26;i++)arcHid['Key'+String.fromCharCode(65+i)]=4+i;
+for(let i=1;i<=10;i++){arcHid['Digit'+i%10]=29+i;arcHid['Numpad'+i%10]=88+i;}
+for(let i=1;i<=12;i++)arcHid['F'+i]=57+i;
+const arcRows=[arcKeys.map(([name,hid,code])=>[name,code])];
+const arcPC=Object.fromEntries(Object.entries(arcHid).map(([key,hid])=>[key,arcKeys.find(k=>k[1]===hid)?.[2]]));
+const arcDefaults=[1,1,0,20,0,0,-1,-1,-1,-1,112,114,-1,113,-1,-1,-1,-1,-1];
+function buildArcKeyboard(){
+  kb.replaceChildren();
+  $('kbcase').className='arc';
+  $('kbcase').style.minWidth='700px';
+  const badge=document.createElement('span');badge.id='arcBadge';badge.textContent='Acorn A3000';kb.append(badge);
+  SHIFT=76;CTRL=59;latched.clear();
+  for(const [text,hid,code,x,y,w,c] of arcKeys){
+    const b=document.createElement('button');
+    b.textContent=text;b.className='k '+['','grey','red'][c];b.dataset.code=code;b.tabIndex=-1;
+    Object.assign(b.style,{left:(x+1)*100/94+'%',top:(y*4.35+1+(y?0.75:0))*100/28+'%',width:(w-.2)*100/94+'%',height:(hid===88?8.38:4.03)*100/28+'%'});
+    let pressed=false;
+    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);pressed=true;b.classList.add('down');keys([down(code)]);};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{if(pressed){pressed=false;b.classList.remove('down');keys([up(code)]);}};
+    kb.append(b);
+  }
+}
+$('arcPad').oncontextmenu=e=>e.preventDefault();
+$('arcPad').onpointerdown=e=>{
+  const r=e.currentTarget.getBoundingClientRect();
+  const x=Math.min(479,Math.floor(480*(e.clientX-r.left)/r.width)),y=Math.min(255,Math.floor(256*(e.clientY-r.top)/r.height));
+  if(e.button<=2)api('/api/pointer',[x,y,e.button+1].join(' ')).catch(e=>msg(e.message,'err'));
+};
 function buildKeyboard(machine) {
+if(machine==='a3000'){buildArcKeyboard();return;}
 releaseSpectrumControls();
 if(machine==='spectrum'){buildSpectrumKeyboard();return;}
 $('kbcase').classList.remove('spectrum');
@@ -571,6 +615,12 @@ const PC = {Escape: 0x70, Digit1: 0x30, Digit2: 0x31, Digit3: 0x11, Digit4: 0x12
   NumpadMultiply: 0x5b, NumpadDecimal: 0x4c, NumpadComma: 0x5c, NumpadEnter: 0x3c, NumLock: 0x5a};
 let capturing = false;
 const held = new Set();
+// Renew held keys before the firmware releases abandoned browser sessions.
+if(arcKeys.length)setInterval(()=>{
+  const active=new Set(held);
+  for(const b of kb.querySelectorAll('.k.down'))active.add(Number(b.dataset.code));
+  if(active.size)keys([...active].map(down));
+},1200);
 function flash(code, on) {
   document.querySelectorAll(`.k[data-code="${String(code)}"]`).forEach(k => k.classList.toggle('down', on));
 }
@@ -592,7 +642,7 @@ function releaseAll() {
 let lastEsc = 0;
 addEventListener('keydown', e => {
   if (!capturing || e.target.tagName === 'INPUT') return;
-  const code = (builtFor==='spectrum'?PC_ZX:builtFor==='c64'?PC_C64:PC)[e.code];
+  const code = (builtFor==='a3000'?arcPC:builtFor==='spectrum'?PC_ZX:builtFor==='c64'?PC_C64:PC)[e.code];
   if (code == null) return;
   e.preventDefault();
   if (e.code === 'Escape') {
@@ -606,7 +656,7 @@ addEventListener('keydown', e => {
   keys([down(code)]);
 });
 addEventListener('keyup', e => {
-  const code = (builtFor==='spectrum'?PC_ZX:builtFor==='c64'?PC_C64:PC)[e.code];
+  const code = (builtFor==='a3000'?arcPC:builtFor==='spectrum'?PC_ZX:builtFor==='c64'?PC_C64:PC)[e.code];
   if (code == null || !held.has(code)) return;
   e.preventDefault();
   held.delete(code);
@@ -626,6 +676,21 @@ const SHIFTED = {'!': 0x30, '"': 0x31, '#': 0x11, '$': 0x12, '%': 0x13, '&': 0x3
   '=': 0x17, '~': 0x18, '|': 0x78, '{': 0x38, '£': 0x28, '+': 0x57, '*': 0x48, '}': 0x58, '<': 0x66, '>': 0x67, '?': 0x68};
 function typeText(s) {
   const ev = [];
+  if(builtFor==='a3000'){
+    const plain=Object.fromEntries(arcRows[0].slice().reverse());
+    plain[' ']=arcPC.Space;plain['\n']=arcPC.Enter;
+    const shifted='!"£$%^&*()_+{}:@~<>?';
+    for(const ch of s){
+      const i=shifted.indexOf(ch);
+      const code=plain[i<0?ch.toUpperCase():"1234567890-=[];'£,./"[i]];
+      if(code===undefined)continue;
+      const mod=i>=0||/[A-Z]/.test(ch);
+      if(mod)ev.push(down(SHIFT));
+      ev.push(down(code),up(code));
+      if(mod)ev.push(up(SHIFT));
+    }
+    keys(ev);return;
+  }
   const plain=builtFor==='spectrum'?ZX_PLAIN:builtFor==='c64'?PLAIN_C64:PLAIN, shifted=builtFor==='spectrum'?{}:builtFor==='c64'?SHIFTED_C64:SHIFTED;
   for (const ch of s) {
     const u = ch.toUpperCase();
@@ -728,7 +793,7 @@ $('profilesave').onclick=()=>{
 };
 
 const BOARDS = {presto: 'Pimoroni Presto'};
-const MACHINES = {spectrum:'ZX Spectrum 48K',master: 'BBC Master', beeb: 'BBC Model B', c64: 'Commodore 64'};
+const MACHINES = {a3000:"Acorn A3000",spectrum:'ZX Spectrum 48K',master: 'BBC Master', beeb: 'BBC Model B', c64: 'Commodore 64'};
 let builtFor, switchingTo;
 let btFormMachine=null;
 const btLabels=['Up','Down','Left','Right','A','B','X','Y','Left shoulder','Right shoulder','Left trigger','Right trigger','Menu'];
@@ -736,8 +801,12 @@ function btBuildForm(machine,cfg) {
   if(btFormMachine===machine)return;
   btFormMachine=machine;
   $('btModeHelp').textContent=machine==='spectrum'?'Direction key assignments apply in Keyboard mode. Joystick mode uses Kempston; select Kempston in the game. Fire applies in Joystick mode; other button key assignments work in either mode.':'Direction key assignments apply in Keyboard mode. Fire applies in Joystick mode; other button key assignments work in either mode. Select the game’s joystick option when using Joystick mode.';
-  const rows=machine==='spectrum'?ZX_ROWS:machine==='c64'?ROWS_C64:machine==='master'?ROWS_MASTER:ROWS_BEEB;
-  const keys=new Map([[-1,'None'],[-2,'Joystick fire']]);
+  const rows=machine==='a3000'?arcRows:machine==='spectrum'?ZX_ROWS:machine==='c64'?ROWS_C64:machine==='master'?ROWS_MASTER:ROWS_BEEB;
+  const arc=machine==='a3000';
+  $('btPort').parentElement.hidden=arc;
+  $('btMode').options[1].textContent=arc?'Mouse':'Joystick';
+  if(arc)$('btModeHelp').textContent='Mouse mode moves the pointer. A selects, Y opens the RISC OS menu and B adjusts by default. Nimbus Menu always opens the Presto controls.';
+  const keys=arc?new Map([[-1,'None'],[112,'Select'],[113,'Menu'],[114,'Adjust']]):new Map([[-1,'None'],[-2,'Joystick fire']]);
   if(machine==='c64'){
     for(const [code,label] of [[71,'Cursor up'],[7,'Cursor down'],[66,'Cursor left'],[2,'Cursor right']])keys.set(code,label);
     // C64 function keys are drawn separately from ROWS_C64. Even F-keys
@@ -750,6 +819,7 @@ function btBuildForm(machine,cfg) {
     const label=document.createElement('label');label.textContent=name+' ';
     const select=document.createElement('select');select.id='btMap'+i;
     for(const [value,text] of keys)select.add(new Option(text,String(value)));
+    if(arc&&i===12){select.disabled=true;label.hidden=true;}
     label.append(select);box.append(label);
   });
   btSetForm(cfg||[0,machine==='c64'?2:1,0,15,0,0,...Array(13).fill(-1)]);
@@ -760,6 +830,7 @@ function btSetForm(c) {
   for(let i=0;i<13;i++)$('btMap'+i).value=c[6+i];
 }
 function btDefaults() {
+  if(btFormMachine==='a3000'){btSetForm(arcDefaults);return;}
   const c64=btFormMachine==='c64',zx=btFormMachine==='spectrum';
   btSetForm([1,c64?2:1,0,15,0,0,...(c64?[71,7,66,2]:zx?[10,5,26,25]:[0x39,0x29,0x19,0x79]),-2,-1,-1,-1,-1,-1,-1,-1,-1]);
 }
@@ -825,7 +896,7 @@ function hidKeyName(usage){
  return ({40:'Enter',41:'Escape',42:'Backspace',43:'Tab',44:'Space',45:'Minus',46:'Equals',47:'[',48:']',49:'Backslash',51:'Semicolon',52:'Quote',53:'Grave',54:'Comma',55:'Period',56:'Slash',57:'Caps Lock',74:'Home',76:'Delete',79:'Right',80:'Left',81:'Down',82:'Up',224:'Left Ctrl',225:'Left Shift',226:'Left Alt',227:'Left GUI',228:'Right Ctrl',229:'Right Shift',230:'Right Alt',231:'Right GUI'})[usage]||`Key ${usage}`;
 }
 function emulatorKeyName(machine,code){
- const rows=machine==='spectrum'?ZX_ROWS:machine==='c64'?ROWS_C64:machine==='master'?ROWS_MASTER:ROWS_BEEB;
+ const rows=machine==='a3000'?arcRows:machine==='spectrum'?ZX_ROWS:machine==='c64'?ROWS_C64:machine==='master'?ROWS_MASTER:ROWS_BEEB;
  for(const row of rows)for(const [name,key] of row)if(key===code)return name.replace(/\n/g,' ')||'Space';
  if(machine==='c64'){const i=[4,68,5,69,6,70,3,67].indexOf(code);if(i>=0)return 'F'+(i+1);}
  return `Key ${code}`;
@@ -866,10 +937,13 @@ function keyboardMappingsShow(s){
  else if(mappingSeen){mappingActive=false;mappingUsage=0;$('keyboardMappingCancel').hidden=true;$('keyboardMappingStatus').textContent='Capture ended. Add mapping to try again.';}
 }
 function show(s) {
+
   // Reject old requests before any panel (including diagnostics) changes.
   if(responseEpoch.has(s) && responseEpoch.get(s)!==machineEpoch)return;
   if(s.c64_failure && s.machine==='master')switchingTo=null;
   if(switchingTo && s.machine!==switchingTo)return;
+  const arc=s.machine==='a3000';
+  if(arc!==!!arcKeys.length){location.reload();return;}
 
  $('classicKeyboardPanel').hidden=!s.bluetooth_keyboard;
  if(status.machine&&status.machine!==s.machine){mappingActive=false;mappingUsage=0;mappingSeen=false;$('keyboardMappingCancel').hidden=true;}
@@ -926,6 +1000,13 @@ function show(s) {
     $('sdsel').title=zx?'Load a 48K snapshot or tape from the SD card':'Boot a disc image from the SD card';
     $('typeit').placeholder=zx?'Send individual Spectrum keys':c64?'LOAD"*",8,1':'CHAIN"ELITE"';
     $('soundon').title = `Play ${name} sound through the speaker`;
+    if(arc){
+      for(const id of ['turbo','drop','sthsel'])$(id).hidden=true;
+      $('vol').max=100;$('arcPointer').hidden=false;
+      $('boot').textContent='Restart';$('boot').title='Restart the Acorn A3000';
+      $('sdsel').title='Replace the disc in drive 0 with an 800 KiB ADF';
+      $('typeit').placeholder='Send text to RISC OS';
+    }
     $('mname').textContent = name;
     document.title = name + ' — RP2350 8-bit Retro';
   }
@@ -945,6 +1026,12 @@ function show(s) {
   const builtin = (s.builtin || '').replace(/^(\S )+\S$/, t => t.replace(/ /g, '')) || (s.machine==='c64'?'No disk mounted':'The built-in disc');   // "E L I T E": ELITE
   $('dname').textContent = s.disc ? s.disc.replace(/\.(ssd|dsd|d64|d81|t64)$/i, '') : builtin;
   $('dnote').textContent = s.machine==='c64'?(s.cartridge?.active?' · read-only cartridge':s.tape?.count?' · read-only T64 / P00':' · disk writes last this session'):'';
+  $('adfsync').hidden=!(arc && s.sd_save?.error);
+  if(arc){
+    $('dname').textContent=s.disc||'Drive 0 empty';
+    const save=s.sd_save;
+    $('dnote').textContent=!s.disc?'':save?.error?save.error:save?.pending?'saving to SD…':save?.enabled?(save.commits?'saved to SD':'read/write'):'drive 0, read-only';
+  }
   showFlash(s);
   showTape(s);
   const zxt=s.spectrum_tape;
@@ -969,11 +1056,12 @@ function show(s) {
   }
   const board = BOARDS[s.board] || s.board || 'the board';
   $('stats').innerHTML = `<span class="conn"><span class="dot ok"></span>Connected to ${esc(board)}</span>` +
+    (arc ? `<span class="group"><span>speed <b>${Number(s.speed)}%</b></span><span><b>${Number(s.mhz)}</b> MHz</span><span>clock <b>${s.ntp?'synced':'local'}</b></span></span>` :
     `<span class="group"><span>core 0 <b>${s.core0}%</b></span><span>core 1 <b>${s.core1}%</b></span>` +
-    `<span><b>${s.mhz}</b> MHz</span><span><b>${s.temp}</b> °C</span></span>` +
+    `<span><b>${s.mhz}</b> MHz</span><span><b>${s.temp}</b> °C</span></span>`) +
     `<a class="api" href="https://github.com/8bitkick/rp2350-bbc-micro/blob/main/docs/api.md" target="_blank" rel="noopener" title="The HTTP API: what this page does, for your own scripts">⚙</a>`;
   showApp(['c64','spectrum'].includes(s.machine)?null:s.app);
-  if (document.activeElement !== $('sdsel')) $('sdsel').value = [...$('sdsel').options].some(o => o.value === s.disc) ? s.disc : '';
+  if (arc || document.activeElement !== $('sdsel')) syncDiscSelection();
   const f = s.fetch || {state: 'idle'};
   if (f.state === 'downloading') progress(f.got, f.length, `Downloading on the RP2350… ${Math.round(f.got / 1024)} KB`);
   else if (watchingFetch && f.state === 'error') { watchingFetch = false; msg(f.error, 'err'); progress(); }
@@ -988,7 +1076,8 @@ let pollFails = 0, pollTimer;
 function pollSoon() { clearTimeout(pollTimer); pollTimer = setTimeout(poll, 250); }
 async function poll() {
   clearTimeout(pollTimer);
-  try { const sample=await api('/api/status', null, 'GET');trace('STATUS '+JSON.stringify({machine:sample.machine,firmware:sample.firmware,core0:sample.core0,core1:sample.core1,c64:sample.c64,c64_watchdog:sample.c64_watchdog,c64_audio:sample.c64_audio,c64_audio_hw:sample.c64_audio_hw,c64_failure:sample.c64_failure,drive1581:sample.drive1581,c64_net:sample.c64_net,network:sample.network,bluetooth:sample.bluetooth,c64_profile:sample.c64_profile,speed:sample.speed,mem:sample.mem,web:webPerfSummary()}));show(sample); pollFails = 0; }
+  const revision=mountRevision;
+  try { const sample=await api('/api/status', null, 'GET');if(revision!==mountRevision)return;trace('STATUS '+JSON.stringify({machine:sample.machine,firmware:sample.firmware,core0:sample.core0,core1:sample.core1,c64:sample.c64,c64_watchdog:sample.c64_watchdog,c64_audio:sample.c64_audio,c64_audio_hw:sample.c64_audio_hw,c64_failure:sample.c64_failure,drive1581:sample.drive1581,c64_net:sample.c64_net,network:sample.network,bluetooth:sample.bluetooth,c64_profile:sample.c64_profile,speed:sample.speed,mem:sample.mem,web:webPerfSummary()}));show(sample); pollFails = 0; }
   // one failed poll can be a dropped WiFi packet: only say so after two in a row
   catch (e) {
     trace('STATUS LOST: '+(e.name==='AbortError'?'no complete response within 4 seconds':e.message));
@@ -1050,6 +1139,12 @@ let brightTimer;
 $('bright').oninput = () => {
   clearTimeout(brightTimer);
   brightTimer = setTimeout(async () => show(await api('/api/ambient', 'bright=' + $('bright').value)), 150);
+};
+$('adfsync').onclick = async () => {
+  $('adfsync').disabled=true;
+  try { await api('/api/sd/sync'); await poll(); }
+  catch(e) { $('dnote').textContent=e.message; }
+  finally { $('adfsync').disabled=false; }
 };
 $('boot').onclick = () => api('/api/boot');
 const ejectCart=document.createElement('button');ejectCart.textContent='Eject cartridge';ejectCart.hidden=true;
@@ -1338,7 +1433,14 @@ async function moxonElite() {
   } catch (e) { progress(); msg(`Couldn't load Elite (${e.message})`, 'err'); }
 }
 
-let discRequest=0;
+let discRequest=0, mountRevision=0;
+function syncDiscSelection() {
+  const sel=$('sdsel'), arc=status.machine==='a3000';
+  const key=name=>arc ? (name || '').toLowerCase() : name;
+  const mounted=key(status.disc);
+  const value=[...sel.options].find(o=>key(o.value)===mounted)?.value || '';
+  if(sel.value!==value)sel.value=value;
+}
 async function listDiscs() {
   const epoch=machineEpoch, request=++discRequest;
   const current=()=>epoch===machineEpoch && request===discRequest;
@@ -1353,12 +1455,27 @@ async function listDiscs() {
     head(j.discs.length ? 'SD card…' : 'No disc images on the SD card');
     j.discs.sort((a, b) => a.name.localeCompare(b.name));
     for (const d of j.discs) sel.add(new Option(`${d.name}  (${Math.round(d.size / 1024)} KB)`, d.name));
-    sel.value = j.discs.some(d => d.name === status.disc) ? status.disc : '';
+    syncDiscSelection();
   } catch (e) { if(current())head('Couldn\'t read the SD card'); }
   finally {if(current())sel.disabled=false;}
 }
 $('sdsel').onchange = async () => {
   const name = $('sdsel').value;
+  if (status.machine==='a3000') {
+    const sel=$('sdsel'), epoch=machineEpoch;
+    // Drive 0 remains unchanged until the entire ADF has loaded successfully.
+    syncDiscSelection();
+    if (!name || sel.disabled) return;
+    sel.disabled=true;
+    try { msg(''); await api('/api/sd', name); }
+    catch(e) { if(epoch===machineEpoch)msg(e.message,'err'); }
+    if(epoch!==machineEpoch)return;
+    // Discard any pre-swap status still in flight and read back the actual mount.
+    ++mountRevision;
+    try { await poll(); }
+    finally { if(epoch===machineEpoch)sel.disabled=false; }
+    return;
+  }
   if (!name) return;
   try { msg(''); await api('/api/sd', name); } catch (e) { msg(e.message, 'err'); }
 };
@@ -1368,7 +1485,7 @@ poll();
 
 // --- the RP2350 application (status "app"): what it is, whether it runs and why not; folded
 // unless the viewer has unfolded it
-const APP_MACHINES = {master: 'BBC Master 128', beeb: 'BBC Model B', any: 'any machine'};
+const APP_MACHINES = {master: 'BBC Master 128', beeb: 'BBC Model B', a3000: 'Acorn A3000', any: 'any machine'};
 const APP_STATES = {running: 'Running', loaded: 'Starting', refused: 'Refused', off: 'Turned off', stopped: 'Stopped', none: 'None'};
 let appFold = null;
 try { appFold = localStorage.getItem('appFold'); } catch (e) {}
@@ -1401,7 +1518,7 @@ $('apphead').onclick = () => {
 function appMsg(text, cls = '') { $('appmsg').textContent = text; $('appmsg').className = cls; }
 function installApp(f) {
   if (!f) return;
-  if (!confirm(`Install ${f.name} in the plugin slot? The plugin there now is replaced, and the board restarts.`)) return;
+  if (!confirm(`Install ${f.name} in the shared plugin slot? Only install trusted native code. The plugin there now is replaced, and the board restarts.`)) return;
   const x = new XMLHttpRequest();
   x.open('POST', '/api/app');
   const p = $('appprog');
@@ -1410,7 +1527,7 @@ function installApp(f) {
   x.onload = async () => {
     p.hidden = true;
     const j = JSON.parse(x.responseText || '{}');
-    if (x.status !== 200) { appMsg(`Not installed: ${j.error || x.statusText}. The plugin slot is empty.`, 'err'); return; }
+    if (x.status !== 200) { appMsg(`Not installed: ${j.error || x.statusText}. Check the plugin status.`, 'err'); return; }
     const a = j.app || {};
     appMsg(`Installed ${a.name} ${a.version}: restarting…`, 'ok');
     const want = a.machine, t0 = Date.now();
@@ -1427,7 +1544,7 @@ function installApp(f) {
     }
     appMsg('Installed, but the board hasn\'t come back yet.', 'err');
   };
-  x.onerror = () => { p.hidden = true; appMsg('The upload failed: the plugin slot is left empty.', 'err'); };
+  x.onerror = () => { p.hidden = true; appMsg('The upload failed. Check the plugin status.', 'err'); };
   x.send(f);
 }
 $('appinstall').onclick = $('appadd').onclick = e => { e.stopPropagation(); $('appfile').click(); };
@@ -1447,13 +1564,26 @@ $('app').addEventListener('drop', e => {
 });
 
 // --- the app's own panel and log, every 2 s while unfolded
-let progTimer;
+let progTimer, programBusy=false;
+async function panelGet(path) {
+  const ac=new AbortController(), timer=setTimeout(()=>ac.abort(),6000);
+  try {
+    const r=await fetch(path,{signal:ac.signal});
+    return {ok:r.ok,status:r.status,data:r.ok?await r.json():null};
+  } finally {clearTimeout(timer);}
+}
 async function pollProgram() {
+  if(programBusy)return;
+  programBusy=true;
+  try {await updateProgram();} finally {programBusy=false;}
+}
+async function updateProgram() {
   clearTimeout(progTimer);
   if (['c64','spectrum'].includes(builtFor) || $('app').classList.contains('folded')) { progTimer = setTimeout(pollProgram, 2000); return; }
-  try { const r = await fetch('/api/app'); if (r.ok) { const a = await r.json(); $('applog').textContent = (a.log || []).slice().reverse().join('\n'); } } catch (e) {}
+  if(builtFor!=='a3000'||status?.app?.name!=='elite-agent')
+  try { const r = await panelGet('/api/app'); if (r.ok) { const a = r.data; $('applog').textContent = (a.log || []).slice().reverse().join('\n'); } } catch (e) {}
   let pj = null;
-  try { const r = await fetch('/api/program'); if (r.ok) pj = await r.json(); else if (r.status === 404) { $('program').hidden = true; progTimer = setTimeout(pollProgram, 5000); return; } } catch (e) {}
+  try { const r = await panelGet('/api/program'); if (r.ok) pj = r.data; else if (r.status === 404) { $('program').hidden = true; progTimer = setTimeout(pollProgram, 5000); return; } } catch (e) {}
   // (the plugin's own panel, if it has one, says what's going on: its raw USB log only without one)
   $('applog').hidden = !!pj;
   if (pj) {

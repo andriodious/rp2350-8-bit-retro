@@ -1,7 +1,9 @@
 #if MACHINE_BEEB && BEEBJIT_BANK_PROFILE
 #include "bank_profile.h"
 #endif
+#if !MACHINE_A3000
 #include "firmware_identity.h"
+#endif
 #include "c64_runtime_diag.h"
 #if NIMBUS_TEST
 #include "presto_bluetooth.h"
@@ -46,7 +48,11 @@
 // ---- Replies
 
 char *api_buffer(size_t *size) {
+    #if MACHINE_A3000
+    static _Alignas(4) char s_buf[5120];
+#else
     static char s_buf[8192];
+#endif
     *size = sizeof s_buf;
     return s_buf;
 }
@@ -85,6 +91,78 @@ int api_json_str(char *out, size_t size, const char *s) {
     return (int) o;
 }
 
+// what it is (GET /api/app, "!app"); "on" (POST /api/app/on, "!app on"): let one the app guard
+// turned off run again, from the next boot; "remove" (POST /api/app/remove, DELETE /api/app,
+// "!app remove"): erase the slot's. (Installing: POST /api/app with the image, presto_net.c, or
+// "!app install <size>" over USB, frontend.c: both app.c's app_install_*.)
+static void cmd_app(api_req_t *r) {
+    if (!strcmp(r->args, "on")) {
+        if (!app_turn_on()) {
+            api_error(r, 500, "the setting couldn't be written");
+            return;
+        }
+        if (!r->json) printf("APP on: it runs from the next boot\n");
+    } else if (!strcmp(r->args, "remove")) {
+        if (!app_remove()) {
+            api_error(r, 409, "no app to remove (or one built in, or installing)");
+            return;
+        }
+    } else if (r->args[0]) {
+        api_error(r, 400, "app [on|remove|install <size>]");
+        return;
+    }
+    if (r->json) {
+        app_json(r->out, (uint32_t) r->size, true);
+        r->code = 200;
+    } else {
+        size_t size;
+        char *j = api_buffer(&size);
+        app_text(j, (uint32_t) size);
+        printf("%s\n", j);
+    }
+}
+
+static void cmd_app_on(api_req_t *r) {
+    r->args = "on";
+    cmd_app(r);
+}
+
+static void cmd_app_remove(api_req_t *r) {
+    r->args = "remove";
+    cmd_app(r);
+}
+
+static void cmd_program(api_req_t *r) {
+    const char *pj = app_program_json();
+    if (!pj) {
+        api_error(r, 404, "no program built in");
+        return;
+    }
+    if (r->json) api_reply(r, 200, "%s", pj);
+    else printf("PROGRAM %s\n", pj);
+}
+
+// a command for the program: {"reply": "..."}
+static void cmd_command(api_req_t *r) {
+    char cmd[256], reply[256] = "";
+    snprintf(cmd, sizeof cmd, "%s", r->args);
+    for (char *e = cmd + strlen(cmd); e > cmd && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' ');) *--e = 0;
+    if (!app_command(cmd, reply, sizeof reply)) {
+        api_error(r, 404, "command not taken");
+        return;
+    }
+    if (r->json) {
+        char q[300];
+        api_json_str(q, sizeof q, reply);
+        api_reply(r, 200, "{\"reply\":%s}", q);
+    } else if (reply[0]) {
+        printf("%s\n", reply);
+    }
+}
+
+#if MACHINE_A3000
+#include "a3000_api.inc"
+#else
 // "1" on, "0" off, anything else toggles
 static bool flag(const char *args, bool now) {
     while (*args == ' ') args++;
@@ -473,7 +551,7 @@ static void cmd_machine(api_req_t *r) {
         return;
     }
     if (system_slot(want) < 0) {
-        api_error(r, 400, "no such machine (master, beeb, c64 or spectrum)");
+        api_error(r, 400, "no such machine (master, beeb, c64, spectrum or a3000)");
         return;
     }
 #if NIMBUS_TEST
@@ -706,75 +784,6 @@ static void cmd_sound(api_req_t *r) {
 
 // ---- The app run alongside the machine (app.c)
 
-// what it is (GET /api/app, "!app"); "on" (POST /api/app/on, "!app on"): let one the app guard
-// turned off run again, from the next boot; "remove" (POST /api/app/remove, DELETE /api/app,
-// "!app remove"): erase the slot's. (Installing: POST /api/app with the image, presto_net.c, or
-// "!app install <size>" over USB, frontend.c: both app.c's app_install_*.)
-static void cmd_app(api_req_t *r) {
-    if (!strcmp(r->args, "on")) {
-        if (!app_turn_on()) {
-            api_error(r, 500, "the setting couldn't be written");
-            return;
-        }
-        if (!r->json) printf("APP on: it runs from the next boot\n");
-    } else if (!strcmp(r->args, "remove")) {
-        if (!app_remove()) {
-            api_error(r, 409, "no app to remove (or one built in, or installing)");
-            return;
-        }
-    } else if (r->args[0]) {
-        api_error(r, 400, "app [on|remove|install <size>]");
-        return;
-    }
-    if (r->json) {
-        app_json(r->out, (uint32_t) r->size, true);
-        r->code = 200;
-    } else {
-        size_t size;
-        char *j = api_buffer(&size);
-        app_text(j, (uint32_t) size);
-        printf("%s\n", j);
-    }
-}
-
-static void cmd_app_on(api_req_t *r) {
-    r->args = "on";
-    cmd_app(r);
-}
-
-static void cmd_app_remove(api_req_t *r) {
-    r->args = "remove";
-    cmd_app(r);
-}
-
-static void cmd_program(api_req_t *r) {
-    const char *pj = app_program_json();
-    if (!pj) {
-        api_error(r, 404, "no program built in");
-        return;
-    }
-    if (r->json) api_reply(r, 200, "%s", pj);
-    else printf("PROGRAM %s\n", pj);
-}
-
-// a command for the program: {"reply": "..."}
-static void cmd_command(api_req_t *r) {
-    char cmd[256], reply[256] = "";
-    snprintf(cmd, sizeof cmd, "%s", r->args);
-    for (char *e = cmd + strlen(cmd); e > cmd && (e[-1] == '\n' || e[-1] == '\r' || e[-1] == ' ');) *--e = 0;
-    if (!app_command(cmd, reply, sizeof reply)) {
-        api_error(r, 404, "command not taken");
-        return;
-    }
-    if (r->json) {
-        char q[300];
-        api_json_str(q, sizeof q, reply);
-        api_reply(r, 200, "{\"reply\":%s}", q);
-    } else if (reply[0]) {
-        printf("%s\n", reply);
-    }
-}
-
 #if NIMBUS_TEST
 #if BT_KEYBOARD_DISCOVERY
 static void cmd_keyboard_discovery(api_req_t *r){keyboard_discovery_json(r->out,r->size);}
@@ -883,6 +892,7 @@ static const api_cmd_t s_cmds[] = {
     {"command", NULL, true, cmd_command},
 };
 
+#endif
 const api_cmd_t *api_find(const char *name) {
     for (size_t i = 0; i < sizeof s_cmds / sizeof s_cmds[0]; i++) {
         if (!strcmp(name, s_cmds[i].name)) return &s_cmds[i];

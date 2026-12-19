@@ -8,7 +8,7 @@ import tempfile
 root = Path(__file__).resolve().parents[2]
 api = (root/'src/common/api/api.c').read_text()
 route = "\n".join(line for line in api.splitlines() if '{"flash-save"' in line or '{"flash-flush"' in line)
-router = (api[api.index("char *api_buffer"):api.index("// \"1\" on")] +
+router = (api[api.index("char *api_buffer"):api.index('// what it is (GET /api/app')] +
           'static const api_cmd_t s_cmds[] = {\n' + route + '\n};\n' +
           api[api.index('const api_cmd_t *api_find('):])
 with tempfile.TemporaryDirectory() as t:
@@ -18,12 +18,24 @@ with tempfile.TemporaryDirectory() as t:
     (tmp/'pico/stdlib.h').touch()
     (tmp/'hardware').mkdir()
     (tmp/'hardware/flash.h').write_text('#define FLASH_SECTOR_SIZE 4096\n')
-    # E.JAMESON from the native Model B disc menu, Y, 2, Return, 0.
-    beeb = bytes.fromhex('0014ad4a5a480253b7000003e84620000f000000000016000000000000000000000000000000000000000000000000000000000300100f1100031c0e00000a00113a07090800000000400aa3')
-    # Master Elite Ra checkpoint, excluding the eight-byte in-memory name.
-    master = bytes.fromhex('000c874a5a480253b7000058a64608008f8f000000002514'
-                           '0000000f000000000000000009150100ffff0001000000000000710300001117'
-                           '150f002d00001a000b3c00000000b03900001ab3')
+    # Generate test records with a fixed galaxy seed and no personal save data.
+    def record(x, y, credits, kills=0, fraction=0):
+        b = bytearray(76)
+        b[1:3] = bytes([x, y])
+        b[3:9] = bytes.fromhex('4a5a480253b7')
+        b[9:13] = credits.to_bytes(4, 'big')
+        b[50] = fraction
+        b[71:73] = kills.to_bytes(2, 'little')
+        a, carry = 73, 0
+        for i in range(73, 0, -1):
+            total = a + b[i-1] + carry
+            carry = total >> 8
+            a = (total & 255) ^ b[i]
+        b[74:76] = bytes([a ^ 0xa9, a])
+        return bytes(b)
+
+    beeb = record(20, 173, 1000)
+    master = record(12, 135, 22694, 57, 100)
     for machine, data in [('master',master), ('beeb',beeb)]:
         assert len(data) == 76
         (tmp/'cmdr').write_bytes(data.ljust(256,b'\x00'))
@@ -36,7 +48,9 @@ with tempfile.TemporaryDirectory() as t:
                         '-fsanitize=address,undefined','-fno-sanitize-recover=all',
                         '-DMACHINE_'+machine.upper()+'=1','-I'+str(tmp),'-Isrc/common','-Isrc/common/api',
                         'tests/flash_save/test.c','src/common/api/flash_save.c','-o',tmp/'check'],cwd=root,check=True)
-        output = subprocess.check_output([tmp/'check',builtin,image,'.github/release/JAMESON.cmdr'],cwd=root,text=True)
+        saved = record(2, 90, 1250).ljust(256, b'\x00')
+        (tmp/'fixture').write_bytes(saved)
+        output = subprocess.check_output([tmp/'check',builtin,image,tmp/'fixture'],cwd=root,text=True)
         assert 'PASS flash flush' in output
         rows = {k:json.loads(v) for k,v in (s.split(' ',1) for s in output.splitlines() if ' {' in s)}
         import zlib
@@ -56,7 +70,6 @@ with tempfile.TemporaryDirectory() as t:
         for k in ('first','waiting','hour','slot'):
             print(k,rows[k])
         first, hour = rows['first'], rows['hour']
-        saved = (root/'.github/release/JAMESON.cmdr').read_bytes()
         assert first['state']=='found' and first['commits']==1
         assert first['crc32']==crc(image.read_bytes()[256*(image.read_bytes()[271]+(image.read_bytes()[270]&3)*256):][:256])
         assert rows['waiting']==dict(first,pending=True)
@@ -106,7 +119,7 @@ with tempfile.TemporaryDirectory() as t:
     local.write_bytes(b'123456780')
     assert not check_save.inspect('http://test','$.SLOT001',local)['matches_reference']
     assert check_save.elite_info(master)==dict(location='Ra',galaxy=1,credits=2269.4,tally=57.4)
-    assert check_save.inspect('http://test',agent=True)['matched_commander']['location']=='Anisus'
+    assert check_save.inspect('http://test',agent=True)['matched_commander']['location']=='Tibedied'
     rows['prefix']['crc32']='00000000'
     mismatch=check_save.inspect('http://test',agent=True)
     assert not mismatch['matches_reference'] and 'matched_commander' not in mismatch

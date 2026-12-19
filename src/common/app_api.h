@@ -39,6 +39,7 @@
 // At the next 4 KiB boundary is a Master BAPP, then a Model B BAPP at the
 // next 4 KiB boundary after it. Each is linked at its own in-slot address.
 // The installer checks all three CRCs. Legacy loaders reject the new ID.
+#define APP_ACORN_TRIO 0x105u
 #define APP_BBC_PAIR 0x103u
 #define APP_PAIR_ALIGN 4096u
 #define APP_SLOT_OFFSET 0x00e00000u
@@ -49,6 +50,10 @@
 // upwards from APP_BEEB_RAM_BASE, between the fixed JIT and the large allocator.
 #define APP_BEEB_RAM_BASE 0x11410000u
 #define APP_BEEB_RAM_MAX (40 * 1024)
+// Presto A3000 reserved PSRAM. The HTTP pool ends before this staging area.
+#define APP_ARC_STAGE 0x11640000u
+#define APP_ARC_RAM_BASE (APP_ARC_STAGE + APP_SLOT_SIZE)
+#define APP_ARC_RAM_MAX (256u * 1024u)
 #define APP_RAM_TOP 0x20080000u
 #define APP_RAM_MAX (72 * 1024)
 // the stack an app's entry points can count on (core 0's, in SCRATCH_Y)

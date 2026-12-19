@@ -94,6 +94,8 @@ static const char *model_name(uint32_t m) {
     case MACHINE_MODEL_BBC_B: return "BBC Model B";
     case MACHINE_MODEL_BBC_B_PLUS: return "BBC Model B+";
     case MACHINE_MODEL_MASTER_128: return "BBC Master 128";
+    case MACHINE_MODEL_A3000: return "Acorn A3000";
+    case APP_ACORN_TRIO: return "BBC Master, Model B and A3000";
     case APP_BBC_PAIR: return "BBC Master 128 and Model B";
     case 0: return "any machine";
     default: return "an unknown machine";
@@ -101,7 +103,11 @@ static const char *model_name(uint32_t m) {
 }
 static const char *model_id(uint32_t m) {
     // The web install response must keep the current BBC selected on restart.
-    if (m == APP_BBC_PAIR) {
+    if (m == MACHINE_MODEL_A3000) return "a3000";
+    if (m == APP_BBC_PAIR || m == APP_ACORN_TRIO) {
+#if MACHINE_A3000
+        if (m == APP_ACORN_TRIO) return "a3000";
+#endif
 #if MACHINE_MASTER
         return "master";
 #elif MACHINE_BEEB
@@ -147,6 +153,7 @@ static bool in_image(uint32_t base, uint32_t at, uint32_t size, uint32_t image_s
 // The first sector stays in RAM during an upload. All child headers and code
 // are in flash. Check lengths before computing the next offset, even during
 // the early heap reservation before the full CRC check.
+#include "arc_slot.inc"
 static bool pair_child(const struct app_header *h, const struct app_header *outer,
                        uint32_t model, uint32_t offset) {
     if (h->magic != APP_MAGIC || h->api_version != APP_API_VERSION ||
@@ -160,6 +167,8 @@ static bool pair_child(const struct app_header *h, const struct app_header *oute
         return false;
     if (h->disc_size && !in_image(base + sizeof *h, h->disc_load, h->disc_size, h->image_size - sizeof *h))
         return false;
+    if (model == MACHINE_MODEL_A3000)
+        return !arc_layout_at(h,offset);
     uint32_t limit = model == MACHINE_MODEL_BBC_B ? APP_BEEB_RAM_MAX : APP_RAM_MAX;
     if (h->data_size > limit || h->bss_size > limit - h->data_size) return false;
     if (h->data_size || h->bss_size) {
@@ -179,7 +188,8 @@ static bool pair_child(const struct app_header *h, const struct app_header *oute
 }
 
 static const struct app_header *select_image(const struct app_header *outer, const uint8_t *slot, uint32_t model) {
-    if (outer->machine != APP_BBC_PAIR) return outer;
+    bool trio = outer->machine == APP_ACORN_TRIO;
+    if (!trio && outer->machine != APP_BBC_PAIR) return outer;
     if (outer->magic != APP_MAGIC || outer->api_version != APP_API_VERSION ||
         outer->header_size != sizeof *outer || outer->image_size > APP_SLOT_SIZE ||
         outer->image_size < APP_PAIR_ALIGN + sizeof *outer) return NULL;
@@ -188,8 +198,15 @@ static const struct app_header *select_image(const struct app_header *outer, con
     uint32_t next = (APP_PAIR_ALIGN + master->image_size + APP_PAIR_ALIGN - 1) & ~(APP_PAIR_ALIGN - 1);
     if (next > outer->image_size - sizeof *outer) return NULL;
     const struct app_header *beeb = (const struct app_header *)(slot + next);
-    if (!pair_child(beeb, outer, MACHINE_MODEL_BBC_B, next) ||
-        beeb->image_size != outer->image_size - next) return NULL;
+    if (!pair_child(beeb, outer, MACHINE_MODEL_BBC_B, next)) return NULL;
+    if (trio) {
+        uint32_t off = (next + beeb->image_size + APP_PAIR_ALIGN - 1) & ~(APP_PAIR_ALIGN - 1);
+        if (off > outer->image_size - sizeof *outer) return NULL;
+        const struct app_header *arc = (const struct app_header *)(slot + off);
+        if (!pair_child(arc,outer,MACHINE_MODEL_A3000,off) ||
+            arc->image_size != outer->image_size - off) return NULL;
+        if (model == MACHINE_MODEL_A3000) return arc;
+    } else if (beeb->image_size != outer->image_size - next) return NULL;
     return model == MACHINE_MODEL_MASTER_128 ? master : model == MACHINE_MODEL_BBC_B ? beeb : NULL;
 }
 
@@ -253,7 +270,9 @@ char *app_heap_limit(void) {
 }
 
 static void app_ram_release(void) {}
-#if MACHINE_BEEB
+#if MACHINE_A3000
+static bool ram_fits(const struct app_header *h) { return h->ram_base == APP_ARC_RAM_BASE; }
+#elif MACHINE_BEEB
 // Boot-time reservation only. The emulator can keep pointers into the following
 // region, so even a refused upload cannot move it until a restart.
 static uint32_t s_psram_reserved;
@@ -307,6 +326,10 @@ static bool check_slot(const struct app_header *h, uint32_t offset, uint32_t mod
         refuse("refused", "built for the %s, this is the %s", model_name(h->machine), model_name(model));
         return false;
     }
+#if MACHINE_A3000
+    const char *error=arc_layout_at(h,offset);
+    if (error) { refuse("refused","%s",error); return false; }
+#endif
     if (h->crc == system_app_off()) {
         if (s_overflowed) refuse("off", "it overflowed core 0's stack at the last boot (\"!app on\" to try again)");
         else refuse("off", "it stopped the machine at the last boot (\"!app on\" to try again)");
@@ -316,6 +339,8 @@ static bool check_slot(const struct app_header *h, uint32_t offset, uint32_t mod
     const uint32_t ram = APP_RAM_MAX;
 #elif MACHINE_BEEB
     const uint32_t ram = s_psram_reserved;
+#elif MACHINE_A3000
+    const uint32_t ram = APP_ARC_RAM_MAX;
 #else
     const uint32_t ram = 0;
 #endif
@@ -367,7 +392,7 @@ static void load(uint32_t model, const uint8_t **disc, uint32_t *disc_size) {
         const uint8_t *slot = (const uint8_t *) APP_SLOT_XIP;
         const struct app_header *h = select_image((const struct app_header *)slot, slot, model);
         if (!h) {
-            refuse("refused", "invalid BBC plugin package");
+            refuse("refused", "invalid Acorn plugin package");
             return;
         }
         if (died && died == h->crc) {
@@ -408,11 +433,23 @@ void app_load(uint32_t model, const uint8_t **disc, uint32_t *disc_size) {
 static inline void enter(void) { boot_guard_app_enter(s_id); }
 static inline void leave(void) { boot_guard_app_leave(); }
 
+#if MACHINE_A3000
+extern bool arc_turbo_get(void);
+extern void arc_turbo_set(bool);
+extern void arc_audio_mute_ms(uint16_t);
+extern void arc_notes_off(void);
+#endif
 static void start(const struct machine_hook_io *io) {
     s_started = true;
     s_api = (struct app_api) {
         .version = APP_API_VERSION, .size = sizeof s_api, .io = io, .log = api_log, .time_us = api_time_us,
+#if MACHINE_A3000
+        .turbo_get = arc_turbo_get, .turbo_set = arc_turbo_set,
+        .ram = s_builtin ? NULL : (void *) APP_ARC_RAM_BASE,
+        .ram_size = s_builtin ? 0 : s_app->data_size + s_app->bss_size,
+#else
         .turbo_get = machine_turbo_get, .turbo_set = machine_turbo_set,
+#endif
 #if APP_RAM
         .ram = s_builtin ? NULL : (void *) s_app->ram_base, .ram_size = s_builtin ? 0 : APP_RAM_TOP - s_app->ram_base,
 #elif MACHINE_BEEB
@@ -423,7 +460,7 @@ static void start(const struct machine_hook_io *io) {
     // the watchdog for its first minute, unless the machine runs one of its own (the boot guard's
     // builds: the Model B). (Not by its enable bit: a watchdog reboot leaves that set, its tick
     // stopped.)
-#if !BOOT_GUARD
+#if !BOOT_GUARD && !defined(A3000_HANG_TRAP)
     watchdog_enable(8000, true);
     s_probation = APP_PROBATION;
 #endif
@@ -431,12 +468,20 @@ static void start(const struct machine_hook_io *io) {
     bool ok = !s_app->init || s_app->init(&s_api);
     leave();
     if (!ok) {
+#if MACHINE_A3000
+        arc_turbo_set(false);
+        arc_audio_mute_ms(0); arc_notes_off();
+        extern void arc_release_plugin_keys(void);
+        arc_release_plugin_keys();
+        if (s_probation) { watchdog_disable(); s_probation=0; }
+#endif
         refuse("stopped", "it wouldn't start (its log says why)");
         return;
     }
     snprintf(s_state, sizeof s_state, "running");
 }
 
+bool app_active(void) { return s_app != NULL; }
 void app_frame(struct machine_hook_io *io) {
     io->frame++;
     if (!s_app) return;
@@ -476,6 +521,15 @@ const struct machine_boot_image *app_boot_image(void) {
     enter();
     const struct machine_boot_image *im = s_app->boot_image();
     leave();
+#if MACHINE_A3000
+    // A loaded A3000 plugin supplies immutable artwork in its own XIP image.
+    if(im && !s_builtin){
+        uint32_t base=(uintptr_t)s_app;
+        if(((uintptr_t)im&3) || !in_image(base,(uintptr_t)im,sizeof *im,s_app->image_size) ||
+           im->w!=480 || im->h!=256 ||
+           !in_image(base,(uintptr_t)im->px,480*256/2,s_app->image_size))return NULL;
+    }
+#endif
     return im;
 }
 
@@ -494,13 +548,23 @@ static void stop_app(const char *state) {
         watchdog_disable();
         s_probation = 0;
     }
+#if MACHINE_A3000
+    arc_turbo_set(false);
+    arc_audio_mute_ms(0); arc_notes_off();
+    extern void arc_release_plugin_keys(void);
+    arc_release_plugin_keys();
+#else
     if (s_app)
         for (int row = 0; row < 8; row++)           // (the BBC's matrix: 8 rows of 10)
             for (int col = 0; col < 10; col++) machine_key(row << 4 | col, false);
+#endif
     s_app = NULL;
     snprintf(s_state, sizeof s_state, "%s", state);
 }
 
+#if MACHINE_A3000
+#include "arc_install.inc"
+#else
 static void install_free(void) {
     free(s_in.sector);
     free(s_in.first);
@@ -590,7 +654,7 @@ bool app_install_end(char *why, uint32_t why_size) {
     else if (h->magic != APP_MAGIC) no = "it's not an app (no header)";
     else if (h->api_version != APP_API_VERSION) no = "it's for another app API version";
     else if (h->header_size < sizeof (struct app_header) || h->image_size != s_in.size) no = "its size isn't its header's";
-    else if (h->machine != 0 && h->machine != MACHINE_MODEL_MASTER_128 && h->machine != MACHINE_MODEL_BBC_B && h->machine != APP_BBC_PAIR) no = "it's for a machine there isn't";
+    else if (h->machine != 0 && h->machine != MACHINE_MODEL_MASTER_128 && h->machine != MACHINE_MODEL_BBC_B && h->machine != APP_BBC_PAIR && h->machine != APP_ACORN_TRIO) no = "it's for a machine there isn't";
     else {
         // the CRC: the header's sector as it came, the rest as the flash has it now
         const uint8_t *raw = (const uint8_t *) (XIP_NOCACHE_NOALLOC_NOTRANSLATE_BASE + APP_SLOT_OFFSET);
@@ -601,13 +665,15 @@ bool app_install_end(char *why, uint32_t why_size) {
         c = ~crc32_add(c, raw + first, s_in.size - first);
         if (c != h->crc) no = "its CRC is wrong (damaged on the way?)";
     }
-    if (!no && h->machine == APP_BBC_PAIR) {
+    if (!no && (h->machine == APP_BBC_PAIR || h->machine == APP_ACORN_TRIO)) {
         const uint8_t *raw = mem_flash_ptr(APP_SLOT_OFFSET);
         const struct app_header *master = select_image(h, raw, MACHINE_MODEL_MASTER_128);
         const struct app_header *beeb = select_image(h, raw, MACHINE_MODEL_BBC_B);
-        if (!master || !beeb || image_crc((const uint8_t *)master, master->image_size) != master->crc ||
+        const struct app_header *arc = select_image(h,raw,MACHINE_MODEL_A3000);
+        if ((h->machine == APP_ACORN_TRIO && (!arc || image_crc((const uint8_t *)arc,arc->image_size)!=arc->crc)) ||
+            !master || !beeb || image_crc((const uint8_t *)master, master->image_size) != master->crc ||
             image_crc((const uint8_t *)beeb, beeb->image_size) != beeb->crc)
-            no = "invalid BBC plugin package";
+            no = "invalid Acorn plugin package";
     }
     if (!no && !mem_flash_write_sector(APP_SLOT_OFFSET, s_in.first, FLASH_SECTOR_SIZE)) no = "the flash couldn't be written";
     if (no) {
@@ -624,6 +690,8 @@ bool app_install_end(char *why, uint32_t why_size) {
     snprintf(s_why, sizeof s_why, "restarting into it");
     return true;
 }
+
+#endif
 
 void app_usb_install(const char *args) {
     // "<size>", then exactly <size> bytes of the image (presto.py app install)
@@ -719,6 +787,8 @@ void app_json(char *o, uint32_t size, bool full) {
         const uint32_t ram_size = APP_RAM_MAX;
 #elif MACHINE_BEEB
         const uint32_t ram_size = APP_BEEB_RAM_MAX;
+#elif MACHINE_A3000
+        const uint32_t ram_size = APP_ARC_RAM_MAX;
 #else
         const uint32_t ram_size = 0;
 #endif

@@ -1,9 +1,15 @@
 // A bounded power-on banner. The upload staging area is idle until the HTTP
 // listener is enabled after this function returns. No permanent framebuffer RAM.
 #include "boot_banner.h"
+#include "boot_colours.h"
 #include "c64_runtime_diag.h"
 #include "board.h"
+#if MACHINE_A3000
+#include "platform.h"
+#define DRIVE_IMAGE_MAX 819200u
+#else
 #include "drive.h"
+#endif
 #include "machine_if.h"
 #include "net_if.h"
 #include "pico/stdlib.h"
@@ -114,16 +120,23 @@ static void read_status(char *value, size_t size, char *line, size_t line_size) 
     snprintf(line, line_size, "JOYSTICK: DISABLED IN BUILD");
 #endif
 }
-static void status(uint32_t *fb, const char *value, const char *line) {
+#if !MACHINE_A3000
+static void status(uint32_t *fb, const char *value, const char *line, bool online) {
     // Only rewrite status rows; the logo and build text stay stable.
     for (int y = 110; y < 180; y++) memset(fb + y * BOARD_DISPLAY_ROW_WORDS, 0, ROW_BYTES - 4);
     text(fb, 20, 114, "DHCP IP ADDRESS");
+    text_ink=boot_status_ink(false,value,online);
     text(fb, 20, 127, value);
     const char *second = strchr(line, '\n');
     char first[64];
     snprintf(first, sizeof first, "%.*s", second ? (int)(second-line) : (int)strlen(line), line);
+    text_ink=boot_status_ink(true,first,false);
     text(fb, 20, 155, first);
-    if(second)text(fb, 20, 168, second+1);
+    if(second){
+        text_ink=boot_status_ink(true,second+1,false);
+        text(fb, 20, 168, second+1);
+    }
+    text_ink=7;
 }
 static void retire_display_table(void) {
     uint32_t frame = board_display_frames();
@@ -193,7 +206,11 @@ void boot_banner_show(void) {
     text(fb, 20, 216, "STARTING EMULATOR...");
     char value[48], line[64], last_value[48], last_line[64];
     read_status(value, sizeof value, line, sizeof line);
-    status(fb, value, line);
+    bool online=false;
+#if BOARD_HAS_NET
+    online=net_boot_has_address();
+#endif
+    status(fb, value, line, online);
     strcpy(last_value, value); strcpy(last_line, line);
     // Never expose an old emulator scanline/cursor while changing row tables.
     board_display_backlight(0);
@@ -222,7 +239,10 @@ void boot_banner_show(void) {
         if (strcmp(value, last_value) || strcmp(line, last_line)) {
             unsigned next = active ^ 1u;
             memcpy(buffers[next], buffers[active], BANNER_ROWS * ROW_BYTES);
-            status(buffers[next], value, line);
+#if BOARD_HAS_NET
+            online=net_boot_has_address();
+#endif
+            status(buffers[next], value, line, online);
             if(!boot_rows_pack(buffers[next],banks+next*BOOT_BANK_ROWS*BOARD_DISPLAY_ROW_WORDS,tables[next]))break;
             board_display_set_rows(tables[next]);
             // The previous buffer must leave DMA before it can be drawn into.
@@ -259,11 +279,16 @@ restore_banner:
     free(rows);
 }
 
+#endif
 #if BOOT_STATUS_TRIAL
 #include "boot_button.h"
 #include "system.h"
 #include "api/api.h"
+#if MACHINE_A3000
+#define RETRO_IMAGE_ID "A3000 R05"
+#else
 #include "firmware_identity.h"
+#endif
 #if NIMBUS_TEST
 #include "controller.h"
 #endif
@@ -290,7 +315,7 @@ static bool chooser, chooser_dirty, title_limit, fire_armed;
 static bool machine_chooser;
 static bool touch_select;
 static unsigned machine_selected;
-static const char *const machine_ids[]={"master","beeb","c64","spectrum"};
+static const char *const machine_ids[]={"master","beeb","c64","spectrum","a3000"};
 static int held_direction;
 static uint32_t repeat_at;
 static void *title_iterator;
@@ -320,7 +345,7 @@ static bool joystick_state(unsigned *directions,bool *fire) {
 static void machines_begin(void) {
     titles_end();chooser=false;machine_chooser=system_launched();
     machine_selected=0;
-    for(unsigned i=0;i<4;i++)if(!strcmp(machine_name(),machine_ids[i]))machine_selected=i;
+    for(unsigned i=0;i<5;i++)if(!strcmp(machine_name(),machine_ids[i]))machine_selected=i;
     held_direction=0;fire_armed=false;chooser_dirty=true;
 }
 static int title_compare(const void *a,const void *b){return strcasecmp(a,b);}
@@ -362,6 +387,9 @@ static void titles_poll(void) {
 }
 
 static bool status_allocate(void) {
+#if MACHINE_A3000
+    return board_psram_size() >= (8u<<20);
+#else
     if (runtime_rows) return true;
     if (!board_display_get_rows() || !board_psram() || board_psram_size() < BOARD_STATUS_BYTES) return false;
     runtime_rows = malloc(2 * (BOARD_DISPLAY_HEIGHT + 1) * sizeof *runtime_rows);
@@ -373,6 +401,7 @@ static bool status_allocate(void) {
     if(!status_sram){free(runtime_rows);runtime_rows=NULL;return false;}
 #endif
     return true;
+#endif
 }
 
 static void box(uint32_t *fb,int x,int y,int w,int h,unsigned fill,unsigned edge) {
@@ -416,8 +445,8 @@ static void status_draw(unsigned buffer) {
     char line[64];
     if(machine_chooser) {
         centred_text(fb,8,"CONFIGURATION",true);
-        const char *labels[]={"BBC MASTER","BBC MICRO","COMMODORE 64","ZX SPECTRUM"};
-        for(unsigned i=0;i<4;i++)ui_button(fb,12+(i%2)*234,28+(i/2)*34,222,30,labels[i],i==machine_selected?3:0);
+        const char *labels[]={"BBC MASTER","BBC MICRO","COMMODORE 64","ZX SPECTRUM","ACORN A3000"};
+        for(unsigned i=0;i<5;i++)ui_button(fb,12+(i%3)*154,28+(i/3)*34,148,30,labels[i],i==machine_selected?3:0);
         bool on,led,locks;unsigned vol,bright;
         audio_get(&on,&vol);board_leds_get(&led,&bright,&locks);
         ui_button(fb,12,104,170,24,on?"SOUND ON":"SOUND OFF",0);
@@ -449,8 +478,13 @@ static void status_draw(unsigned buffer) {
     text(fb,20,76,"DHCP IP ADDRESS");text(fb,20,89,value);
     const char *keyboard=strchr(joystick,'\n');
     snprintf(line,sizeof line,"%.*s",keyboard?(int)(keyboard-joystick):(int)strlen(joystick),joystick);
+    text_ink=boot_status_ink(true,line,false);
     text(fb,20,115,line);
-    if(keyboard)text(fb,20,134,keyboard+1);
+    if(keyboard){
+        text_ink=boot_status_ink(true,keyboard+1,false);
+        text(fb,20,134,keyboard+1);
+    }
+    text_ink=7;
 #if NIMBUS_TEST && BT_KEYBOARD_CLASSIC
     ui_button(fb,12,147,222,23,"JOYSTICK SETUP",setup_focus==0?3:0);
     ui_button(fb,246,147,222,23,"KEYBOARD SETUP",setup_focus==1?3:0);
@@ -460,6 +494,9 @@ static void status_draw(unsigned buffer) {
 static void status_present(void) {
     const uint32_t *staged=(const uint32_t *)(board_psram()+board_psram_size()-BOARD_STATUS_BYTES);
     staged+=BANNER_ROWS*BOARD_DISPLAY_ROW_WORDS;
+#if MACHINE_A3000
+    arc_present(staged);
+#else
     uint32_t *bank=status_sram+status_active*STATUS_BANK_ROWS*BOARD_DISPLAY_ROW_WORDS;
     const uint16_t **table=runtime_rows+status_active*(BOARD_DISPLAY_HEIGHT+1);
     // Identical scanlines share immutable SRAM rows, including button fills
@@ -490,6 +527,7 @@ static void status_present(void) {
     __dmb();
     // Driver publishes the complete immutable bank at vertical blank only.
     board_display_set_rows(table);
+#endif
 }
 static void status_close(void) {
     c64_runtime_diag_capture(C64_RUNTIME_DIAG_MENU_CLOSE_BEGIN, 0);
@@ -509,7 +547,11 @@ static void status_close(void) {
             /* Restore RGB format synchronously before publishing RGB rows. */
             machine_status_framebuffer(false);
 #endif
+#if MACHINE_A3000
+            arc_present(NULL);
+#else
             board_display_set_rows(emulator_rows);
+#endif
 #if BORROW_STATUS_FB
             retire_display_table();
 #if !(PRESTO_NULA_DISPLAY_EXPERIMENT && MACHINE_BEEB)
@@ -569,14 +611,27 @@ void boot_status_frame(void) {
     if (boot_button_press(&button, !gpio_get(BOARD_BOOT_BUTTON_PIN), now))
         pending_toggle = !pending_toggle;
     uint32_t frame = board_display_frames();
+#if MACHINE_A3000
+    if(menu_edge){menu_edge=false;pending_toggle=true;}
+#endif
     // Allow the previous scanout table/buffer to retire without blocking audio.
     if ((uint32_t)(frame - status_frame) < 2) return;
     static bool touch_held;
-    unsigned tx=0,ty=0;bool touched=board_touch(&tx,&ty);
+    unsigned tx=0,ty=0;
+    unsigned contacts=board_touch(&tx,&ty);
+    bool touched=contacts!=0;
     bool tap=touched&&!touch_held;touch_held=touched;ty/=2;
+#if MACHINE_A3000
+    bool open_keyboard=!status_visible && pending_toggle;
+    if(!status_visible && !pending_toggle){
+        arc_gesture(contacts,tx,ty*2,tap);
+        return;
+    }
+#else
     // A touch opens the keyboard; a physical BOOT press keeps the file-first path.
     bool open_keyboard=tap&&!status_visible&&!pending_toggle;
     if(tap&&!status_visible)pending_toggle=true;
+#endif
 #if NIMBUS_TEST && BT_KEYBOARD_CLASSIC
     else if(status_visible&&touch_keyboard) {
         if(pending_toggle){pending_toggle=false;touch_keyboard=false;fire_armed=false;chooser_dirty=true;}
@@ -604,7 +659,10 @@ void boot_status_frame(void) {
 #endif
             }
         } else if(machine_chooser) {
-            if(tap&&ty>=28&&ty<92){machine_selected=((ty-28)/34)*2+(tx>=246);if(machine_selected>3)machine_selected=3;fire_armed=true;touch_select=true;}
+            if(tap && ty>=28 && ty<92 && tx>=12 && tx<468 && (ty-28)%34<30 && (tx-12)%154<148){
+                unsigned hit=((ty-28)/34)*3+(tx-12)/154;
+                if(hit<5){machine_selected=hit;fire_armed=true;touch_select=true;}
+            }
             else if((ty>=104&&ty<151)||(ty>=154&&ty<205)) {
                 bool on,led,locks;unsigned vol,bright;char args[32];
                 audio_get(&on,&vol);board_leds_get(&led,&bright,&locks);
@@ -658,7 +716,7 @@ void boot_status_frame(void) {
         int direction=(directions&1)?-1:((directions&2)?1:0);
         if(direction && (direction!=held_direction || (int32_t)(now-repeat_at)>=0)) {
             if(direction<0 && machine_selected)machine_selected--;
-            if(direction>0 && machine_selected<3)machine_selected++;
+            if(direction>0 && machine_selected<4)machine_selected++;
             repeat_at=now+(direction!=held_direction?400:140);chooser_dirty=true;
         }
         held_direction=direction;

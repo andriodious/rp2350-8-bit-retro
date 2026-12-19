@@ -21,6 +21,7 @@ uint32_t app_beeb_reserved(void);
 void app_load(uint32_t model, const uint8_t **disc, uint32_t *disc_size);
 // Between frames, on core 0: the frame count on, and the app's frame (its init, the first time)
 // with what the machine has filled in (version, model, RAM, key, analogue; resets as it resets).
+bool app_active(void);
 void app_frame(struct machine_hook_io *io);
 // a command for the app (true: taken, its answer in reply); its panel (NULL: none); its loading
 // screen (NULL: none)

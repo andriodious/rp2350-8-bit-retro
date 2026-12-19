@@ -7,14 +7,20 @@ option(PRESTO_FLASH_STRESS_TEST "Enable destructive USB settings-sector stress c
 function(common_setup TARGET)
     target_compile_definitions(${TARGET} PRIVATE PRESTO_FLASH_STRESS_TEST=$<BOOL:${PRESTO_FLASH_STRESS_TEST}>)
     target_compile_definitions(${TARGET} PRIVATE BOOT_STATUS_TRIAL=$<BOOL:${BOOT_STATUS_TRIAL}>)
-    execute_process(COMMAND git describe --always --dirty WORKING_DIRECTORY ${TOP_DIR}
-        OUTPUT_VARIABLE RETRO_BUILD_ID OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-    if(NOT RETRO_BUILD_ID)
-        set(RETRO_BUILD_ID "source archive")
+    if(DEFINED ENV{RETRO_FIVE_SEED})
+        set(RETRO_BUILD_ID "R40.8-integration")
+        string(SHA256 digest "$ENV{RETRO_FIVE_SEED}:${TARGET}")
+        string(SUBSTRING "${digest}" 0 16 RETRO_IMAGE_ID)
+    else()
+        execute_process(COMMAND git describe --always --dirty WORKING_DIRECTORY ${TOP_DIR}
+            OUTPUT_VARIABLE RETRO_BUILD_ID OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+        if(NOT RETRO_BUILD_ID)
+            set(RETRO_BUILD_ID "source archive")
+        endif()
+        # A new configure gets a distinct identifier, including dirty-tree experiments.
+        string(RANDOM LENGTH 16 ALPHABET 0123456789abcdef RETRO_IMAGE_ID)
     endif()
     target_compile_definitions(${TARGET} PRIVATE RETRO_BUILD_ID="${RETRO_BUILD_ID}")
-    # A new configure gets a distinct identifier, including dirty-tree experiments.
-    string(RANDOM LENGTH 16 ALPHABET 0123456789abcdef RETRO_IMAGE_ID)
     set(RETRO_LAUNCHER_SHA256 "" CACHE STRING "SHA256 of launcher UF2 paired by the combined build")
     configure_file(${COMMON_DIR}/firmware_identity.h.in
                    ${CMAKE_CURRENT_BINARY_DIR}/firmware_identity.h @ONLY)

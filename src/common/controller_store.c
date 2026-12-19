@@ -24,6 +24,13 @@ struct record {
     uint32_t mapping_magic;
     uint8_t keyboard_maps[4][KEYBOARD_MAP_BYTES];
     uint32_t mapping_checksum;
+    // Separate integrity check keeps the original four-machine v2 prefix readable.
+    uint32_t arc_magic;
+    int8_t arc_config[19];
+    uint8_t arc_configured,arc_map[KEYBOARD_MAP_BYTES];
+    uint32_t arc_checksum;
+    // Append after the A3000 mappings so all older record offsets stay fixed.
+    uint8_t arc_preferences[5],arc_preferences_inverse[5];
 };
 _Static_assert(offsetof(struct record,checksum)==268,"Keep legacy controller record layout");
 _Static_assert(offsetof(struct record,spectrum_magic)==272,"Append Spectrum after the legacy checksum");
@@ -32,9 +39,18 @@ static int current=-1;
 static bool dirty;
 static uint32_t checksum(const struct record *p) {
     const uint8_t *b=(const uint8_t *)p;uint32_t crc=0xffffffffu;
-    for(size_t i=0;i<(p->version==2?sizeof *p:offsetof(struct record,checksum));i++) {
+    for(size_t i=0;i<(p->version==2?offsetof(struct record,arc_magic):offsetof(struct record,checksum));i++) {
         if(i>=offsetof(struct record,checksum)&&i<offsetof(struct record,checksum)+4)continue;
         crc^=b[i];for(int k=0;k<8;k++)crc=(crc>>1)^((crc&1)?0xedb88320u:0);
+    }
+    return ~crc;
+}
+static uint32_t arc_checksum(void){
+    const uint8_t *bytes=(const uint8_t *)&state;
+    uint32_t crc=~0u;
+    for(size_t i=offsetof(struct record,arc_magic);i<offsetof(struct record,arc_checksum);i++){
+        crc^=bytes[i];
+        for(int k=0;k<8;k++)crc=(crc>>1)^((crc&1)?0xedb88320u:0);
     }
     return ~crc;
 }
@@ -58,11 +74,24 @@ static bool preferences_valid(const struct record *p){
  return true;
 }
 bool controller_store_get_preferences(unsigned m,uint8_t out[5]){
+ if(m==4){
+    if(!preferences_values_valid(state.arc_preferences))return false;
+    for(unsigned i=0;i<5;i++)
+        if((state.arc_preferences[i]^state.arc_preferences_inverse[i])!=255)return false;
+    memcpy(out,state.arc_preferences,5);return true;
+ }
  if(m>=4||!preferences_valid(&state)||!(state.preferences_mask&(1u<<m)))return false;
  memcpy(out,state.preferences[m],5);return true;
 }
 void controller_store_set_preferences(unsigned m,const uint8_t p[5]){
- if(m>=4||!preferences_values_valid(p))return;
+ if(m>4||!preferences_values_valid(p))return;
+ if(m==4){
+    uint8_t prev[5];
+    if(controller_store_get_preferences(m,prev)&&!memcmp(prev,p,5))return;
+    memcpy(state.arc_preferences,p,5);
+    for(unsigned i=0;i<5;i++)state.arc_preferences_inverse[i]=(uint8_t)~p[i];
+    dirty=true;return;
+ }
  if(!preferences_valid(&state)){state.preferences_magic=0x50524631u;state.preferences_mask=0;memset(state.preferences,0,sizeof state.preferences);}
  if((state.preferences_mask&(1u<<m))&&!memcmp(state.preferences[m],p,5))return;
  memcpy(state.preferences[m],p,5);state.preferences_mask|=1u<<m;
@@ -77,6 +106,13 @@ void controller_store_init(void) {
         uint32_t offset,size;if(!mem_flash_region(MEM_FLASH_CONTROLLER_A+i,&offset,&size)||size<sizeof state)continue;
         const struct record *p=(const struct record *)mem_flash_ptr(offset);
         if(valid(p)&&(current<0||(int32_t)(p->sequence-state.sequence)>0)){memcpy(&state,p,sizeof state);current=i;}
+    }
+    if(state.arc_magic!=0x41334d31 || state.arc_checksum!=arc_checksum()){
+        state.arc_magic=0x41334d31;
+        state.arc_configured=0;
+        memset(state.arc_config,0,sizeof state.arc_config);
+        memset(state.arc_map,0,sizeof state.arc_map);
+        state.arc_checksum=arc_checksum();
     }
     if(!spectrum_valid(&state)){state.spectrum_magic=0;memset(state.spectrum_config,0,sizeof state.spectrum_config);state.spectrum_checksum=0;}
 }
@@ -93,11 +129,22 @@ void controller_store_forget(void) {
     state.bonded=0;state.type=0;memset(state.address,0,6);memset(state.key,0,16);dirty=true;
 }
 bool controller_store_get_config(unsigned m,int32_t cfg[19]) {
+    if(m==4){
+        if(!state.arc_configured)return false;
+        for(unsigned i=0;i<19;i++)cfg[i]=state.arc_config[i];
+        return true;
+    }
     if(m==3){if(!spectrum_valid(&state))return false;memcpy(cfg,state.spectrum_config,sizeof state.spectrum_config);return true;}
     if(m>=3||!(state.configured&(1u<<m)))return false;
     memcpy(cfg,state.config[m],sizeof state.config[m]);return true;
 }
 void controller_store_set_config(unsigned m,const int32_t cfg[19]) {
+    if(m==4){
+        int32_t old[19];
+        if(controller_store_get_config(m,old)&&!memcmp(old,cfg,sizeof old))return;
+        for(unsigned i=0;i<19;i++)state.arc_config[i]=cfg[i];
+        state.arc_configured=1;state.arc_checksum=arc_checksum();dirty=true;return;
+    }
     if(m==3){
         if(spectrum_valid(&state)&&!memcmp(cfg,state.spectrum_config,sizeof state.spectrum_config))return;
         memcpy(state.spectrum_config,cfg,sizeof state.spectrum_config);state.spectrum_magic=0x53504331u;
@@ -148,9 +195,14 @@ static uint32_t mapping_checksum(void){
 static bool mapping_valid(void){return state.mapping_magic==0x4b4d5031u&&state.mapping_checksum==mapping_checksum();}
 void keyboard_store_get_map(unsigned machine,uint8_t out[KEYBOARD_MAP_BYTES]){
  memset(out,0,KEYBOARD_MAP_BYTES);
+ if(machine==4)memcpy(out,state.arc_map,KEYBOARD_MAP_BYTES);
  if(machine<4&&mapping_valid())memcpy(out,state.keyboard_maps[machine],KEYBOARD_MAP_BYTES);
 }
 void keyboard_store_set_map(unsigned machine,const uint8_t map[KEYBOARD_MAP_BYTES]){
+ if(machine==4){
+    if(!memcmp(state.arc_map,map,KEYBOARD_MAP_BYTES))return;
+    memcpy(state.arc_map,map,KEYBOARD_MAP_BYTES);state.arc_checksum=arc_checksum();dirty=true;return;
+ }
  if(machine>=4)return;
  if(!mapping_valid()){state.mapping_magic=0x4b4d5031u;memset(state.keyboard_maps,0,sizeof state.keyboard_maps);}
  if(!memcmp(state.keyboard_maps[machine],map,KEYBOARD_MAP_BYTES))return;

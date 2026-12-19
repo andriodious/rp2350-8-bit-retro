@@ -1,0 +1,241 @@
+/* Presto SPI read path adapted from retro8bit v0.9.11-rc1. ADF checkpoints and Bluetooth settings. */
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+#include <stdlib.h>
+#include "pico/stdlib.h"
+#include "hardware/spi.h"
+#include "hardware/watchdog.h"
+#include "ff.h"
+#include "diskio.h"
+#include "board.h"
+
+#define SD_SPI      spi0
+#define SD_SCK      34
+#define SD_MOSI     35
+#define SD_MISO     36
+#define SD_CS       39
+
+static bool card_ready, card_block_addressed;
+static FATFS fs;
+extern uint8_t *boot_sector_buffer(void);
+extern void arc_media_progress(bool disc,unsigned done,unsigned total);
+
+static inline uint8_t xfer(uint8_t out) {
+    uint8_t in;
+    spi_write_read_blocking(SD_SPI, &out, &in, 1);
+    return in;
+}
+
+static void select_card(bool on) {
+    gpio_put(SD_CS, !on);
+    xfer(0xff);     // a clock with CS changed, so the card lets go of MISO
+}
+
+// send a command (card selected), returning its R1 response (0xff: no answer)
+static uint8_t command(uint8_t cmd, uint32_t arg) {
+    for (int i = 0; i < 1000 && xfer(0xff) != 0xff; i++) {}    // wait while busy
+    uint8_t frame[6] = {(uint8_t) (0x40 | cmd), (uint8_t) (arg >> 24), (uint8_t) (arg >> 16), (uint8_t) (arg >> 8),
+                        (uint8_t) arg, cmd == 0 ? 0x95 : cmd == 8 ? 0x87 : 0x01};   // CRC only matters for these
+    spi_write_blocking(SD_SPI, frame, sizeof(frame));
+    uint8_t r = 0xff;
+    for (int i = 0; i < 10 && ((r = xfer(0xff)) & 0x80); i++) {}
+    return r;
+}
+
+static bool card_init(void) {
+    spi_init(SD_SPI, 400 * 1000);
+    gpio_set_function(SD_SCK, GPIO_FUNC_SPI);
+    gpio_set_function(SD_MOSI, GPIO_FUNC_SPI);
+    gpio_set_function(SD_MISO, GPIO_FUNC_SPI);
+    gpio_pull_up(SD_MISO);
+    gpio_init(SD_CS);
+    gpio_set_dir(SD_CS, GPIO_OUT);
+    gpio_put(SD_CS, 1);
+    for (int i = 0; i < 10; i++) xfer(0xff);    // 80 clocks with the card deselected
+
+    uint8_t r = 0xff;
+    for (int i = 0; i < 10 && r != 1; i++) {    // CMD0: go idle, into SPI mode
+        select_card(true);
+        r = command(0, 0);
+        select_card(false);
+    }
+    if (r != 1) return false;
+
+    select_card(true);                          // CMD8: v2 card? (needed for SDHC)
+    bool v2 = command(8, 0x1aa) == 1;
+    uint8_t r7[4];
+    for (int i = 0; i < 4; i++) r7[i] = xfer(0xff);
+    select_card(false);
+    if (v2 && (r7[3] != 0xaa)) return false;
+
+    absolute_time_t give_up = make_timeout_time_ms(1000);
+    do {                                        // ACMD41 until it leaves the idle state
+        select_card(true);
+        command(55, 0);
+        r = command(41, v2 ? 0x40000000 : 0);
+        select_card(false);
+    } while (r == 1 && !time_reached(give_up));
+    if (r) return false;
+
+    card_block_addressed = false;
+    if (v2) {                                   // CMD58: is it addressed by block (SDHC/SDXC)?
+        select_card(true);
+        if (command(58, 0) == 0) {
+            uint8_t ocr = xfer(0xff);
+            for (int i = 0; i < 3; i++) xfer(0xff);
+            card_block_addressed = (ocr & 0x40) != 0;
+        }
+        select_card(false);
+    }
+    if (!card_block_addressed) {
+        select_card(true);
+        command(16, 512);                       // 512 byte blocks
+        select_card(false);
+    }
+    spi_set_baudrate(SD_SPI, 25 * 1000 * 1000);
+    return true;
+}
+
+static bool read_block(uint32_t lba, uint8_t *buf) {
+    select_card(true);
+    bool ok = false;
+    if (command(17, card_block_addressed ? lba : lba * 512) == 0) {
+        absolute_time_t give_up = make_timeout_time_ms(200);
+        uint8_t token;
+        while ((token = xfer(0xff)) == 0xff && !time_reached(give_up)) {}
+        if (token == 0xfe) {
+            spi_read_blocking(SD_SPI, 0xff, buf, 512);
+            xfer(0xff);     // CRC
+            xfer(0xff);
+            ok = true;
+        }
+    }
+    select_card(false);
+    return ok;
+}
+
+// FatFs's disk interface (one drive)
+DSTATUS disk_status(BYTE pdrv) {
+    return pdrv || !card_ready ? STA_NOINIT : 0;
+}
+
+DSTATUS disk_initialize(BYTE pdrv) {
+    if (pdrv) return STA_NOINIT;
+    card_ready = card_init();
+    return card_ready ? 0 : STA_NOINIT;
+}
+
+DRESULT disk_read(BYTE pdrv, BYTE *buff, LBA_t sector, UINT count) {
+    if (pdrv || !card_ready) return RES_NOTRDY;
+    for (UINT i = 0; i < count; i++) {
+        if (!read_block((uint32_t) sector + i, buff + i * 512)) return RES_ERROR;
+    }
+    return RES_OK;
+}
+
+static bool wait_ready(uint32_t ms) {
+    absolute_time_t give_up = make_timeout_time_ms(ms);
+    while (xfer(0xff) != 0xff) if (time_reached(give_up)) return false;
+    return true;
+}
+
+static bool write_block(uint32_t lba, const uint8_t *buf) {
+    select_card(true);
+    bool ok = false;
+    if (command(24, card_block_addressed ? lba : lba * 512) == 0) {
+        xfer(0xff);
+        xfer(0xfe);                                 // start token
+        spi_write_blocking(SD_SPI, buf, 512);
+        xfer(0xff);                                 // CRC (ignored in SPI mode)
+        xfer(0xff);
+        ok = (xfer(0xff) & 0x1f) == 0x05 && wait_ready(500);   // data accepted, then written
+    }
+    select_card(false);
+    return ok;
+}
+
+DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count) {
+    if (pdrv || !card_ready) return RES_NOTRDY;
+    for (UINT i = 0; i < count; i++) {
+        if (!write_block((uint32_t) sector + i, buff + i * 512)) return RES_ERROR;
+    }
+    return RES_OK;
+}
+
+DRESULT disk_ioctl(BYTE drive,BYTE cmd,void *buf){
+    (void)buf;
+    return (!drive && cmd==CTRL_SYNC)?RES_OK:RES_PARERR;
+}
+unsigned sd_result;
+unsigned read_sd_rom(uint8_t *dest){
+    uint8_t *block=boot_sector_buffer();
+    static FIL file;
+    sd_result=f_mount(&fs,"",1);if(sd_result)return 0;
+    sd_result=f_open(&file,"RISCOS.ROM",FA_READ);if(sd_result){sd_result+=100;return 0;}
+    unsigned size=f_size(&file);
+    if(size!=2097152){sd_result=201;size=0;}
+
+    for(unsigned i=0;i<size;i+=1024){
+        UINT read=0;
+        if(f_read(&file,block,1024,&read)!=FR_OK || read!=1024){sd_result=202;size=0;break;}
+        memcpy(dest+i,block,1024);
+        if(!((i+1024)%65536))arc_media_progress(false,i+1024,size);
+    }
+    f_close(&file);
+    return size;
+}
+
+#include "images.h"
+#include <strings.h>
+#include "drive.h"
+static bool adf_name(const char *s){
+    size_t n=strlen(s);
+    return n>4 && n<76 && s[0]!='.' && !strpbrk(s,"/:\\") && !strcasecmp(s+n-4,".adf");
+}
+char mounted[76];
+#include "adf_persist.inc"
+void *board_sd_discs_begin(void){
+    DIR *dir=calloc(1,sizeof *dir);
+    if(dir && f_opendir(dir,"/")==FR_OK)return dir;
+    free(dir);return NULL;
+}
+void board_sd_discs_end(void *dir){
+    if(dir){f_closedir(dir);free(dir);}
+}
+bool board_sd_discs_next(void *dir,char *name,uint32_t len,uint32_t *size){
+    FILINFO info;
+    while(dir && f_readdir(dir,&info)==FR_OK && info.fname[0]){
+        size_t len_name=strlen(info.fname);
+        if(len_name>11&&!strcasecmp(info.fname+len_name-11,".presto-bak")){
+            info.fname[len_name-11]=0;
+            FILINFO orig;
+            if(f_stat(info.fname,&orig)!=FR_NO_FILE)continue;
+        }
+        if(info.fattrib&(AM_DIR|AM_HID|AM_SYS) || !adf_name(info.fname) ||
+           info.fsize!=819200 || strlen(info.fname)>=len)continue;
+        strcpy(name,info.fname);*size=info.fsize;return true;
+    }
+    return false;
+}
+// Only publish a complete, validated image. The other bank remains readable on failure.
+bool replace_adf(const char *name,void (*poll)(void)){
+    static unsigned bank;
+    FILINFO info;
+    static Image img;
+    if(!adf_name(name)||!sd_persist_sync()||!recover_adf(name,&info)||!image_open(&img,name,true))return false;
+    busy=true;
+    uint8_t *dst=board_psram()+0x400000+(bank<<20);
+    for(unsigned i=0;i<800;i++){
+        if(!image_read(&img,i,block,sizeof block)){image_close(&img);busy=false;return false;}
+        memcpy(dst+i*1024,block,sizeof block);
+        if(!((i+1)%32))arc_media_progress(true,i+1,800);
+        if(!(i&7))poll();
+    }
+    image_close(&img);
+    busy=false;
+    if(!(info.fattrib&AM_RDO)?!mount_floppy_rw(dst):!mount_floppy(dst))return false;
+    bank^=1;
+    attach_adf(name);
+    return true;
+}

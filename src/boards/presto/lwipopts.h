@@ -1,5 +1,12 @@
 #ifndef PRESTO_LWIPOPTS_H
 #define PRESTO_LWIPOPTS_H
+#if MACHINE_A3000
+#include <stdint.h>
+void clock_set(uint32_t);
+#define SNTP_SET_SYSTEM_TIME(sec) clock_set(sec)
+#define SNTP_SERVER_DNS 1
+#define SNTP_CHECK_RESPONSE 2
+#endif
 
 // lwIP for the web control panel (presto_net.c): no OS, polled from core 0 between frames and
 // while it waits for core 1, so nothing here runs in an interrupt. Kept small: the panel only

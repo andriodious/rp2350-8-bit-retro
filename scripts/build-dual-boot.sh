@@ -1,5 +1,5 @@
 #!/bin/sh
-# All three machines and the launcher in one .uf2 (docs/dual-boot.md):
+# All five machines and the launcher in one .uf2 (docs/dual-boot.md):
 #
 #   scripts/build-dual-boot.sh [build root]      (default: build-dual-boot) -> <root>/presto_dual_boot.uf2
 #
@@ -37,6 +37,8 @@ for m in master beeb c64 spectrum; do
     cmake -S "$ROOT" -B "$OUT/$m" -DRETRO_LAUNCHER_SHA256="$LAUNCHER_SHA"
     ninja -C "$OUT/$m" $J
 done
-python3 "$ROOT/tools/dual_boot_uf2.py" "$ROOT/src/launcher/partitions.json" "$OUT/launcher/presto_launcher.uf2" \
+cmake -S "$ROOT/src/machines/a3000" -B "$OUT/a3000" -G Ninja -DCMAKE_BUILD_TYPE=Release ${A3000_CMAKE_ARGS:-} $SDK_CMAKE_ARGS
+ninja -C "$OUT/a3000" $J
+python3 "$ROOT/tools/dual_boot_uf2.py" --a3000 "$OUT/a3000/a3000.uf2" "$ROOT/src/launcher/partitions.json" "$OUT/launcher/presto_launcher.uf2" \
     "$OUT/master/presto_master.uf2" "$OUT/beeb/presto_beebjit.uf2" --c64 "$OUT/c64/presto_c64.uf2" --spectrum "$OUT/spectrum/presto_spectrum.uf2" ${APP:+--app "$APP"} \
     ${SAVE:+--save "$ROOT/discs/elite-master-flicker-free-sng47.ssd" "$SAVE"} "$OUT/presto_dual_boot.uf2"

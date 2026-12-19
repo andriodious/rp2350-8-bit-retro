@@ -30,7 +30,10 @@ int main(void){
  cfg[0]=42;controller_store_set_config(3,cfg);assert(controller_store_flush());controller_store_init();
  assert(controller_store_get_config(3,out)&&out[0]==42);assert(controller_store_get_config(1,out)&&out[0]==2);
  int saved_writes=writes;controller_store_set_config(3,cfg);assert(controller_store_flush()&&writes==saved_writes);
- controller_store_set_config(4,cfg);assert(!controller_store_pending());
+ cfg[0]=1;cfg[10]=112;cfg[18]=-1;
+ controller_store_set_config(4,cfg);assert(controller_store_flush());controller_store_init();
+ assert(controller_store_get_config(4,out)&&!memcmp(cfg,out,sizeof out));
+ controller_store_set_config(5,cfg);assert(!controller_store_pending());
  // Independent presentation settings, debounce caller deduplication and restart reload.
  uint8_t prefs[5]={1,15,0,35,1},readprefs[5];
  for(unsigned m=0;m<4;m++)assert(!controller_store_get_preferences(m,readprefs));
@@ -38,7 +41,16 @@ int main(void){
  assert(controller_store_flush());controller_store_init();
  for(unsigned m=0;m<4;m++){assert(controller_store_get_preferences(m,readprefs));assert(readprefs[1]==10+m*15&&readprefs[0]==1&&readprefs[2]==0&&readprefs[3]==35&&readprefs[4]==1);}
  saved_writes=writes;controller_store_set_preferences(3,readprefs);assert(controller_store_flush()&&writes==saved_writes);
- prefs[1]=101;controller_store_set_preferences(0,prefs);controller_store_set_preferences(4,readprefs);assert(!controller_store_pending());
+ prefs[1]=101;controller_store_set_preferences(0,prefs);controller_store_set_preferences(5,readprefs);assert(!controller_store_pending());
+ assert(!controller_store_get_preferences(4,readprefs));
+ uint8_t arc[5]={0,25,0,40,0};
+ controller_store_set_preferences(4,arc);assert(controller_store_flush());controller_store_init();
+ assert(controller_store_get_preferences(4,readprefs)&&!memcmp(arc,readprefs,5));
+ assert(controller_store_get_config(4,out)&&!memcmp(cfg,out,sizeof out));
+ saved_writes=writes;controller_store_set_preferences(4,arc);assert(controller_store_flush()&&writes==saved_writes);
+ for(unsigned m=0;m<4;m++)assert(controller_store_get_preferences(m,readprefs)&&readprefs[1]==10+m*15);
+ arc[0]=1;arc[1]=37;controller_store_set_preferences(4,arc);assert(controller_store_flush());controller_store_init();
+ assert(controller_store_get_preferences(4,readprefs)&&!memcmp(arc,readprefs,5));
  prefs[1]=99;controller_store_set_preferences(0,prefs);fail=1;assert(!controller_store_flush());fail=0;controller_store_init();
  assert(controller_store_get_preferences(0,readprefs)&&readprefs[1]==10);
  assert(controller_store_get_config(3,out)&&out[0]==42);
@@ -51,10 +63,11 @@ int main(void){
  keyboard_store_forget();assert(controller_store_flush());controller_store_init();
  assert(!keyboard_store_bond(outa,outk,&type));assert(controller_store_bond(outa,outk,&type)&&!memcmp(outa,a,6));
  uint8_t map[64]={4,42},mapout[64];
- keyboard_store_set_map(0,map);map[1]=33;keyboard_store_set_map(2,map);
+ map[1]=60;keyboard_store_set_map(4,map);map[1]=42;keyboard_store_set_map(0,map);map[1]=33;keyboard_store_set_map(2,map);
  assert(controller_store_flush());controller_store_init();
  keyboard_store_get_map(0,mapout);assert(mapout[0]==4&&mapout[1]==42);
  keyboard_store_get_map(2,mapout);assert(mapout[0]==4&&mapout[1]==33);
+ keyboard_store_get_map(4,mapout);assert(mapout[0]==4&&mapout[1]==60);
  keyboard_store_get_map(1,mapout);assert(mapout[0]==0);
  memset(map,0,sizeof map);keyboard_store_set_map(2,map);assert(controller_store_flush());controller_store_init();
  keyboard_store_get_map(2,mapout);assert(mapout[0]==0);
@@ -63,7 +76,7 @@ int main(void){
  // must still accept the bond and BBC/C64 settings, without inventing a Spectrum mapping.
  legacy_bank(0);legacy_bank(4096);controller_store_init();
  assert(!controller_store_get_config(3,out));assert(controller_store_get_config(1,out)&&out[0]==2);
- assert(!controller_store_get_preferences(0,readprefs));keyboard_store_get_map(0,mapout);assert(mapout[0]==0);
+ assert(!controller_store_get_preferences(4,readprefs));assert(!controller_store_get_preferences(0,readprefs));keyboard_store_get_map(0,mapout);assert(mapout[0]==0);
  // Both copies corrupt => defaults; no unvalidated bond is exposed.
  memset(flash,0,sizeof flash);controller_store_init();assert(!controller_store_bond(outa,outk,&type));assert(!controller_store_get_config(0,out));
  puts("Persistence: reload, per-machine settings, deduplication, interrupted writes, forget and corrupt banks passed");

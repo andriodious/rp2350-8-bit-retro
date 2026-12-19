@@ -1,17 +1,34 @@
 # RP2350 8-bit Retro
 
 A multi-machine emulator platform for **Pimoroni Presto**, bringing the BBC Model B,
-BBC Master 128, Commodore 64 and ZX Spectrum 48K together on one RP2350 board.
+BBC Master 128, Commodore 64, ZX Spectrum 48K and **Acorn Archimedes A3000** together on one RP2350 board.
 
 This project continues [8bitkick/rp2350-bbc-micro](https://github.com/8bitkick/rp2350-bbc-micro)
 as a broader emulator platform. The original project remains focused on its BBC
 experiment. Original Git history, source notices and licence files are retained.
 
+## New in v0.9.12 · Acorn Archimedes A3000
+
+![RISC OS 3.11 desktop on the A3000 with Apps open](docs/images/a3000-desktop.png)
+
+Boot RISC OS 3.11, open Apps and fly Elite or Starfighter 3000 on the same Presto as your four 8-bit machines. Bring your own `RISCOS.ROM` and ADF discs. [Set up the A3000](docs/acorn-a3000.md) · [See the web keyboard](#web-keyboards)
+
 ## Download and try it
 
-**[Download v0.9.11 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.11/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
+**[Download v0.9.12 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.12/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
 
-See the **[v0.9.11 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.11)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, tap the screen to use the machine keyboard or press BOOT to browse SD titles. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
+See the **[v0.9.12 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.12)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, press BOOT to browse SD titles on the original machines. On A3000, press BOOT then SETTINGS. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
+
+### A3000 SD card
+
+The UF2 and full ELF files retain the existing BBC and C64 ROMs and built-in Elite content from the four-machine build. The A3000 loads its own files from the **root of the microSD card**. Neither A3000 file is bundled.
+
+| Filename | When needed | Where to look |
+|---|---|---|
+| `RISCOS.ROM` | Required to boot the A3000. Use one merged 2 MiB RISC OS 3.11 image, CRC32 `54c0c963`. | [RISC OS Classic ROMs](https://www.riscos.com/shop/products/101/index.htm) lists 3.11 in its collection for emulators. Check the extracted image against the CRC before renaming it. |
+| `ELITE.ADF` | Required for Archimedes Elite and its Agent. The desktop can boot without it. | On [Ian Bell’s Archimedes Elite page](http://www.elitehomepage.org/arc/index.htm) choose **Emulable Arc Elite** (`b5052420.zip`). Extract the 800 KiB `ELITE.ADF` from the ZIP. The SparkFS download is a different package. |
+
+The original `ELITE.ADF` has SHA-256 `f547de606363ac47c2cd66cc48a4a848ad7811a10701840d9835305a3687e689`. Keep a backup and use a writable copy on the card. Saving changes its checksum. Leave an existing commander disc in place when upgrading. Use media you have permission to use.
 
 ## Machines and features
 
@@ -21,14 +38,42 @@ See the **[v0.9.11 release and first-time setup instructions](https://github.com
 | BBC Master 128 | Kieran Connell's kc-beeb integration | BBC disk loading through SD/web | Analogue joystick/fire or keyboard mappings |
 | Commodore 64 PAL | FRANK C64 / Frodo | D64/D81, T64/P00 programs and supported CRT cartridges through SD/web | Joystick port 1/2 or keyboard mappings |
 | ZX Spectrum 48K | Pinned [chips fork](https://github.com/andriodious/chips) | SNA/Z80 snapshots and TAP/TZX tapes through SD/web | Kempston joystick/fire or keyboard mappings |
+| Acorn Archimedes A3000 | ARM2 with cached Thumb-2 translation | RISC OS 3.11 from SD and writable 800 KiB E-format ADFs | Touch pointer, web mouse and keyboard, Classic Bluetooth input |
 
-- Operate all four machines directly from the touchscreen: enter keys, load SD titles, switch machines, adjust sound and LEDs, and configure Bluetooth devices. No browser, keyboard or joystick is required for menu selection.
+- Operate all five machines directly from the touchscreen: enter keys, load SD titles, switch machines, adjust sound and LEDs, and configure Bluetooth devices. No browser, keyboard or joystick is required for menu selection.
 - Keyboard and Nimbus menu controls still work; the web interface remains available for uploads, remote controls and diagnostics.
-- Classic Bluetooth keyboard support on all four machines, with scanning, remembered pairing, automatic reconnection and up to 32 custom key mappings per machine.
+- Classic Bluetooth keyboard support on all five machines, with scanning, remembered pairing, automatic reconnection and up to 32 custom key mappings per machine.
 - Sound output, volume controls and ambient LEDs on supported builds. See the [Presto Sound Mod](docs/presto/sound-mod.md) for an external speaker.
 - Original SteelSeries Nimbus support: pairing, saved per-machine mappings,
   dead zone/inversion controls and reconnection across machine switches.
-- C64 video conversion and key chip data run in SRAM, with a guarded startup path for physical resets. The RP2350 remains at 250 MHz.
+- C64 video conversion and key chip data run in SRAM, with a guarded startup path for physical resets. The original four machines run at 250 MHz. The A3000 requests 266 MHz.
+
+### Elite and the optional three-machine Agent
+
+| Elite on the Archimedes | Ship equipment |
+|:---:|:---:|
+| ![Archimedes Elite title screen](docs/images/a3000-elite.png) | ![Elite equipment and ship display](docs/images/a3000-equipment.png) |
+
+[Download Elite Agent R40.5 Splash](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.12/elite-agent.bin) separately. Install the firmware first, then use **Plugin → Install plugin** in the web interface on any of the three Acorn machines. One shared slot serves Master, Model B and A3000. The Agent stays inactive on C64 and Spectrum. A firmware update leaves the installed plugin and user data in place.
+
+The Agent can trade, upgrade equipment, save commanders and manage turbo. The A3000 panel also lets you select a pilot and control docking music. This view shows Adaptive controls with replay data. The Presto switching test used Classic.
+
+![Elite Agent web panel with flight data, Adaptive pilot and docking controls](docs/images/a3000-agent.png)
+
+### Starfighter 3000
+
+| Takeoff | Flypast |
+|:---:|:---:|
+| ![Starfighter 3000 takeoff on A3000](docs/images/a3000-takeoff.png) | ![Starfighter 3000 flypast on A3000](docs/images/a3000-flypast.png) |
+
+### How the A3000 fits on Presto
+
+- **Processor.** The emulator caches decoded ARM2 instructions and translates frequently used sequences to Thumb-2. Writes invalidate cached code. Short batches return control in time to service emulated devices.
+- **Desktop.** Fast paths for moving pixels and searching memory reduce the cost of scrolling and dragging. The renderer follows the display buffer when it wraps. In a [paired desktop replay](docs/a3000-r40-desktop.md), median host CPU time fell 53% for window dragging and 14% for opening Keystrip. Those measurements were made on a Mac.
+- **Games.** Specialised drawing routines accelerate indexed textures, clipped spans and movement in Starfighter 3000. When the pilot is idle it avoids reading game memory on ordinary desktop and game frames.
+- **Memory and audio.** External PSRAM holds guest memory and media. The two cores share the work of emulation, display and DMA audio. The A3000 sets its clock when it starts, so switching back restores the original machines’ 250 MHz clock.
+
+See the [v0.9.12 release notes](docs/releases/v0.9.12.md) for firmware identifiers, checksums and test coverage.
 
 Version **v0.9.11** frees about 6 KiB of SRAM on each BBC machine and 1 KiB each on C64 and Spectrum before runtime allocations. It also verifies BBC save imports and reduces profiling overhead. The [release notes](docs/releases/v0.9.11.md) list the four image IDs and link to matching source and symbols. If you installed RC1, you already have this firmware.
 
@@ -82,6 +127,8 @@ Elite, Manic Miner TZX and YU_SKOOL TAP have been tested on hardware. This is a
 
 ### Touchscreen and BOOT controls
 
+On the A3000, touch controls the RISC OS pointer. Press **BOOT** for the keyboard, then **SETTINGS** for SD Titles. The first two shortcuts below apply to the four 8-bit machines.
+
 - **Tap the running emulator** to open its keyboard. Tap a key to resume and send that keypress. **SHIFT OFF/ON** changes the legends and the next keypress; **KEYS / MORE KEYS** opens additional keys where available. **RESET** resets the emulator; **SETTINGS** opens SD Titles.
 - **Press physical BOOT** to open SD Titles directly. Use **PG-UP / PG-DOWN** to move a page at a time. Tap a filename to load it, or select it with keyboard/Nimbus controls and activate **BOOT**. The **KEYBOARD** button returns to key entry.
 - **NEXT** opens Configuration: choose a machine, toggle sound or LEDs, and adjust volume or brightness. LED changes apply immediately. The selected machine is remembered for the next power-on; selecting the current machine resumes it.
@@ -107,6 +154,10 @@ image, choose **N** when asked to use its fastloader.
 
 ### Web keyboards
 
+**Acorn A3000** — open the web keyboard for RISC OS keys and use the Mouse controls to move the pointer.
+
+![Acorn A3000 web keyboard](docs/images/a3000-web-keyboard.png)
+
 **Commodore 64** — front-face graphics, function keys and joystick controls.
 
 ![Current C64 on-screen keyboard](c64-web-interface.png)
@@ -116,6 +167,8 @@ image, choose **N** when asked to use its fastloader.
 ![Current Spectrum 48K on-screen keyboard](spectrum-web-keyboard.png)
 
 ### Touchscreen controls — BBC Master examples
+
+These earlier examples show the original four choices. Configuration now includes the A3000 on the second row.
 
 Captures from the firmware's screen renderer, with example SD filenames and
 connection states. These are the same layouts shown on the Presto; the status
@@ -155,14 +208,14 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 Start in the extracted release source folder or clone this repository:
 
 ```sh
-git clone --branch v0.9.11 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.12 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
 ```sh
 scripts/setup.sh --no-build --roms
 . deps/env.sh
-scripts/build-release-four.sh build-release
+scripts/build-five-test.sh build-release
 ```
 
 On Debian/Raspberry Pi OS, add `--apt` to the setup command if host packages need
@@ -172,7 +225,7 @@ Spectrum uses the pinned chips fork; its Elite snapshot is downloaded and checks
 The source archive contains no downloaded commercial game images, commercial ROM set or Wi-Fi secrets. The licensed OpenSE ROM and synthetic tape test fixtures remain included.
 
 Result: **`build-release/rp2350-8-bit-retro-presto.uf2`** containing the launcher and
-all four machines. Sound, ambient LEDs, Classic Bluetooth keyboard and original Nimbus support are enabled;
+all five machines. Sound, ambient LEDs, Classic Bluetooth keyboard and original Nimbus support are enabled;
 profiling, startup tracing and the C64 runtime diagnostic endpoint are disabled. A source rebuild can have a different image ID from the hardware-tested UF2. See [build instructions](docs/build-retro.md)
 for options and an explanation of the legacy build entry points.
 
@@ -182,7 +235,7 @@ Before upgrading, save in the game and let the disc finish writing. On older fir
 
 1. Hold the Presto's BOOT button, tap RESET and release BOOT to expose its USB drive.
 2. Copy `rp2350-8-bit-retro-presto.uf2` to that drive.
-3. Power cycle. Tap the display for key entry, or press BOOT to load a title from SD and open settings.
+3. Power cycle. On A3000, use BOOT then SETTINGS. On the other machines, tap the display for key entry, or press BOOT to load a title from SD and open settings.
 4. Wi-Fi is optional for local operation. For web access, follow [the Presto network guide](docs/presto/wifi.md), then open `http://8bitretro.local/` or the startup IP address. Existing credentials are retained. Bluetooth needs no saved Wi-Fi credentials. When a network is configured, Bluetooth waits for DHCP or the full 30-second timeout before starting. Local touch and SD menus need no Wi-Fi configuration.
 
 After flashing this version, use `8bitretro.local` instead of the previous
@@ -224,11 +277,11 @@ these records, so rolling back can require re-pairing devices and restoring sett
 
 ## Status and contributions
 
-The v0.9.11 download is the exact RC1 firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.11) for validation, image IDs, matching source and symbols, installation and the firmware checksum.
+The v0.9.12 download is the exact five-machine firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.12) for validation, image IDs, matching source and symbols, installation and the firmware checksum.
 
-Release documentation is committed separately. Future rebuilds are not automatically hardware verified. v0.9.1 and previous checkpoints remain unchanged. Compatibility with every game or Bluetooth device is not implied.
+Future rebuilds are not automatically hardware verified. v0.9.1 and previous checkpoints remain unchanged. Compatibility with every game or Bluetooth device is not implied.
 
-See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.11), [credits](CREDITS.md), and
+See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.12), [credits](CREDITS.md), and
 [contribution guidance](CONTRIBUTING.md). The inherited [upstream README](UPSTREAM-README.md)
 and technical documents remain available as historical and engineering references.
 

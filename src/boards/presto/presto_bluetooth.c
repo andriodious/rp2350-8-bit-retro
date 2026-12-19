@@ -44,7 +44,11 @@ static void note_failure(unsigned code,unsigned phase) {
     failures++;last_failure=code;last_failure_phase=phase;last_failure_ms=now_ms();
 }
 static unsigned machine_index(void) {
+#if MACHINE_A3000
+    return 4;
+#else
     const char *m=machine_name();if(!strcmp(m,"spectrum"))return 3;return !strcmp(m,"master")?0:!strcmp(m,"beeb")?1:2;
+#endif
 }
 static bool preferences_restored, preferences_pending;
 static uint32_t preferences_due;
@@ -53,7 +57,7 @@ void presto_preferences_restore(void){
  if(preferences_restored||!store_started)return;
  preferences_restored=true;
  if(!controller_store_get_preferences(machine_index(),preferences))return;
-#if WITH_SOUND
+#if WITH_SOUND || MACHINE_A3000
  audio_set(preferences[0],preferences[1]);
 #endif
 #if WITH_AMBIENT
@@ -63,7 +67,7 @@ void presto_preferences_restore(void){
 void presto_preferences_changed(void){
  if(!store_started)return;
  bool on=false,locks=false;unsigned vol=50,bright=40;
-#if WITH_SOUND
+#if WITH_SOUND || MACHINE_A3000
  audio_get(&on,&vol);
 #endif
  preferences[0]=on;preferences[1]=vol;
@@ -437,11 +441,13 @@ void presto_bluetooth_boot_poll(void) { bluetooth_frame(false); }
 const char *presto_bluetooth_boot_status(void) {
     bd_addr_t saved;
     if (connected && descriptor_ready) return "CONNECTED";
+    if(power_result)return "FAILED";
     if (connected || connecting) return "CONNECTING";
     if (!store_started) return "NOT STARTED";
-    if (!remembered(saved)) return "NOT PAIRED";
-    if(reconnect && !net_bluetooth_ready())return "WAITING FOR WIFI";
-    return ready ? "SEARCHING" : "STARTING";
+    if (!remembered(saved)) return "NOT CONFIGURED";
+    if (!reconnect) return "DISCONNECTED";
+    if (!net_bluetooth_ready()) return "WAITING FOR WIFI";
+    return "WAITING TO CONNECT";
 }
 
 void presto_bluetooth_prepare_restart(void) {
@@ -494,8 +500,9 @@ void presto_bluetooth_json(char *out,size_t size) {
 
 const char *presto_keyboard_boot_status(void) {
 #if BT_KEYBOARD_CLASSIC
+ if(power_result)return "FAILED";
  const char *status=keyboard_host_boot_status();
- if((!strcmp(status,"SEARCHING")||!strcmp(status,"STARTING"))&&!net_bluetooth_ready())return "WAITING FOR WIFI";
+ if(!strcmp(status,"WAITING TO CONNECT")&&!net_bluetooth_ready())return "WAITING FOR WIFI";
  return status;
 #else
  return "DISABLED IN BUILD";
@@ -516,7 +523,7 @@ void presto_bluetooth_setup_state(bool keyboard,bluetooth_setup_state_t *out) {
  bd_addr_t saved;out->remembered=remembered(saved);
  if(connected||connecting)snprintf(out->address,sizeof out->address,"%s",bd_addr_to_str(selected));
  else if(out->remembered)snprintf(out->address,sizeof out->address,"%s",bd_addr_to_str(saved));
- out->scanning=scanning;out->devices=count;out->connected=connected;out->connecting=connecting;out->reconnect=reconnect;
+ out->reports=reports;out->scanning=scanning;out->devices=count;out->connected=connected;out->connecting=connecting;out->reconnect=reconnect;
 }
 bool presto_bluetooth_setup_device(bool keyboard,unsigned index,bluetooth_setup_device_t *out) {
 #if BT_KEYBOARD_DISCOVERY

@@ -2,7 +2,12 @@
 #define SD_PERSIST_H
 #include <stdbool.h>
 #include <stdint.h>
-#if MACHINE_MASTER || MACHINE_BEEB
+#if MACHINE_A3000
+bool sd_persist_pending(void);
+bool sd_persist_sync(void);
+void sd_persist_frame(void);
+void sd_persist_json(char *,uint32_t);
+#elif MACHINE_MASTER || MACHINE_BEEB
 void sd_persist_attach(const char *, const uint8_t *, uint32_t);
 void sd_persist_detach(void);
 void sd_persist_frame(void);

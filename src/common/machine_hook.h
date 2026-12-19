@@ -10,8 +10,8 @@
 // built for one machine checks it before trusting anything else (the Model B has no shadow RAM,
 // ANDY or HAZEL: those are NULL, size 0). MACHINE_HOOK_VERSION goes up whenever this interface
 // changes; a program checks io->version against the version it was built for, too.
-// machine_boot_image (a loading screen) is the Master's only: the Model B boots too quickly to
-// show one.
+// The Master and A3000 display machine_boot_image during startup. For loaded A3000
+// plugins keep both the descriptor and pixels in the child image's read-only data.
 #ifndef MACHINE_HOOK_H
 #define MACHINE_HOOK_H
 #include <stdbool.h>
@@ -24,6 +24,7 @@ enum machine_model {
     MACHINE_MODEL_BBC_B = 1,
     MACHINE_MODEL_BBC_B_PLUS = 2,
     MACHINE_MODEL_MASTER_128 = 3,
+    MACHINE_MODEL_A3000 = 5,
 };
 
 struct machine_hook_io {

@@ -1,6 +1,6 @@
-# Classic Bluetooth keyboard — all four machines
+# Classic Bluetooth keyboard — all five machines
 
-BBC Master 128, BBC Model B, Commodore 64 and ZX Spectrum 48K support a Classic HID keyboard alongside the original Nimbus. BLE-only keyboards are not supported. A generic device named Bluetooth Keyboard has been verified; other models may differ.
+BBC Master 128, BBC Model B, Commodore 64, ZX Spectrum 48K and Acorn A3000 support a Classic HID keyboard alongside the original Nimbus. BLE-only keyboards are not supported. A generic device named Bluetooth Keyboard has been verified; other models may differ.
 
 ## Pair and reconnect
 
@@ -22,7 +22,7 @@ The settings format is v2 with whole-record integrity and imports previous v1 se
 
 ## Touchscreen and BOOT menus (v0.8.0)
 
-Tap the emulator for its touchscreen keyboard; SETTINGS opens SD Titles. Physical
+For the A3000, BOOT or Nimbus Menu opens the overlay and touch controls the mouse. See [A3000 controls](acorn-a3000.md). On the other four machines, tap the emulator for its touchscreen keyboard; SETTINGS opens SD Titles. Physical
 BOOT opens SD Titles directly, without requiring any connected input device.
 Use touch, keyboard arrows/Return (or keypad Enter), or Nimbus directions/A to
 navigate and select. The settings sequence is SD Titles, Configuration, System

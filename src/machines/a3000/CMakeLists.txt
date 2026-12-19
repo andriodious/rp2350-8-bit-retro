@@ -1,0 +1,63 @@
+cmake_minimum_required(VERSION 3.15)
+get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+set(BOARD_DIR ${ROOT}/src/boards/presto)
+set(COMMON ${ROOT}/src/common)
+set(PICO_BOARD pimoroni_presto)
+set(PICO_PLATFORM rp2350)
+list(APPEND PICO_BOARD_HEADER_DIRS ${BOARD_DIR})
+include(${ROOT}/pico_sdk_import.cmake)
+project(a3000 C CXX ASM)
+pico_sdk_init()
+set(WEB ${COMMON}/api/web/index.html)
+add_custom_command(OUTPUT web.c arc_targets.inc keyboard.inc a3000.html
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/keyboard.py . ${WEB}
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${COMMON}/api/web/fonts fonts
+    COMMAND python3 ${ROOT}/tools/embed_web.py a3000.html web.c DEPENDS keyboard.py ${WEB} ${ROOT}/tools/embed_web.py)
+add_executable(a3000 keyboard.inc main.c ${COMMON}/boot_banner.c ${BOARD_DIR}/presto_ambient.c audio.c arm2.c bus.c drive.c images.c sd.c usb_descriptors.c
+    presto_touch.c presto_psram.c radio.c ${COMMON}/controller.c
+    ${BOARD_DIR}/presto_bluetooth.c ${BOARD_DIR}/keyboard_host.c ${BOARD_DIR}/keyboard_discovery.c web.c clock.c
+    ${COMMON}/app.c ${COMMON}/boot_guard.c
+    ${COMMON}/system.c ${COMMON}/controller_store.c ${COMMON}/mem.c ${COMMON}/api/api.c
+    ${BOARD_DIR}/presto_lcd.c ${BOARD_DIR}/presto_net.c
+    ${BOARD_DIR}/fatfs/ff.c ${BOARD_DIR}/fatfs/ffunicode.c
+    ${PICO_BTSTACK_PATH}/src/classic/btstack_link_key_db_memory.c)
+target_include_directories(a3000 PRIVATE . ${CMAKE_CURRENT_BINARY_DIR} ${COMMON} ${COMMON}/api ${BOARD_DIR} ${BOARD_DIR}/fatfs)
+target_link_libraries(a3000 PRIVATE pico_stdlib pico_multicore hardware_spi hardware_dma hardware_pio hardware_pwm hardware_flash hardware_vreg hardware_i2c pico_flash
+    tinyusb_device pico_cyw43_arch_lwip_poll pico_lwip_mdns pico_lwip_sntp pico_btstack_classic pico_btstack_hci_transport_cyw43 pico_btstack_run_loop_async_context)
+foreach(pio ws2812 st7701_parallel st7701_timing st7701_nula_rgb565)
+    pico_generate_pio_header(a3000 ${BOARD_DIR}/${pio}.pio)
+endforeach()
+pico_enable_stdio_uart(a3000 0)
+pico_set_program_name(a3000 "8bitretro Acorn A3000")
+option(A3000_TEST_266 "Experimental 266 MHz A3000 build" OFF)
+if(A3000_TEST_266)
+    target_compile_definitions(a3000 PRIVATE A3000_TEST_266=1)
+endif()
+target_compile_definitions(a3000 PRIVATE MACHINE_A3000=1 WEBDIAG=1 ARC_LCD=1 BOOT_STATUS_TRIAL=1 AUDIO_OUT=1 DISKS=1 BT_KEYBOARD_CLASSIC=1 BT_KEYBOARD_DISCOVERY=1 NIMBUS_TEST=1 PICO_STACK_SIZE=4096 PRESTO_NULA_DISPLAY_EXPERIMENT=1)
+# Match common.cmake. The shared HTTP and SD handlers check for NULL.
+target_compile_definitions(a3000 PRIVATE PICO_MALLOC_PANIC=0)
+target_compile_options(a3000 PRIVATE -Os)
+set_source_files_properties(arm2.c bus.c PROPERTIES COMPILE_OPTIONS "-O3")
+set_source_files_properties(main.c PROPERTIES COMPILE_OPTIONS "-O2")
+# Use SDK startup copying for the interpreter, device emulation, renderer and mixer.
+file(READ "${PICO_SDK_PATH}/src/rp2_common/pico_crt0/rp2350/memmap_default.ld" layout)
+string(REPLACE "EXCLUDE_FILE(*libgcc.a:" "EXCLUDE_FILE(*arm2.c.o* *bus.c.o* *main.c.o* *audio.c.o* *libgcc.a:" layout "${layout}")
+# Keep one-time bus setup, infrequent USB diagnostics and the block compiler in flash.
+# The emitted Thumb code and its execution path stay in SRAM.
+string(REPLACE "*(EXCLUDE_FILE(*arm2.c.o*" "*arm2.c.o(.text.alu_compile* .text.invalidate .text.set_status .text.link_edges)\n        *bus.c.o(.text.reset_bus .text.diagnostic)\n        *main.c.o(.text.panel_text .text.log_usb .text.boot_text .text.boot_connections .text.line .text.arc_gesture .text.arc_profile .text.board_sd_load_disc .text.insert_sd .text.wait_here .text.aim .text.arc_present .text.web_key .text.web_pointer .text.api_touch_keys .text.release_web .text.pressed)\n        *audio.c.o(.text.audio_start)\n        *(EXCLUDE_FILE(*arm2.c.o*" layout "${layout}")
+# The bus.c.o wildcard also matches cybt_shared_bus.c.o. Keep the
+# Bluetooth image, diagnostic ROM and boot font in flash, preserving live code placement.
+string(REPLACE ".rodata : {" ".rodata : {\n        *(.rodata.cyw43_btfw_43439)\n        *main.c.o(.rodata.glyphs .rodata.alphabet)\n        *bus.c.o(.rodata.diag_rom)" layout "${layout}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld" "${layout}")
+# Both display callbacks must stay in SRAM alongside the DMA handlers.
+add_custom_command(TARGET a3000 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DIMAGE=$<TARGET_FILE:a3000>
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_display.cmake)
+pico_set_linker_script(a3000 "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld")
+pico_add_extra_outputs(a3000)
+
+option(A3000_HANG_TRAP "Capture both cores on desktop stalls" OFF)
+if(A3000_HANG_TRAP)
+    target_sources(a3000 PRIVATE ${COMMON}/hang_trap.c)
+    target_compile_definitions(a3000 PRIVATE A3000_HANG_TRAP=1)
+endif()

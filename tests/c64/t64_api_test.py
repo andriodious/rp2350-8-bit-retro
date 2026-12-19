@@ -4,7 +4,7 @@ import json, subprocess, tempfile
 root = Path(__file__).resolve().parents[2]
 source = (root/'src/common/api/api.c').read_text()
 handlers = source[source.index('static void cmd_tape(api_req_t'):source.index('#endif', source.index('static void cmd_tape_load('))]
-escape = source[source.index('int api_json_str('):source.index('// "1" on')]
+escape = source[source.index('int api_json_str('):source.index('// what it is (GET /api/app')]
 fixture = r'''
 #include <stdio.h>
 #include <stdlib.h>

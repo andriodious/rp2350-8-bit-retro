@@ -6,8 +6,10 @@ useful rollback firmware, but their CMake caches refer to their original paths.
 ```sh
 scripts/setup.sh --no-build --roms
 . deps/env.sh
-scripts/build-release-four.sh build-release
+scripts/build-five-test.sh build-release
 ```
+
+The five-machine wrapper enables `A3000_TEST_266` and `A3000_HANG_TRAP` and omits plugin and save payloads. Run `python3 tests/a3000/verify.py build-release` to compare all six component files to the combined image. The A3000 loads RISC OS from SD at runtime. See the [A3000 guide](acorn-a3000.md).
 
 On Debian/Raspberry Pi OS, `scripts/setup.sh --apt --no-build --roms` can install
 host packages. Setup fetches the pinned Arm toolchain and Pico SDK 2.2.0, and BBC
@@ -16,7 +18,7 @@ FRANK fork, applies the recorded adaptation and verifies hashes, then downloads
 and verifies the configured C64 Elite disk. See `third_party/c64-sources.json`.
 
 The output is `build-release/rp2350-8-bit-retro-presto.uf2`, a combined launcher,
-Master, Model B, C64 and Spectrum 48K image. The intermediate `presto_dual_boot.uf2` is identical;
+Master, Model B, C64, Spectrum 48K and Acorn A3000 image. The intermediate `presto_dual_boot.uf2` is identical;
 the old internal filename and partition identifiers remain for compatibility.
 No separate C64 fork edit or moving-branch dependency is needed for this release.
 
@@ -94,3 +96,15 @@ Spectrum's fork is pinned in `src/cores/chips/UPSTREAM`. The asset fetch scripts
 obtain the required ROMs and game images separately.
 
 See the [release notes](releases/v0.9.4.md) for the firmware checksum.
+
+## A3000 regression checks
+
+Use the optional Elite Agent R40.5 source archive and its separately downloaded binary for the mock installer test. It exercises interrupted transfers, invalid headers, verification failures and selection of all three machine images. It makes no device writes.
+
+```sh
+bash tests/a3000/run.sh
+bash tests/a3000/lcd_guard.sh
+bash tests/a3000/slot.sh /path/to/elite-agent-R40.5 /path/to/elite-agent.bin
+```
+
+Set `A3000_ROM` and `A3000_ADF` to local media to extend the first command. The historical `tools/r39*_package.py` experiments are outside the release recipe and can include a slot overwrite. Use only the combined release wrapper for updates.

@@ -25,6 +25,13 @@ void keyboard_store_forget(void){bonded=false;}
 bool controller_store_bond(uint8_t a[6],uint8_t k[16],uint8_t *t){(void)a;(void)k;(void)t;return false;}
 #include "keyboard_host.c"
 int main(void){
+ error=0xff;
+ assert(!strcmp(keyboard_host_boot_status(),"NOT CONFIGURED"));
+ bonded=true;
+ assert(!strcmp(keyboard_host_boot_status(),"WAITING TO CONNECT"));
+ enabled=false;
+ assert(!strcmp(keyboard_host_boot_status(),"DISCONNECTED"));
+ enabled=true;bonded=false;error=0;
  keyboard_host_init();uint8_t state[]={BTSTACK_EVENT_STATE,1,HCI_STATE_WORKING};keyboard_host_event(state,sizeof state);
  assert(keyboard_host_command("connect 11:21:AC:52:12:23",false)==409);
  assert(keyboard_host_command("connect 11:21:AC:52:12:23",true)==200);

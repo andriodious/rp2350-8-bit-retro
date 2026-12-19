@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the actual four-machine launcher with simulated ROM/reset inputs.
+"""Run the actual five-machine launcher with simulated ROM/reset inputs.
 
 This tests software decisions, not RUN-pin, flash, PSRAM or bus timing. No
 firmware is built or flashed. Both normal USB fallback and diagnostic reporting
@@ -50,7 +50,7 @@ static struct { uint32_t scratch[8], reason; } hw;
 #define watchdog_hw (&hw)
 typedef struct { uint32_t boot_word, boot_diagnostic; } boot_info_t;
 static jmp_buf done;
-static int visited[4], visited_count, chosen, load_result;
+static int visited[5], visited_count, chosen, load_result;
 static unsigned lookup_mask, boot_mask, reset_reason;
 static unsigned cases;
 static const unsigned locations[][2] = { LOCATIONS };
@@ -77,8 +77,8 @@ int partition_diag_load(uint8_t *p, uint32_t n) {
 }
 static int rom_get_partition_table_info(uint32_t *out, unsigned n, uint32_t flags) {
     unsigned slot = flags >> 24;
-    assert(slot < 5 && slot != SYSTEM_SLOT_APP && n == 3);
-    assert(visited_count < 4);
+    assert(slot < 6 && slot != SYSTEM_SLOT_APP && n == 3);
+    assert(visited_count < 5);
     visited[visited_count++] = slot;
     assert((flags & 0xffffffu) == (PT_INFO_PARTITION_LOCATION_AND_FLAGS | PT_INFO_SINGLE_PARTITION));
     if (!(lookup_mask & (1u << slot))) return -1;
@@ -103,11 +103,11 @@ static void __attribute__((noreturn)) reset_usb_boot(unsigned gpio, unsigned dis
 
 suffix = r'''
 static void run_case(int expected_first) {
-    const int slots[] = {SYSTEM_SLOT_MASTER,SYSTEM_SLOT_BEEB,SYSTEM_SLOT_C64,SYSTEM_SLOT_SPECTRUM};
-    int expected[4], count=1, final=-1, length=4;
+    const int slots[] = {SYSTEM_SLOT_MASTER,SYSTEM_SLOT_BEEB,SYSTEM_SLOT_C64,SYSTEM_SLOT_SPECTRUM,SYSTEM_SLOT_A3000};
+    int expected[5], count=1, final=-1, length=5;
     expected[0]=expected_first;
-    for(int i=0;i<4;i++) if(slots[i]!=expected_first) expected[count++]=slots[i];
-    for(int i=0;i<4;i++) if((lookup_mask & boot_mask) & (1u<<expected[i])) {
+    for(int i=0;i<5;i++) if(slots[i]!=expected_first) expected[count++]=slots[i];
+    for(int i=0;i<5;i++) if((lookup_mask & boot_mask) & (1u<<expected[i])) {
         final=expected[i];length=i+1;break;
     }
     uint32_t saved[8]; memcpy(saved,hw.scratch,sizeof saved);
@@ -148,13 +148,13 @@ static void run_case(int expected_first) {
     cases++;
 }
 int main(void) {
-    const char *names[]={"master","beeb","c64","spectrum"};
-    for(unsigned machine=0;machine<4;machine++)
+    const char *names[]={"master","beeb","c64","spectrum","a3000"};
+    for(unsigned machine=0;machine<5;machine++)
     for(unsigned reason=0;reason<3;reason++)
     for(unsigned armed=0;armed<2;armed++)
     for(unsigned magic=0;magic<2;magic++)
-    for(unsigned lookup=0;lookup<32;lookup++)
-    for(unsigned boot=0;boot<32;boot++) {
+    for(unsigned lookup=0;lookup<64;lookup++)
+    for(unsigned boot=0;boot<64;boot++) {
         memset(&settings,0,sizeof settings); settings.magic=SYSTEM_MAGIC; settings.version=SYSTEM_VERSION;
         strcpy(settings.machine,names[machine]);
         for(unsigned i=0;i<8;i++) hw.scratch[i]=0x12345678u+i;
@@ -168,7 +168,7 @@ int main(void) {
     // Inject stalls inside launch. Model a watchdog reset with retained scratch,
     // then a fresh launcher with the original saved choice still on flash.
     strcpy(settings.machine,"c64");
-    lookup_mask=boot_mask=31;
+    lookup_mask=boot_mask=63;
     const unsigned points[]={0x103,0x104,0x105,91};
     for(unsigned i=0;i<4;i++) {
         enabled=false; attempted=false; visited_count=0; chosen=-1;
@@ -185,7 +185,7 @@ int main(void) {
     }
 #endif
     // Missing, damaged, unterminated and unsupported saved choices default safely.
-    reset_reason=0;lookup_mask=boot_mask=31;
+    reset_reason=0;lookup_mask=boot_mask=63;
     memset(&settings,0xff,sizeof settings);run_case(SYSTEM_SLOT_MASTER);
     settings.magic=SYSTEM_MAGIC;settings.version=SYSTEM_VERSION;run_case(SYSTEM_SLOT_MASTER);
     strcpy(settings.machine,"unknown");run_case(SYSTEM_SLOT_MASTER);

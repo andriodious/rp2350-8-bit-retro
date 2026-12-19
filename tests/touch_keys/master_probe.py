@@ -1,3 +1,4 @@
+import os
 import ctypes as c,json
 from pathlib import Path
 l=c.CDLL(str(Path('results/key-timing/libmaster.dylib').resolve()))
@@ -7,9 +8,9 @@ l.beeb_ram.argtypes=[c.c_void_p];l.beeb_ram.restype=c.POINTER(c.c_ubyte)
 l.beeb_key.argtypes=[c.c_void_p,c.c_int,c.c_int]
 l.beeb_state_size.restype=c.c_size_t
 l.beeb_save.argtypes=[c.c_void_p,c.c_void_p];l.beeb_load.argtypes=[c.c_void_p,c.c_void_p]
-roms=b'../c64-integration/presto-multimachine/roms/mos3.20'
+roms=b'roms/mos3.20'
 results=[]
-for title,disc in [('builtin','../clean-github-20261116/discs/elite-master-flicker-free-sng47.ssd'),('solid','/Users/anightin/Downloads/solid-elite-bbc-master.ssd')]:
+for title,disc in [('builtin','discs/elite-master-flicker-free-sng47.ssd'),('solid',os.environ.get('SOLID_MASTER_SSD','discs/solid-elite-bbc-master.ssd'))]:
  b=l.beeb_new(roms,disc.encode());assert b
  l.beeb_frames(b,1500)
  ram=l.beeb_ram(b)

@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include <stdlib.h>
+#include "bus.h"
+#include "drive.h"
+#include <stdio.h>
+#include <string.h>
+const uint8_t *disc;
+static uint32_t generation;
+unsigned drive_reads,drive_errors;
+static void disconnect_writer(void);
+int mount_floppy(const uint8_t *data){
+ // E-format, 80 tracks, two heads, five 1 KiB sectors. FileCore checks the map.
+ if(memcmp(data+4,"\x0a\x05\x02\x02",4)||memcmp(data+20,"\x00\x80\x0c\x00",4))return 0;
+ if(disc || (active && active->live))generation++;
+ disconnect_writer();disc=data;
+ // Only the tested FileCore root layout maps to the pilot's desktop coordinates.
+ const uint8_t *entry=data+0x86d;
+ jameson_file=!memcmp(entry,"Jameson\r",8) && !memcmp(entry+18,"\x1c\x01\x00\x00\x02\x1b\x00",7);
+ jameson_reads=0;
+ return 1;
+}
+static int put(Arm*c,u32 addr,const uint8_t*src,u32 len){
+ if(addr>=0x2000000 || len>0x2000000-addr)return 0;
+ while(len){
+  volatile u32 *dst=bus_ptr(c,addr,true);if(!dst)return 0;
+  if(!(addr&3)&&len>=4){u32 v;memcpy(&v,src,4);bus_put(c,addr,v,dst,0);addr+=4;src+=4;len-=4;}
+  else {bus_put(c,addr,*src,dst,1);addr++;src++;len--;}
+ }
+ return 1;
+}
+static int transfer(Arm*c,u32 addr,u32 dest,u32 len){
+ if(addr>819200||len>819200-addr)return 0;
+ drive_reads++;return !len||put(c,dest,disc+addr,len);
+}
+#include "adf_transfer.inc"
+static void disconnect_writer(void){writable=NULL;commander_seq=0;commander_begin(false);}
+int mount_floppy_rw(uint8_t *data){
+    if(!mount_floppy(data))return 0;
+    writable=data;return 1;
+}
+int drive_call(Arm*c){
+ u32*r=c->r;
+#ifndef PICO_ON_DEVICE
+ static uint8_t buf[819200];
+ if(!disc&&!getenv("NOADF")){FILE*f=fopen("local/ELITE.ADF","rb");if(f){if(fread(buf,1,sizeof buf,f)==sizeof buf)mount_floppy(buf);fclose(f);}}
+ fprintf(stderr,"%x ",r[15]);for(int j=0;j<8;j++)fprintf(stderr,"%x ",r[j]);fprintf(stderr,"%x\n",r[14]);
+#endif
+
+ if(r[15]==0x038e673c){active->virtual_floppy=1;r[3]=1;return 0;}
+ unsigned err=0;
+ if(r[15]==0x038e62b4){
+ switch(r[0]){
+ case 0: if(!disc || !put(c,r[5],disc+4,32)||!transfer(c,r[2],r[3],r[4]))err=0xd3;break;
+ case 1: // FileCore MiscOp PollChanged. Report changes until the caller catches up.
+     r[3]=!disc?0x48:r[2]==generation?0x11:0x94;
+     r[2]=generation;break;
+ case 4:r[5]=100;break;
+ }
+ }else{
+ switch(r[1]&15){
+ case 0:r[2]+=r[4];r[4]=0;break;
+ case 1:if(!adf_io(c,false))err=0xd3;break;
+ case 2:if(!writable)err=0xc9;else if(!adf_io(c,true))err=0xd3;break;
+ case 5:case 6:break;
+ default:err=0xc9;break;
+ }
+ }
+ if(err)drive_errors++;
+ u32 lr=r[14];r[0]=err;set_status(c,(lr&~VBIT)|(err?VBIT:0));c->r[15]=lr&PCMASK;return 1;
+}

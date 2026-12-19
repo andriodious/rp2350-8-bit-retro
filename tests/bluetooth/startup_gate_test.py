@@ -13,8 +13,10 @@ source=r'''
 #include <assert.h>
 #include <string.h>
 typedef unsigned bd_addr_t;
+static int power_result,error;
 static bool connected,connecting,descriptor_ready,ready,reconnect=true,store_started=true;
-static bool remembered(bd_addr_t a){(void)a;return true;}
+static bool bonded=true;
+static bool remembered(bd_addr_t a){(void)a;return bonded;}
 #define NIMBUS_TEST 1
 #define CYW43_COUNTRY_UK 0
 #define CYW43_NONE_PM 0
@@ -46,7 +48,14 @@ int main(int argc,char **argv){
  if(argc>1&&argv[1][0]=='o')configured=false;
  if(argc>1&&argv[1][0]=='f')init_failed=true;
  net_start(true);assert(initializations==1&&bt_starts==0);
+ error=4;bonded=false;
+ assert(!strcmp(presto_bluetooth_boot_status(),"NOT CONFIGURED"));
+ bonded=true;reconnect=false;
+ assert(!strcmp(presto_bluetooth_boot_status(),"DISCONNECTED"));
+ reconnect=true;
  if(configured)assert(!strcmp(presto_bluetooth_boot_status(),"WAITING FOR WIFI"));
+ else assert(!strcmp(presto_bluetooth_boot_status(),"WAITING TO CONNECT"));
+ error=0;
  if(init_failed){now=40000000;net_poll();assert(!radio_on&&!bt_starts);return 0;}
  assert(radio_on&&joins==(configured?1u:0u));
  now=1000;net_poll();assert(bt_starts==(configured?0u:1u));

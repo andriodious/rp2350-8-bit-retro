@@ -33,7 +33,7 @@
 #endif
 #include "st7701_timing.pio.h"
 #if PRESTO_NULA_DISPLAY_EXPERIMENT
-#if !MACHINE_BEEB || !PRESTO_LCD_TIMING_DMA
+#if (!MACHINE_BEEB && !MACHINE_A3000) || !PRESTO_LCD_TIMING_DMA
 #error NuLA display switching requires BBC and timing DMA
 #endif
 #include "st7701_nula_rgb565.pio.h"
@@ -227,7 +227,16 @@ void board_display_nula_reader(int (*reader)(unsigned,void*));
  * endangered slots and resumes ahead of scanout rather than stopping a frame.
  * IRQ2 is separate from the audio IRQ1. */
 #define NULA_SOURCE_ROWS 256
+#if MACHINE_A3000
+static bool nula_menu;
+#define NULA_FRAME_ROWS (nula_menu ? BOARD_DISPLAY_HEIGHT/2 : NULA_SOURCE_ROWS)
+#else
+#define NULA_FRAME_ROWS NULA_SOURCE_ROWS
+#endif
 static inline unsigned nula_source_row(unsigned lcd_row) {
+#if MACHINE_A3000
+    if(nula_menu)return lcd_row/2;
+#endif
     return lcd_row*NULA_SOURCE_ROWS/BOARD_DISPLAY_HEIGHT;
 }
 static inline unsigned nula_first_lcd_row(unsigned source_row) {
@@ -272,6 +281,17 @@ static void __not_in_flash_func(nula_prefill)(void) {
 #if PRESTO_NULA_RUNTIME_DIAG
     uint32_t perf_begin=time_us_32();
 #endif
+#if MACHINE_A3000
+    // During vertical blank, switch only the row repeats. The DMA table
+    // address, scan buffers, pixel clock and panel timings stay unchanged.
+    bool menu=arc_latch_menu();
+    if(menu!=nula_menu){
+        nula_menu=menu;
+        for(unsigned i=0;i<BOARD_DISPLAY_HEIGHT;i++)
+            nula_scan_rows[i]=(const uint16_t*)nula_scan_pixels[nula_source_row(i)%NULA_SCAN_ROWS];
+        __dmb();
+    }
+#endif
     for (uint i=0;i<NULA_SCAN_ROWS;i++)
         nula_read_source(i,nula_scan_pixels[i]);
 #if PRESTO_NULA_RUNTIME_DIAG
@@ -287,7 +307,7 @@ static inline unsigned nula_active_source(void) {
     uintptr_t ptr=dma_hw->ch[lcd_dma2].read_addr;
     uintptr_t base=(uintptr_t)row_table;
     if (ptr<base+sizeof(*row_table) || ptr>base+(BOARD_DISPLAY_HEIGHT+1)*sizeof(*row_table))
-        return NULA_SOURCE_ROWS;
+        return NULA_FRAME_ROWS;
     return nula_source_row((unsigned)((ptr-base)/sizeof(*row_table))-1);
 }
 
@@ -302,7 +322,7 @@ static void __not_in_flash_func(nula_refill_body)(void) {
 #endif
     while (nula_completed<completed) {
         unsigned target=(unsigned)++nula_completed+NULA_SCAN_ROWS;
-        if (target>=NULA_SOURCE_ROWS) continue;
+        if (target>=NULA_FRAME_ROWS) continue;
         /* PSRAM may stall arbitrarily. Fetch into a spare SRAM row first;
          * only publish if the target remains ahead after that fetch. */
         if (target<nula_active_source()+3) {
@@ -401,6 +421,13 @@ static void __not_in_flash_func(restart_rows)(void) {
         // program replaces its instructions only while the entire graph is off.
         const pio_program_t* program=nula_switch_rgb565?&st7701_nula_rgb565_program:&st7701_rgbe_program;
         for(uint i=0;i<program->length;i++)lcd_pio->instr_mem[i]=program->instructions[i];
+#if MACHINE_A3000
+        // A3000 phase 1. Advance RGB by one PIO cycle without changing
+        // the pixel period. Program only while both machines are stopped.
+        if(nula_switch_rgb565)
+            lcd_pio->instr_mem[st7701_nula_rgb565_offset_row_start+1]=
+                pio_encode_mov(pio_x,pio_y) | pio_encode_sideset(1,1);
+#endif
         pio_sm_set_wrap(lcd_pio,parallel_sm,
             nula_switch_rgb565?st7701_nula_rgb565_wrap_target:st7701_rgbe_wrap_target,
             nula_switch_rgb565?st7701_nula_rgb565_wrap:st7701_rgbe_wrap);
@@ -440,6 +467,12 @@ static void __not_in_flash_func(restart_rows)(void) {
     pio_sm_restart(timing_pio, timing_sm);
     pio_sm_exec(timing_pio, timing_sm, pio_encode_jmp(timing_offset + st7701_timing_wrap_target));
     pio_interrupt_clear(lcd_pio, 1);
+#if MACHINE_A3000
+    // Both SMs are stopped. Align the free-running PIO1 RGB and PIO2
+    // dot-clock dividers without restarting any unrelated state machines.
+    pio_clkdiv_restart_sm_multi_mask(timing_pio, 1u << parallel_sm,
+                                    1u << timing_sm, 0);
+#endif
 #endif
     // AL1_CTRL does not trigger a transfer. Arm every destination before either
     // producer starts, with the new row table and PIO state already published.
@@ -757,8 +790,10 @@ bool board_display_switch_nula(bool rgb565,const uint16_t* const* rows){
     for(uint i=0;i<BOARD_DISPLAY_HEIGHT;i++)if(!rows[i] || ((uintptr_t)rows[i]&3))return false;
     /* The caller supplies the documented 256-to-480 row map. Reject any
      * other layout before touching display ownership. */
+    // Validate the incoming 256-row map independently of the outgoing
+    // A3000 menu's 240-row repeats. Prefill latches menu geometry later.
     if(rgb565)for(uint i=0;i<BOARD_DISPLAY_HEIGHT;i++)
-        if(rows[i]!=rows[nula_first_lcd_row(nula_source_row(i))])return false;
+        if(rows[i]!=rows[nula_first_lcd_row(i*NULA_SOURCE_ROWS/BOARD_DISPLAY_HEIGHT)])return false;
     uint32_t irq=save_and_disable_interrupts();
     nula_switch_rgb565=rgb565;
     nula_switch_pending=true;

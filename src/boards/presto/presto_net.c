@@ -23,6 +23,7 @@
  *                               board restarts into it. (DELETE /api/app is POST /api/app/remove.)
  */
 #include "app.h"
+#include "app_api.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -94,6 +95,9 @@ bool net_wifi_save(const char *ssid, const char *pass) {
 }
 
 static void restart_soon(void) {
+#if MACHINE_A3000
+    if(!sd_persist_sync())return;
+#endif
 #if NIMBUS_TEST
     presto_bluetooth_prepare_restart();
     uint32_t started=time_us_32();
@@ -293,7 +297,7 @@ bool net_bluetooth_ready(void) {
 void net_boot_status(char *out, size_t size) {
     if (net_boot_has_address())
         snprintf(out, size, "%s", ip4addr_ntoa(netif_ip4_addr(&cyw43_state.netif[CYW43_ITF_STA])));
-    else snprintf(out, size, "%s", link_name());
+    else snprintf(out, size, "%s", net_wanted && !net_started ? "starting" : link_name());
 }
 
 void net_print_status(void) {
@@ -327,6 +331,7 @@ static struct {
     char error[96];
 } fetch;
 
+#if !MACHINE_A3000
 static void fetch_fail(const char *why) {
     if (fetch.pcb) {
         tcp_arg(fetch.pcb, NULL);
@@ -592,6 +597,7 @@ static const char *fetch_start(const char *url, bool save) {
     fetch_begin();
     return NULL;
 }
+#endif
 
 // ---------------------------------------------------------------------------------------
 // The web server
@@ -637,6 +643,48 @@ static struct {
     const char *from;           // what the page shows: "upload" or "link"
 } disc_in;
 
+#if MACHINE_A3000
+// 0..4 MiB guest RAM/ROM, 4..6 MiB alternating floppy buffers.
+// Neither the SD swaps nor the top-of-PSRAM status snapshot touch this pool.
+enum { HTTP_OFFSET = 6u << 20, HTTP_REPLY_BYTES = 16384 };
+typedef struct { conn_t conn; char reply[HTTP_REPLY_BYTES]; } http_slot_t;
+_Static_assert(0x11000000u + HTTP_OFFSET + MAX_CONNS * sizeof(http_slot_t) <= APP_ARC_STAGE,
+               "A3000 HTTP storage overlaps plugin staging");
+_Static_assert(APP_ARC_RAM_BASE + APP_ARC_RAM_MAX + BOARD_STATUS_BYTES <= 0x11800000u,
+               "A3000 plugin overlaps the status snapshot");
+static bool http_used[MAX_CONNS];
+static http_slot_t *http_pool(void) {
+    return (http_slot_t *)(board_psram() + HTTP_OFFSET);
+}
+static conn_t *http_acquire(void) {
+    if (!board_psram() || board_psram_size() < (8u << 20)) return NULL;
+    for (unsigned i = 0; i < MAX_CONNS; ++i) {
+        if (http_used[i]) continue;
+        http_used[i] = true;
+        conn_t *c = &http_pool()[i].conn;
+        memset(c, 0, sizeof *c);
+        return c;
+    }
+    return NULL;
+}
+static char *http_reply(conn_t *c, size_t bytes) {
+    return bytes <= HTTP_REPLY_BYTES ? ((http_slot_t *)c)->reply : NULL;
+}
+static void http_release(conn_t *c) {
+    http_used[(http_slot_t *)c - http_pool()] = false;
+}
+#else
+static conn_t *http_acquire(void) { return calloc(1, sizeof(conn_t)); }
+static char *http_reply(conn_t *c, size_t bytes) {
+    free(c->out);
+    return malloc(bytes);
+}
+static void http_release(conn_t *c) {
+    free(c->out);
+    free(c);
+}
+#endif
+
 static void conn_free(conn_t *c) {
     for (conn_t **pp = &conns; *pp; pp = &(*pp)->next) {
         if (*pp == c) {
@@ -647,8 +695,7 @@ static void conn_free(conn_t *c) {
     if (c->route == R_DISC && c->state < C_SEND && upload_busy) upload_busy = false;
     if (c->route == R_APP && c->state <= C_BODY) app_install_abort("the upload stopped");
     board_sd_discs_end(c->list_dir);        // (a disc list dropped halfway)
-    free(c->out);
-    free(c);
+    http_release(c);
     conn_count--;
     nd.freed++;
 }
@@ -691,6 +738,13 @@ static void list_refill(conn_t *c) {
 
 // queue as much of the response as lwIP will take; close once it's all queued (lwIP sends what's
 // left before the FIN)
+#if MACHINE_A3000
+// Available over CDC even if the web page itself cannot load.
+void arc_net_counters(unsigned *v){
+    v[0]=nd.joins;v[1]=nd.ip_changes;v[2]=conn_count;v[3]=nd.accepted;
+    v[4]=nd.rejected;v[5]=nd.errors;v[6]=nd.expired;
+}
+#endif
 static void send_more(conn_t *c) {
     struct tcp_pcb *pcb = c->pcb;
     for (;;) {
@@ -706,6 +760,14 @@ static void send_more(conn_t *c) {
         while (c->flash_sent < c->flash_len) {
             uint32_t n = MIN(c->flash_len - c->flash_sent, tcp_sndbuf(pcb));
             if (!n) break;
+#if MACHINE_A3000
+            // Limit page data queued at once. Leave segments for concurrent
+            // API replies. Each ACK calls send_more with fresh space.
+            unsigned pending = TCP_SND_BUF - tcp_sndbuf(pcb);
+            unsigned window = 2u * tcp_mss(pcb);
+            if (pending >= window) break;
+            n = MIN(n, MIN(window-pending, tcp_mss(pcb)));
+#endif
             n = MIN(n, 0xffff);
             if (tcp_write(pcb, c->flash_body + c->flash_sent, (u16_t) n, 0) != ERR_OK) break;   // no copy: it's in flash
             c->flash_sent += n;
@@ -717,8 +779,7 @@ static void send_more(conn_t *c) {
 
 // GET /api/discs: the header and the list's start; send_more makes the rest as it goes
 static void respond_disc_list(conn_t *c) {
-    free(c->out);
-    c->out = malloc(LIST_CHUNK);
+    c->out = http_reply(c, LIST_CHUNK);
     if (!c->out) {
         c->state = C_DONE;
         return;
@@ -735,9 +796,8 @@ static void respond_disc_list(conn_t *c) {
 static void respond(conn_t *c, int code, const char *type, const char *body, uint32_t body_len, bool gzip) {
     const char *status = code == 200 ? "OK" : code == 400 ? "Bad Request" : code == 404 ? "Not Found" :
                          code == 409 ? "Conflict" : code == 413 ? "Payload Too Large" : "Error";
-    free(c->out);
     uint32_t cap = 256 + (gzip ? 0 : body_len);
-    c->out = malloc(cap);
+    c->out = http_reply(c, cap);
     if (!c->out) {
         c->state = C_DONE;
         return;
@@ -838,6 +898,7 @@ static void act(conn_t *c) {
             respond_json(c, r.code, j);
             break;
         }
+#if !MACHINE_A3000
         case R_DISC: {
             char v[8] = "", b[8] = "1", im[8] = "", name[64];
             query_value(c->query, "save", v, sizeof(v));
@@ -857,21 +918,27 @@ static void act(conn_t *c) {
             respond_json(c, 200, "{}");
             break;
         }
+#endif
         case R_APP: {
-            char why[96], j[400];
+            char why[96], j[600];
             if (!app_install_end(why, sizeof why)) {
                 respond_error(c, 400, why);
                 break;
             }
+#if !MACHINE_A3000
             if(!sd_persist_sync()){respond_error(c,500,"Plugin installed, but SD save failed; restart cancelled");break;}
+#endif
             int n = snprintf(j, sizeof j, "{\"installed\":true,\"restart\":true,\"app\":");
             app_json(j + n, sizeof j - (uint32_t) n - 1, false);
             strcat(j, "}");
             respond_json(c, 200, j);
+#if !MACHINE_A3000
             drive0_sync();              // (a game saved a moment ago: kept)
+#endif
             net_restart(true);
             break;
         }
+#if !MACHINE_A3000
         case R_FETCH: {
             // "<url>", and "\nsave" to keep it on the card too
             char *nl = strchr(c->body, '\n');
@@ -882,6 +949,7 @@ static void act(conn_t *c) {
             else respond_json(c, 200, "{}");
             break;
         }
+#endif
         default:
             respond_error(c, 404, "no such thing");
             break;
@@ -907,16 +975,21 @@ static void route(conn_t *c) {
     c->route = R_404;
     if (!strcmp(target, "/") || !strcmp(target, "/index.html")) {
         if (!c->post) c->route = R_PAGE;
-    } else if (!strcmp(target, "/api/disc")) {
+    }
+#if !MACHINE_A3000
+    else if (!strcmp(target, "/api/disc")) {
         if (c->post) c->route = R_DISC;
     } else if (!strcmp(target, "/api/fetch")) {
         if (c->post) c->route = R_FETCH;
-    } else if (!strcmp(target, "/api/app") && (c->post || del)) {
+    }
+#endif
+    else if (!strcmp(target, "/api/app") && (c->post || del)) {
         if (c->post) c->route = R_APP;
         else if ((c->cmd = api_find_http("/api/app/remove", true)) != NULL) c->route = R_API;
     } else if ((c->cmd = api_find_http(target, c->post)) != NULL) {
         c->route = R_API;
     }
+#if !MACHINE_A3000
     if (c->route == R_DISC) {
         if (upload_busy || disc_in.pending) {
             c->route = R_TOOBIG;
@@ -929,7 +1002,9 @@ static void route(conn_t *c) {
             return;
         }
         upload_busy = true;
-    } else if (c->route == R_APP) {
+    } else
+#endif
+    if (c->route == R_APP) {
         char why[96];
         if (!app_install_begin(c->length, why, sizeof why)) {
             c->route = R_TOOBIG;
@@ -979,9 +1054,12 @@ static err_t on_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) 
                 }
             } else {
                 uint n = MIN(len, c->length - c->got);
+#if !MACHINE_A3000
                 if (c->route == R_DISC) {
                     memcpy(drive0_staging() + STAGE_OFFSET + c->got, d, n);
-                } else if (c->route == R_APP) {
+                } else
+#endif
+                if (c->route == R_APP) {
                     // (into the flash a sector at a time: the machine pauses for each)
                     if (!app_install_data((const uint8_t *) d, n)) {
                         app_install_abort("the flash couldn't be written");
@@ -1067,7 +1145,7 @@ static bool evict_unused(void) {
 static err_t on_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     if (err != ERR_OK || !pcb) return ERR_VAL;
     if (conn_count >= MAX_CONNS) evict_unused();
-    conn_t *c = conn_count < MAX_CONNS ? calloc(1, sizeof(conn_t)) : NULL;
+    conn_t *c = conn_count < MAX_CONNS ? http_acquire() : NULL;
     if (!c) nd.rejected++;
     if (!c) {
         tcp_abort(pcb);
@@ -1114,6 +1192,7 @@ void net_frame(void) {
     if (server_pending) { server_pending = false; start_server(); }
     last_poll_us -= 1000;   // (always poll here: in turbo core 0 seldom waits for core 1)
     net_poll();
+#if !MACHINE_A3000
     // a disc that's arrived: from its staging area to the start of the disc RAM, where drive 0 reads it
     if (fetch.state == F_READY) {
         fetch.state = F_IDLE;
@@ -1163,9 +1242,15 @@ void net_frame(void) {
             }
         }
     }
+#endif
     for (conn_t *c = conns, *next; c; c = next) {
         next = c->next;     // (acting may free it)
         if (c->state == C_WAIT) act(c);
+#if MACHINE_A3000
+        // If the initial enqueue ran out of memory there is no ACK to
+        // trigger on_sent. Retry without waiting for the 2 s TCP poll.
+        else if (c->state==C_SEND && c->pcb && !c->out_sent) send_more(c);
+#endif
     }
     if (restart_after_reply) {
         // let the reply go before restarting
@@ -1174,5 +1259,6 @@ void net_frame(void) {
             sleep_ms(2);
         }
         restart_soon();
+        restart_after_reply=false; // Only reached when the ADF flush vetoes a restart.
     }
 }

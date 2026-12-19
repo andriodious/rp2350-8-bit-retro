@@ -9,7 +9,12 @@ static int16_t axes[4];
 static unsigned pad;
 static bool button[9];
 /* mode 0 off, 1 joystick, 2 keyboard; source 0 left, 1 right, 2 D-pad */
+#if MACHINE_A3000
+// Mouse motion, Select, Adjust and Menu. The physical Menu opens the OSD.
+static int cfg[19]={1,1,0,20,0,0,-1,-1,-1,-1,112,114,-1,113,-1,-1,-1,-1,-1};
+#else
 static int cfg[19]={0,2,0,15,0,0,-1,-1,-1,-1,-2,-1,-1,-1,-1,-1,-1,-1,-1};
+#endif
 static bool keyboard[256],controller_keys[256],bluetooth_keys[256];
 static bool *keyboard_capture;
 static uint8_t bluetooth_map[64];
@@ -58,7 +63,12 @@ int16_t controller_normalize(int32_t v,int32_t lo,int32_t hi) {
 void controller_input(bool connected,const int16_t a[4],unsigned directions,const int32_t b[8],bool menu) {
     online=connected;memcpy(axes,a,sizeof axes);pad=directions;
     for(int i=0;i<8;i++)button[i]=b[i]!=0;
+#if MACHINE_A3000
+    extern void arc_pad(bool menu,bool back);
+    arc_pad(connected && menu,connected && button[1]);
+#else
     button[8]=menu;
+#endif
 }
 static int deadzone(int value) {
     int threshold=cfg[3]*32767/100, magnitude=abs(value);
@@ -108,6 +118,10 @@ void controller_frame(void) {
     unsigned next_port=enabled&&cfg[0]==1?(unsigned)cfg[1]:0;
     if(joystick_port && joystick_port!=next_port)
         machine_controller(joystick_port,32768,32768,0,false);
+#if MACHINE_A3000
+    if(pad&12)x=x<0?-512:x>0?512:0;
+    if(pad&3)y=y<0?-512:y>0?512:0;
+#endif
     if(next_port)
         machine_controller(next_port,(uint16_t)(32768-x),(uint16_t)(32768-y),directions,fire);
     joystick_port=next_port;
@@ -122,6 +136,11 @@ int controller_config(const char *s) {
     while(*s==' ')s++;
         if(*s)return 400;
     if(next[0]<0||next[0]>2||next[1]<1||next[1]>2||next[2]<0||next[2]>2||next[3]<0||next[3]>50||next[4]<0||next[4]>1||next[5]<0||next[5]>1)return 400;
+#if MACHINE_A3000
+    if(next[18]!=-1)return 400;
+    for(int i=6;i<18;i++)if(next[i]==-2)next[i]=112;
+    for(int i=6;i<18;i++)if(next[i]>103 && (next[i]<112 || next[i]>114))return 400;
+#endif
     memcpy(cfg,next,sizeof cfg);return 200;
 }
 void controller_json(char *out,size_t size) {

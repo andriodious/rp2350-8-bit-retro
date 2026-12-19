@@ -45,6 +45,10 @@ static void setup_save(void) {
     setup_command(command);
 }
 static void setup_defaults(void) {
+#if MACHINE_A3000
+    static const int defaults[19]={1,1,0,20,0,0,-1,-1,-1,-1,112,114,-1,113,-1,-1,-1,-1,-1};
+    memcpy(setup_config,defaults,sizeof defaults);
+#else
     const int dirs[4]={
 #if MACHINE_C64
         71,7,66,2
@@ -63,6 +67,7 @@ static void setup_defaults(void) {
     setup_config[2]=0;setup_config[3]=15;
     setup_config[4]=setup_config[5]=0;
     for(unsigned i=0;i<13;i++)setup_config[i+6]=i<4?dirs[i]:i==4?-2:-1;
+#endif
 }
 static const char *setup_key_name(int code) {
     if(code==-1)return "NONE";

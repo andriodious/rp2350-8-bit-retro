@@ -76,6 +76,9 @@ def write(path, placed):
 
 def main():
     a = sys.argv[1:]
+    a3000 = None
+    if "--a3000" in a:
+        i=a.index("--a3000"); a3000=a[i+1]; del a[i:i+2]
     spectrum = None
     if "--spectrum" in a:
         i=a.index("--spectrum"); spectrum=a[i+1]; del a[i:i+2]
@@ -111,6 +114,9 @@ def main():
     placed += launcher
     machines = list(zip(parts[:2], a[2:4]))
     if c64: machines.append((next(p for p in parts if p["name"]=="c64"),c64))
+    if any(p['name']=='a3000' for p in parts) and not a3000:
+        sys.exit("Supply --a3000 <a3000.uf2>")
+    if a3000: machines.append((next(p for p in parts if p["name"]=="a3000"),a3000))
     if spectrum: machines.append((next(p for p in parts if p["name"]=="spectrum"),spectrum))
     for p, path in machines:
         start, size = size_k(p['start']), size_k(p['size'])

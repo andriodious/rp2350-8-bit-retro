@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as tmp:
     source=source.replace('__asm("rbit %0, %1" : "=r"(pins) : "r"(rgb << 16));',
                           'pins = 0; for (unsigned bit=0; bit<16; bit++) pins |= ((rgb >> bit) & 1u) << (15-bit);')
     (d/'subject.c').write_text(source)
-    for name in ['boot_button.h','boot_logo.h','boot_setup.inc','boot_setup_keys.h','boot_touch_keys.h','boot_touch_keyboard.inc','c64_runtime_diag.h']:
+    for name in ['boot_colours.h','boot_button.h','boot_logo.h','boot_setup.inc','boot_setup_keys.h','boot_touch_keys.h','boot_touch_keyboard.inc','c64_runtime_diag.h']:
         (d/name).write_text((root/'src/common'/name).read_text())
     for name in ['system.h','api/api.h','boot_banner.h','board.h','drive.h','machine_if.h','net_if.h','pico/stdlib.h','hardware/watchdog.h','hardware/sync.h','firmware_identity.h','sound.h','controller.h','presto_bluetooth.h']:
         p=d/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_text('#include "mock.h"\n')
@@ -131,6 +131,16 @@ static void *menu_test_malloc(size_t bytes){
 #define malloc menu_test_malloc
 
 ''')
+    subprocess.run(["python3",str(root/"src/machines/a3000/keyboard.py"),tmp,str(root/"src/common/api/web/index.html")],check=True)
+    (d/'grid.inc').write_bytes(Path(__file__).with_name('grid.inc').read_bytes())
+    (d/'platform.h').write_text("""
+#undef DRIVE_IMAGE_MAX
+#undef RETRO_IMAGE_ID
+static bool menu_edge;
+static const uint32_t *arc_overlay;
+static void arc_gesture(unsigned n,unsigned x,unsigned y,bool tap){}
+static void arc_present(const uint32_t *p){arc_overlay=p;}
+""")
     if os.environ.get('MENU_PREVIEW_IMAGE_ID'):
         mock=d/'mock.h'
         image=os.environ['MENU_PREVIEW_IMAGE_ID']
@@ -221,7 +231,36 @@ static void file_page_tests(void){
  status_close();touching=false;joystick_online=keyboard_online=false;
  joystick_directions=keyboard_directions=0;joystick_fire=keyboard_fire=false;
 }
+static void check_ink(uint32_t *fb,unsigned y,unsigned expected){
+ unsigned count=0;
+ for(unsigned row=y;row<y+7;row++){
+  uint32_t *p=fb+row*BOARD_DISPLAY_ROW_WORDS;
+  for(unsigned x=0;x<464;x++){
+#if MACHINE_C64 || MACHINE_SPECTRUM
+   unsigned ink=((uint16_t*)p)[x];
+   unsigned want=expected==7?0xffff:expected==2?0x07e0:0x001f;
+#else
+   unsigned ink=(p[x/8]>>((x%8)*4))&15;
+   unsigned want=expected;
+#endif
+   if(ink){assert(ink==want);count++;}
+  }
+ }
+ assert(count);
+}
+#include "grid.inc"
 int main(void){
+#if !MACHINE_A3000
+ uint32_t *banner=(uint32_t*)ram;
+ status(banner,"joining","JOYSTICK: WAITING FOR WIFI\nKEYBOARD: CONNECTING",false);
+ check_ink(banner,127,7);check_ink(banner,155,7);check_ink(banner,168,7);
+ status(banner,"","JOYSTICK: WAITING TO CONNECT\nKEYBOARD: NOT CONFIGURED",false);
+ check_ink(banner,155,7);check_ink(banner,168,7);
+ status(banner,"192.168.0.239","JOYSTICK: CONNECTED\nKEYBOARD: FAILED",true);
+ check_ink(banner,114,7);check_ink(banner,127,2);check_ink(banner,155,2);check_ink(banner,168,4);
+ status(banner,"wrong password","JOYSTICK: TIMED OUT\nKEYBOARD: CONNECTED",false);
+ check_ink(banner,127,4);check_ink(banner,155,4);check_ink(banner,168,2);
+ assert(text_ink==7);
  // Cold-start banner must fit its compact SRAM banks and restore the borrowed framebuffer.
  for(unsigned i=0;i<272*241;i++)sram_pixels[i]=0x13579bdf;
  boot_banner_show();
@@ -344,9 +383,10 @@ int main(void){
  keyboard_fire=true;step(false,4800,440);assert(status_visible&&!machine_chooser&&load_error);
  status_close();switch_ok=true;keyboard_online=false;keyboard_fire=false;
  joystick_online=true;joystick_fire=false;machines_begin();status_open();
- machine_selected=3;step(false,4900,445);
- joystick_directions=2;step(false,5000,450);assert(machine_selected==3);
- joystick_directions=1;step(false,5100,455);assert(machine_selected==2);
+ machine_selected=3;step(false,4840,442);
+ joystick_directions=2;step(false,4900,445);assert(machine_selected==4 && !strcmp(machine_ids[4],"a3000"));
+ joystick_directions=1;step(false,5000,450);assert(machine_selected==3);
+ joystick_directions=0;step(false,5060,453);joystick_directions=1;step(false,5120,456);assert(machine_selected==2);
  joystick_directions=0;joystick_fire=true;step(false,5200,460);
  assert(!status_visible&&!captured&&!strcmp(switched,"c64"));
  // Touch opens the keyboard without delivering the opening tap; Settings opens titles.
@@ -533,6 +573,8 @@ unsigned char rgb[3]={c&4?255:0,c&2?255:0,c&1?255:0};fwrite(rgb,1,3,f);}fclose(f
  status_visible=false;
  file_page_tests();
 
+#endif
+ test_machine_grid(GRID_INDEX);
  launched=false;machines_begin();assert(!machine_chooser);
 #if !BORROW_STATUS_FB
  free(status_sram);
@@ -540,6 +582,6 @@ unsigned char rgb[3]={c&4?255:0,c&2?255:0,c&1?255:0};fwrite(rgb,1,3,f);}fclose(f
  free(runtime_rows);puts("button, buffer bounds, row encoding and restore: PASS");
 }
 ''')
-    for machine in ['MASTER','BEEB','C64','SPECTRUM']:
-        subprocess.run(['cc','-std=c11','-fsanitize=address,undefined','-g',f'-DMACHINE_{machine}=1','-I',tmp,str(d/'test.c'),'-o',str(d/'test')],check=True)
+    for index,machine in enumerate(['MASTER','BEEB','C64','SPECTRUM','A3000']):
+        subprocess.run(['cc','-std=c11','-fsanitize=address,undefined','-g',f'-DMACHINE_{machine}=1',f'-DGRID_INDEX={index}','-I',tmp,str(d/'test.c'),'-o',str(d/'test')],check=True)
         print(machine,flush=True);subprocess.run([str(d/'test')],check=True)

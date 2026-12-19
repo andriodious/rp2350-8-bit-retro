@@ -24,7 +24,7 @@ const char *presto_keyboard_boot_status(void);
 typedef struct {
     char address[18], pin[7];
     bool remembered, scanning, capturing, connected, connecting, reconnect;
-    unsigned devices, captured_usage;
+    unsigned devices, captured_usage, reports;
 } bluetooth_setup_state_t;
 typedef struct { char address[18], name[40]; } bluetooth_setup_device_t;
 void presto_bluetooth_setup_state(bool keyboard, bluetooth_setup_state_t *out);
