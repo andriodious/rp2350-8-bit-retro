@@ -133,6 +133,8 @@ jobs:
         with:
           path: deps
           key: deps-${{ runner.os }}-${{ hashFiles('scripts/setup.sh', 'third_party/c64-sources.json', 'third_party/frank-c64-presto.patch') }}
+      - name: Spectrum Elite download regression
+        run: python3 tests/fetch_spectrum_test.py
       - name: Master Elite download regression
         run: sh tests/fetch_master_elite_test.sh
       - run: scripts/setup.sh --no-build --roms
