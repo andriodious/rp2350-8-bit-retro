@@ -19,3 +19,10 @@ cc -O2 -DMACHINE_A3000=1 -DNIMBUS_TEST=1 -I"$m" -I"$tmp" -Isrc/common tests/a300
 "$tmp/controller"
 cc -O2 -I"$m" tests/a3000/boot_media.c -o "$tmp/boot_media"
 "$tmp/boot_media"
+if [ -n "${A3000_ROM:-}" ] && [ -n "${A3000_ELITE_ADF:-}" ];then
+    cc -O3 -DDISKS -DPICO_ON_DEVICE=1 -I"$m" -I"$tmp" -Isrc/common tests/a3000/elite_boot.c "$m/arm2.c" "$m/bus.c" "$m/drive.c" -o "$tmp/elite_boot"
+    "$tmp/elite_boot" "$A3000_ROM" "$A3000_ELITE_ADF"
+    if [ -n "${A3000_JAMESON_OVERLAY:-}" ];then
+        "$tmp/elite_boot" "$A3000_ROM" "$A3000_ELITE_ADF" "$A3000_JAMESON_OVERLAY"
+    fi
+fi

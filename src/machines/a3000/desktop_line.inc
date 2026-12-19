@@ -23,6 +23,13 @@ unsigned desktop_line(Arm *c,Bus *b,u32 *r,u32 *psr,u32 *pc,unsigned slots){
        b->code_pages[offset>>12] || b->code_pages[(offset+8)>>12])return 0;
     unsigned left=slots;
     u32 p=*psr;
+    // Resume only at a complete group boundary. Never replay the
+    // pattern update or pixel store from the preceding service slice.
+    if(*pc==0x03819bc0)goto paint;
+    if(*pc==0x03819be4)goto decrement;
+    if(*pc==0x03819bec)goto test_error;
+    if(*pc==0x03819bf4)goto step_row;
+    if(*pc==0x03819c10 && left>=7)goto rotate_tail;
     while(left>=11){
         // 19b94..19bbc. Refill the dash pattern only on counter wrap.
         u32 n=pat[0],lo=pat[1],hi=pat[2];
@@ -39,7 +46,8 @@ unsigned desktop_line(Arm *c,Bus *b,u32 *r,u32 *psr,u32 *pc,unsigned slots){
         left-=11;
         if(hi&NBIT){
             *pc=0x03819bc0;
-            if(left<9)break;
+paint:
+            if(left<3)break;
             volatile u32 *table=line_ram(b,r[12]+188,4),*pixel=line_ram(b,r[7],4);
             if(!table || !pixel)break;
             u32 a=*table+(r[9]<<3);
@@ -49,21 +57,43 @@ unsigned desktop_line(Arm *c,Bus *b,u32 *r,u32 *psr,u32 *pc,unsigned slots){
                      a!=0x038e663c && a!=0x038e6640;
             volatile u32 *pair=rom?b->rom+((a-HIGH)>>2):line_ram(b,a,8);
             if(!pair)break;
+            if(left<9){
+                // Only the final instruction writes a pixel.
+                r[10]=pair[0];r[11]=pair[1];
+                if(left>=4)r[10]&=r[8];
+                if(left>=5)r[11]&=r[8];
+                if(left>=6)r[14]=*pixel;
+                if(left>=7)r[14]|=r[10];
+                if(left>=8)r[14]^=r[11];
+                unsigned reads=1+(left>=6);
+                b->logical+=reads+(rom?0:2);b->ramreads+=reads+(rom?0:2);
+                if(rom)b->romreads+=2;
+                *pc+=left*4;left=0;break;
+            }
             r[10]=pair[0]&r[8];r[11]=pair[1]&r[8];
             r[14]=(*pixel|r[10])^r[11];
             b->ramreads+=rom?2:4;b->ramwrites++;b->logical+=rom?3:5;
             if(rom)b->romreads+=2;
-            bus_put(c,r[7],r[14],pixel,false);
+            // Only plain display RAM can bypass normal store tracking.
+            unsigned off=(unsigned)(pixel-b->ram)*4,delta=off-b->reg[0];
+            if(delta<81920 && off-b->reg[3]>=256 && !b->code_pages[off>>12] && b->live){
+                unsigned y=delta/320;
+                b->dirty[y>>5]|=1u<<(y&31);
+                *pixel=r[14];
+            }else bus_put(c,r[7],r[14],pixel,false);
             left-=9;
         }
+decrement:
         *pc=0x03819be4;
         if(left<2)break;
         p=sub_psr(p,r[0],1);left-=2;
         if(!--r[0]){*pc=0x03819c2c;break;}
+test_error:
         *pc=0x03819bec;
         if(left<2)break;
         p=sub_psr(p,r[2],0);left-=2;
         if(r[2]&NBIT){
+step_row:
             *pc=0x03819bf4;
             if(left<7)break;
             r[9]=(r[9]+((r[6]&NBIT)?-1u:1u))&7;
@@ -71,7 +101,23 @@ unsigned desktop_line(Arm *c,Bus *b,u32 *r,u32 *psr,u32 *pc,unsigned slots){
             if(r[2]&NBIT){*pc=0x03819b94;continue;}
         }
         *pc=0x03819c10;
-        if(left<7)break;
+        if(left<7){
+            // TST preserves C and V. RORS replaces C for nonzero shifts.
+            if(left)p=(p&0x3fffffff)|nz(r[8]&r[5]);
+            if(left>=2 && (p&NBIT))r[7]+=4;
+            if(left>=3){
+                unsigned n=r[5]&255;
+                r[8]=ror(r[8],n);
+                p=(p&(0x0fffffff|VBIT))|nz(r[8])|(n?(r[8]>>31)*CBIT:p&CBIT);
+            }
+            if(left>=4 && (p&NBIT)){
+                p=sub_psr(p,0,r[5]);r[11]=0-r[5];
+                if(left>=5 && (p&NBIT))r[7]-=4;
+            }
+            if(left>=6)r[2]-=r[4];
+            *pc+=left*4;left=0;break;
+        }
+rotate_tail:
         if(r[8]&r[5]&NBIT)r[7]+=4;
         u32 amount=r[5]&255;
         r[8]=ror(r[8],amount);
@@ -82,6 +128,41 @@ unsigned desktop_line(Arm *c,Bus *b,u32 *r,u32 *psr,u32 *pc,unsigned slots){
         }
         r[2]-=r[4];left-=7;
         *pc=0x03819b94;
+    }
+    // Finish a short prefix at the exact service boundary. Check only
+    // mappings needed by executed loads, before committing any state.
+    if(left && left<11 && *pc==0x03819b94){
+        *psr=p;
+        u32 n=pat[0],lo=pat[1],hi=pat[2];
+        unsigned reads=3;
+        if(left>=2)p=sub_psr(p,n,0);
+        if(!n && left>=3){
+            n=r[12]+456;
+            if(left>=4){
+                volatile u32 *pair=line_ram(b,n,8);
+                if(!pair)return slots-left;
+                lo=pair[0];hi=pair[1];reads+=2;
+            }
+            if(left>=5){
+                volatile u32 *length=line_ram(b,r[12]+1356,4);
+                if(!length)return slots-left;
+                n=*length;reads++;
+            }
+        }
+        if(left>=6)n--;
+        if(left>=7){
+            p=(p&0x0fffffff)|nz(hi<<1)|((hi>>31)*CBIT);
+            hi<<=1;
+        }
+        if(left>=8)hi|=lo>>31;
+        if(left>=9)lo<<=1;
+        if(left==10){
+            pat[0]=n;pat[1]=lo;pat[2]=hi;
+            b->ramwrites+=3;b->logical+=3;
+        }
+        r[10]=n;r[11]=lo;r[14]=hi;
+        b->ramreads+=reads;b->logical+=reads;
+        *pc+=left*4;left=0;
     }
     *psr=p;
     return slots-left;
@@ -126,6 +207,21 @@ unsigned wimp_scan(Bus *b,u32 *r,u32 *psr,u32 *pc,unsigned slots){
 stop:
     if(reads)*psr=sub_psr(*psr,r[6]+1,1);
     b->logical+=reads;b->ramreads+=reads;
+    // Finish a partial inactive slot up to the exact IOC boundary.
+    // The rotated TST immediate sets carry and preserves CMP overflow.
+    if(left>=4 && left<10 && *pc==0x03871a64){
+        u32 addr=r[5]<r[7]?r[5]:r[12]+0x1480;
+        volatile u32 *v=line_ram(b,addr,4);
+        if(v && (*v&NBIT)){
+            u32 flags=sub_psr(*psr,r[5],r[7]);
+            r[4]=*v;r[5]=addr+4;b->logical++;b->ramreads++;
+            if(left>=5)flags=(flags&(VBIT|0x0fffffff))|NBIT|CBIT;
+            if(left==9){flags=sub_psr(flags,r[6],1);r[6]--;}
+            *psr=flags;
+            *pc=left<8?0x03871a64+4*left:0x03871a98+4*(left-8);
+            left=0;
+        }
+    }
     b->scansteps+=slots-left;
     return slots-left;
 }

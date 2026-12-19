@@ -169,11 +169,12 @@ static void fetch_page_test(void){
     assert(!cpu.r[0] && !bus.direct_page[2] && cpu.last_vector==12);
 }
 #include "desktop_slices.inc"
+#include "decoder.inc"
 int main(int argc,char **argv){
     assert(!selftest() && diagnostic(&bus,&cpu,ram));
     decoder_alias_test();fetch_test();shifted_index_test();native_runs_test();graphics_runs_test();motion_test();loader_runs_test();scheduler_test();geometry_test();
     large_geometry_test();rotation_test();broadcast_test();
-    page_cache_test();fetch_page_test();
+    page_cache_test();fetch_page_test();decoder_test();
     for(int i=0;i<103;i++)assert(matrix(caps[i].hid)==caps[i].code);
     assert(matrix(58)==1&&matrix(69)==12&&matrix(88)==0x67);
     assert(matrix(0x223)<0&&mouse_mask(1)==1&&mouse_mask(4)==2&&mouse_mask(2)==4);

@@ -43,6 +43,11 @@ void reset_bus(Bus *b,Arm *c,volatile u32 *ram,volatile u32 *rom,u32 size){
         b->line_ok=rom[0x19b94/4+i]==line_ops[i];
     // Exact instruction guards for read-only ROM searches.
     b->search_ok=b->wimp &&
+        rom[0x7c78/4]==0xe592b000 && rom[0x7c7c/4]==0xe35b0000 && rom[0x7c80/4]==0x0a000010 &&
+        rom[0x7c84/4]==0xe082200b && rom[0x7c88/4]==0xe592a004 && rom[0x7c8c/4]==0xe05aa003 &&
+        rom[0x7c90/4]==0x3afffff8 &&
+        rom[0x29ae0/4]==0xe4d2e001 && rom[0x29ae4/4]==0xe35e007f && rom[0x29ae8/4]==0x115e0004 &&
+        rom[0x29aec/4]==0x93a0e000 && rom[0x29af0/4]==0xe4c1e001 && rom[0x29af4/4]==0x8afffff9 &&
         rom[0x34300/4]==0x14d10001 && rom[0x34304/4]==0x14c20001 &&
         rom[0x34308/4]==0xe2533001 && rom[0x3430c/4]==0x1afffffb &&
         rom[0xb1b4/4]==0xe15a0009 && rom[0xb1b8/4]==0x15bac004 && rom[0xb1bc/4]==0x113b020c &&

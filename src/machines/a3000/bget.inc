@@ -89,3 +89,27 @@ static __attribute__((noinline)) bool leave_get(Arm*c,volatile u32 *v){
     b->ramreads+=5;b->logical+=5;b->bget_steps+=8;
     return true;
 }
+
+// The first eight SWI instructions are shared by many desktop calls.
+// Check the writable veneer on each entry. A zero service branches away.
+static __attribute__((noinline)) bool desktop_swi(Bus *b,u32 *r,volatile u32 *v){
+    if(b->vid[56]!=0xe000007a || !b->live || b->overlay || b->learning ||
+       b->poll_phase || b->reference || b->shift!=15)return false;
+    if(v[0]!=0xe92d1c00 || v[1]!=0xe3cec3ff || v[2]!=0xe51cb004 || v[3]!=0xe3cbb4ff ||
+       v[4]!=0xe92d0800 || v[5]!=0xe3dbb802 || v[6]!=0x0a63ff49 || v[7]!=0xe38ea003)return false;
+    u32 ret=r[14]&PCMASK,addr=ret-4;
+    volatile u32 *sp=line_ram(b,r[13]-16,16);
+    if(!sp)return false;
+    unsigned off=(unsigned)(sp-b->ram)*4;
+    if((off&4095)>4080 || b->code_pages[off>>12] || off+12-b->reg[0]<81932 ||
+       off+12-b->reg[3]<268 || (sp<v+8 && sp+4>v))return false;
+    unsigned rom=0;
+    volatile u32 *call=search_ptr(b,addr,&rom);
+    if(!call || (!rom && call>sp && call<sp+4))return false;
+    u32 raw=*call&0xffffff,service=raw&~0x20000u;
+    if(!service)return false;
+    sp[1]=r[10];sp[2]=r[11];sp[3]=r[12];sp[0]=raw;
+    r[13]-=16;r[12]=ret;r[11]=service;r[10]=r[14]|3;
+    b->logical+=5-rom;b->ramwrites+=4;b->ramreads+=1-rom;b->romreads+=rom;
+    return true;
+}

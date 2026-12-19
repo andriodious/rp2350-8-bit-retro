@@ -52,12 +52,12 @@ static atomic_uint ready;
 #include "hang_trap.h"
 uint32_t sg_stack[64] __attribute__((aligned(8)));
 static atomic_bool arm_panel_trap;
-#define DIAG_VERSION "R40.8"
+#define DIAG_VERSION "R42c"
 #define DIAG_REPORT ht_usb_summary()
 #define XIP_FIELDS "xip_acc=%u xip_hit=%u "
 #define XIP_ARGS xip_acc,xip_hit,
 #else
-#define DIAG_VERSION "R40.8"
+#define DIAG_VERSION "R42c"
 #define DIAG_REPORT ""
 #define XIP_FIELDS ""
 #define XIP_ARGS
@@ -127,6 +127,7 @@ bool insert_sd(const char *name){
     return true;
 }
 #include "boot_media.inc"
+#include "elite_boot.inc"
 #include "ui.inc"
 static bool down_web[128];
 static unsigned release_at;
@@ -147,7 +148,7 @@ bool web_pointer(unsigned x,unsigned y,unsigned k){
 #include "render.inc"
 #include "plugin.inc"
 #include "plugin_screen.inc"
-static unsigned apps_start,apps_us,config_crc;
+static unsigned apps_start,apps_us,config_crc,drive_us,drive_steps,launch_steps;
 // Only the due check runs on the hot path. Format the report from flash.
 static void __attribute__((noinline,section(".flashdata.a3000_report")))
 emit_usb(const char *state,unsigned crc,unsigned sd,unsigned screen){
@@ -171,11 +172,11 @@ emit_usb(const char *state,unsigned crc,unsigned sd,unsigned screen){
         "A3000 PRESTO USB " DIAG_VERSION " SYS=%u psram_div=%u state=%s sd=%u sd_result=%u source=%s nvreads=%u nvwrites=%u crc=%08x\r\n"
         "steps=%u slots=%u pc=%08x psr=%08x high=%08x overlay=%u rom=%u RAM=%u/%u logical=%u\r\n"
         "MEMC=%u CAM=%u VIDC=%u IOC=%u/%u last=%08x:%08x faults=%u first=%08x traps=%u vector=%u at=%08x\r\n"
-        "vstart=%08x vend=%08x control=%08x frame_crc=%08x desktop_crc=%08x packed_crc=%08x vid_crc=%08x phase=1 idle_steps=%u stop=%u boot_checks=%u\r\nboot_us=%u decodes=%u slow=%u input_mode=%u keys=%u mouse=%u ack=%u proof=%08x hid=%u reports=%u err=%u pointer=%d,%d lcd=%u config_crc=%08x apps_us=%u batched=%u scan=%u frames=%u rows=%u moves=%u adf=%u disc_crc=%08x disc_reads=%u disc_errors=%u probes=%u mode13=%u wait_steps=%u ram_steps=%u indexed=%u thumb=%u alu=%u motion=%u columns=%u fills=%u slopes=%u unpack=%u bget=%u poll_steps=%u key_steps=%u os=%u,%u fingers=%u taps=%u missed=%u bonds=%u pwm=%u gain=%u vol=%u muted=%u snd=%u nz=%u out=%u drop=%u stall=%u depth=%u rate=%u paced_us=%u wifi=%u ntp=%u speed=%u host_us=%u guest_us=%u render_us=%u scan_us=%u audio_core=%u audio_us=%u dma_blocks=%u dma_late=%u plugin_calls=%u plugin_us=%u net=%u,%u,%u,%u,%u,%u,%u " XIP_FIELDS "%s\r\nEND A3000\r\n";
+        "vstart=%08x vend=%08x control=%08x frame_crc=%08x desktop_crc=%08x packed_crc=%08x vid_crc=%08x phase=1 idle_steps=%u stop=%u boot_checks=%u\r\nboot_us=%u decodes=%u slow=%u input_mode=%u keys=%u mouse=%u ack=%u proof=%08x hid=%u reports=%u err=%u pointer=%d,%d lcd=%u config_crc=%08x apps_us=%u drive_us=%u drive_steps=%u launch_steps=%u batched=%u scan=%u frames=%u rows=%u moves=%u adf=%u disc_crc=%08x disc_reads=%u disc_errors=%u probes=%u mode13=%u wait_steps=%u ram_steps=%u indexed=%u thumb=%u alu=%u motion=%u columns=%u fills=%u slopes=%u unpack=%u bget=%u poll_steps=%u key_steps=%u os=%u,%u fingers=%u taps=%u missed=%u bonds=%u pwm=%u gain=%u vol=%u muted=%u snd=%u nz=%u out=%u drop=%u stall=%u depth=%u rate=%u paced_us=%u wifi=%u ntp=%u speed=%u host_us=%u guest_us=%u render_us=%u scan_us=%u audio_core=%u audio_us=%u dma_blocks=%u dma_late=%u plugin_calls=%u plugin_us=%u net=%u,%u,%u,%u,%u,%u,%u " XIP_FIELDS "%s\r\nEND A3000\r\n";
     int n=snprintf(msg,sizeof msg,fmt,
         clock_get_hz(clk_sys),probe_div,state,sd,sd_result,sd&&!sd_result?"SD":"NONE",b->nvreads,b->nvwrites,crc,b->ticks,b->slots,cpu.r[15],cpu.psr,b->high,b->overlay,b->romreads,b->ramreads,b->ramwrites,b->logical,
         b->memwrites,b->camwrites,b->vidwrites,b->ioread,b->iowrite,b->lastaddr,b->lastval,b->unmapped,b->firstfault,cpu.exceptions,b->firstvec,b->firstfaultpc,
-        b->reg[1],b->reg[2],b->vid[56],screen,desktop_crc,packed_crc,vid_crc,b->idle_steps,b->reason,b->high==HIGH+0x1ac&&b->camwrites&&b->logical&&b->vidwrites&&!b->unmapped,boot_us,stats.decodes,stats.slow,b->mode,b->keys,b->mouse,b->acks,proof,connected,reports,err,pointer_x(b),pointer_y(b),atomic_load(&display_request),config_crc,apps_us,b->batched,b->scansteps,frames,rendered,moves,adf,disc_crc,drive_reads,drive_errors,b->probes,atomic_load(&game_mode),b->wait_steps,b->ram_steps,b->indexed_steps,b->thumb_steps,b->alu_steps,b->motion_steps,b->column_steps,b->fill_steps,b->slope_steps,b->unpack_steps,b->bget_steps,b->poll_steps,b->key_steps,b->live?os_x():0,b->live?os_y():0,peak,clicks,missed,remembered,audio_ok,pwm_gain,volume,(unsigned)muted,b->samples,b->audible,played,drops,stalls,depth,step_q16,paced_us,net_boot_has_address(),clock_synced(),speed_pct, time_us_32(),guest_us,render_us,atomic_load(&scan_us),audio_core,atomic_load(&audio_us),atomic_load(&audio_blocks),atomic_load(&audio_late),plugin_calls,plugin_us,net[0],net[1],net[2],net[3],net[4],net[5],net[6],XIP_ARGS DIAG_REPORT);
+        b->reg[1],b->reg[2],b->vid[56],screen,desktop_crc,packed_crc,vid_crc,b->idle_steps,b->reason,b->high==HIGH+0x1ac&&b->camwrites&&b->logical&&b->vidwrites&&!b->unmapped,boot_us,stats.decodes,stats.slow,b->mode,b->keys,b->mouse,b->acks,proof,connected,reports,err,pointer_x(b),pointer_y(b),atomic_load(&display_request),config_crc,apps_us,drive_us,drive_steps,launch_steps,b->batched,b->scansteps,frames,rendered,moves,adf,disc_crc,drive_reads,drive_errors,b->probes,atomic_load(&game_mode),b->wait_steps,b->ram_steps,b->indexed_steps,b->thumb_steps,b->alu_steps,b->motion_steps,b->column_steps,b->fill_steps,b->slope_steps,b->unpack_steps,b->bget_steps,b->poll_steps,b->key_steps,b->live?os_x():0,b->live?os_y():0,peak,clicks,missed,remembered,audio_ok,pwm_gain,volume,(unsigned)muted,b->samples,b->audible,played,drops,stalls,depth,step_q16,paced_us,net_boot_has_address(),clock_synced(),speed_pct, time_us_32(),guest_us,render_us,atomic_load(&scan_us),audio_core,atomic_load(&audio_us),atomic_load(&audio_blocks),atomic_load(&audio_late),plugin_calls,plugin_us,net[0],net[1],net[2],net[3],net[4],net[5],net[6],XIP_ARGS DIAG_REPORT);
     if(n>0 && n<(int)sizeof msg && tud_cdc_write_available()>=(unsigned)n){
         tud_cdc_write(msg,n);tud_cdc_write_flush();
     }
@@ -239,34 +240,10 @@ static void __no_inline_not_in_flash_func(slow_flash_timing)(void)
                     QMI_M0_TIMING_CLKDIV_BITS | QMI_M0_TIMING_RXDELAY_BITS);
 }
 
-int main(void){
-    vreg_set_voltage(VREG_VOLTAGE_1_25);
-    sleep_ms(10);
-    slow_flash_timing();
-#ifdef A3000_TEST_266
-    // Same voltage and flash divider as the 250 MHz control.
-    if(!set_sys_clock_khz(266000,false)) set_sys_clock_khz(250000,true);
-#else
-    set_sys_clock_khz(250000,true);
-#endif
-    old_clk=pads_qspi_hw->io[0];old_data=pads_qspi_hw->io[1];old_ctrl=xip_ctrl_hw->ctrl;
-
-
-    pads_qspi_hw->io[0]=(2u<<PADS_QSPI_GPIO_QSPI_SCLK_DRIVE_LSB)|PADS_QSPI_GPIO_QSPI_SCLK_SLEWFAST_BITS;
-    for(unsigned i=1;i<=4;i++)hw_clear_bits(&pads_qspi_hw->io[i],PADS_QSPI_GPIO_QSPI_SD0_SCHMITT_BITS);
-    size_t bytes=board_psram_init();
-    for(unsigned i=0;i<480;i++){
-        rows[i]=(const uint16_t*)fb[i];
-        fb[i][60]=BOARD_DISPLAY_ROW_END;
-    }
-    gpio_init(BOARD_BOOT_BUTTON_PIN);gpio_pull_up(BOARD_BOOT_BUTTON_PIN);pressed();
-    atomic_store(&boot_view,2); // Blank until self-test and plugin validation finish.
-    board_leds_init();
-    prepare_palette();
-    multicore_launch_core1(panel);
-    while(!atomic_load(&ready))tight_loop_contents();
-    if(atomic_load(&display_request)!=2){info_screen();line(216,"DISPLAY FAILED",4);wait_here("LCD_FAIL",0,0,0);}
-    uint8_t *ram=board_psram();
+// Keep clock and PSRAM setup in SRAM. Once XIP is stable, the one-time
+// ROM, media and desktop checks can run from flash.
+static __attribute__((noinline,section(".flashdata.a3000_boot")))
+void start_desktop(uint8_t *ram,size_t bytes,unsigned *crc_out,unsigned *sd_out,unsigned *screen_out){
     unsigned error=selftest();
     bool ok=bytes>=(8u<<20)&&ram&&!error&&diagnostic(&machine,&cpu,(u32*)ram);
 
@@ -328,6 +305,7 @@ int main(void){
     machine.live=1;
     if(adf){
         line(216,"OPENING DRIVE 0",7);
+        unsigned begin=machine.ticks;
         apps_start=time_us_32();
         for(unsigned stage=0;stage<3;stage++){
             trial(&machine,stage);
@@ -335,12 +313,49 @@ int main(void){
                 advance(&cpu,4000);service();boot_connections();
             }
         }
+        drive_us=time_us_32()-apps_start;
+        drive_steps=machine.ticks-begin;
+        boot_elite();
+        launch_steps=machine.ticks-begin-drive_steps;
         apps_us=time_us_32()-apps_start;
     }
     if(machine.reason||machine.unmapped){
         line(216,"DRIVE 0 FAILED",4);
         wait_here("DISC_FAIL",crc,sd,screen);
     }
+    *crc_out=crc;*sd_out=sd;*screen_out=screen;
+}
+
+int main(void){
+    vreg_set_voltage(VREG_VOLTAGE_1_25);
+    sleep_ms(10);
+    slow_flash_timing();
+#ifdef A3000_TEST_266
+    // Same voltage and flash divider as the 250 MHz control.
+    if(!set_sys_clock_khz(266000,false)) set_sys_clock_khz(250000,true);
+#else
+    set_sys_clock_khz(250000,true);
+#endif
+    old_clk=pads_qspi_hw->io[0];old_data=pads_qspi_hw->io[1];old_ctrl=xip_ctrl_hw->ctrl;
+
+
+    pads_qspi_hw->io[0]=(2u<<PADS_QSPI_GPIO_QSPI_SCLK_DRIVE_LSB)|PADS_QSPI_GPIO_QSPI_SCLK_SLEWFAST_BITS;
+    for(unsigned i=1;i<=4;i++)hw_clear_bits(&pads_qspi_hw->io[i],PADS_QSPI_GPIO_QSPI_SD0_SCHMITT_BITS);
+    size_t bytes=board_psram_init();
+    for(unsigned i=0;i<480;i++){
+        rows[i]=(const uint16_t*)fb[i];
+        fb[i][60]=BOARD_DISPLAY_ROW_END;
+    }
+    gpio_init(BOARD_BOOT_BUTTON_PIN);gpio_pull_up(BOARD_BOOT_BUTTON_PIN);pressed();
+    atomic_store(&boot_view,2); // Blank until self-test and plugin validation finish.
+    board_leds_init();
+    prepare_palette();
+    multicore_launch_core1(panel);
+    while(!atomic_load(&ready))tight_loop_contents();
+    if(atomic_load(&display_request)!=2){info_screen();line(216,"DISPLAY FAILED",4);wait_here("LCD_FAIL",0,0,0);}
+    uint8_t *ram=board_psram();
+    unsigned crc,sd,screen;
+    start_desktop(ram,bytes,&crc,&sd,&screen);
     atomic_store(&boot_view,false);
     desktop(ram);live=true;
     desktop_signature(ram);

@@ -46,8 +46,8 @@ string(REPLACE "EXCLUDE_FILE(*libgcc.a:" "EXCLUDE_FILE(*arm2.c.o* *bus.c.o* *mai
 # The emitted Thumb code and its execution path stay in SRAM.
 string(REPLACE "*(EXCLUDE_FILE(*arm2.c.o*" "*arm2.c.o(.text.alu_compile* .text.invalidate .text.set_status .text.link_edges)\n        *bus.c.o(.text.reset_bus .text.diagnostic)\n        *main.c.o(.text.panel_text .text.log_usb .text.boot_text .text.boot_connections .text.line .text.arc_gesture .text.arc_profile .text.board_sd_load_disc .text.insert_sd .text.wait_here .text.aim .text.arc_present .text.web_key .text.web_pointer .text.api_touch_keys .text.release_web .text.pressed)\n        *audio.c.o(.text.audio_start)\n        *(EXCLUDE_FILE(*arm2.c.o*" layout "${layout}")
 # The bus.c.o wildcard also matches cybt_shared_bus.c.o. Keep the
-# Bluetooth image, diagnostic ROM and boot font in flash, preserving live code placement.
-string(REPLACE ".rodata : {" ".rodata : {\n        *(.rodata.cyw43_btfw_43439)\n        *main.c.o(.rodata.glyphs .rodata.alphabet)\n        *bus.c.o(.rodata.diag_rom)" layout "${layout}")
+# Bluetooth image, diagnostic ROM, boot font and status strings in flash, preserving live code placement.
+string(REPLACE ".rodata : {" ".rodata : {\n        *(.rodata.cyw43_btfw_43439)\n        *main.c.o(.rodata.glyphs .rodata.alphabet .rodata.*str1.*)\n        *bus.c.o(.rodata.diag_rom)" layout "${layout}")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld" "${layout}")
 # Both display callbacks must stay in SRAM alongside the DMA handlers.
 add_custom_command(TARGET a3000 POST_BUILD

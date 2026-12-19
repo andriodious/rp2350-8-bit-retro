@@ -20,13 +20,119 @@ static void desktop_slices(void){
             replay_run(cpu,n);
         }
     }
+    // Exercise carry out of both halves, preservation of incoming flags
+    // at LDM and an unmapped refill after a successful pair load.
+    for(unsigned j=0;j<4;j++){
+        cpu.psr=0xf0000003u;
+        cpu.r[12]=j&1?0x7c00:0x1000;
+        ram[(cpu.r[12]+456)/4]=0x80000000;
+        ram[(cpu.r[12]+460)/4]=0;
+        for(unsigned n=1;n<=10;n++){
+            ram[0x1540/4]=j&2?0x80000000u:0;
+            ram[0x1544/4]=0x80000001;ram[0x1548/4]=0;
+            replay_run(cpu,n);
+        }
+    }
+    cpu.psr=3;cpu.r[12]=0x1000;
     assert(bus.batched);
+    // Restart inside a dotted outline after a partial service slice.
+    cpu.r[15]=HIGH+0x19c10;
+    for(unsigned j=0;j<4;j++){
+        cpu.r[5]=j&1?-4u:4;cpu.r[8]=j&2?0xf0000000:15;
+        for(unsigned n=1;n<=64;n++)replay_run(cpu,n);
+    }
+    // Split before the pixel, decrement, error check or row update.
+    static const unsigned starts[]={0x19bc0,0x19be4,0x19bec,0x19bf4};
+    for(unsigned i=0;i<4;i++)for(unsigned k=0;k<4;k++){
+        cpu.r[15]=HIGH+starts[i];cpu.r[0]=k?40:1;
+        cpu.r[2]=k&1?-38u:202;cpu.r[6]=k&2?-320u:320;
+        for(unsigned n=1;n<=64;n++)replay_run(cpu,n);
+    }
     cpu.r[15]=HIGH+0x71a64;cpu.r[5]=0x100;cpu.r[6]=128;cpu.r[7]=0x300;
     cpu.r[0]=100;
     for(int j=0;j<8;j++)ram[64+j]=j&1?0x80000000u:0x400;
     ram[0x400/4]=0x100000;ram[0x4fc/4]=101;
     for(unsigned n=1;n<=64;n++)replay_run(cpu,n);
     assert(bus.scansteps);
+    // Exercise the decoded ALU and writeback cases with every NZCV input.
+    for(unsigned j=0;j<16;j++){
+        cpu.psr=(j<<28)|3;
+        cpu.r[0]=j&1?0x80000000u:0xffffffffu;cpu.r[3]=0x80000000u;
+        cpu.r[15]=HIGH+0x71b24;replay_run(cpu,1); // TST r3,r0
+        cpu.r[15]=HIGH+0x30a6c;replay_run(cpu,1); // RSBCS with flags
+        cpu.r[8]=(j&4?HIGH:0)+0x100+(j&3);
+        cpu.r[15]=HIGH+0xfa158;replay_run(cpu,1); // LDR r6,[r8,#4]!
+        cpu.r[9]=HIGH+0x100+(j&3);
+        cpu.r[15]=HIGH+0xa6f4;replay_run(cpu,1); // LDR r11,[r9,#12]
+    }
+    cpu.psr=3;cpu.r[15]=HIGH+0x71a64;
+    // Clip a rectangle with the mode disabled, accepted or rejected.
+    // Check the conditional stack return and preserved NZCV at each cut.
+    {
+        Arm saved=cpu;
+        for(unsigned j=0;j<8;j++){
+            cpu.psr=(j&4)?0:3;
+            cpu.r[12]=0x400;cpu.r[13]=0x1800;cpu.r[14]=HIGH+0x71a64;
+            ram[0xca8/4]=(j&3)?2:1;
+            for(unsigned i=0;i<4;i++)ram[0x42c/4+i]=i<2?2:100;
+            cpu.r[6]=(j&3)==1?120:-10u;cpu.r[7]=(j&3)==2?101:0;
+            cpu.r[8]=106;cpu.r[9]=98;cpu.r[15]=HIGH+0x6d884;
+            for(unsigned n=1;n<=17;n++)replay_run(cpu,n);
+        }
+        cpu.psr=3;cpu.r[13]=0x1800;
+        for(unsigned j=0;j<4;j++){
+            cpu.r[1]=0x200;cpu.r[2]=0x208;cpu.r[12]=0x400;
+            ram[0x200/4]=0x100;ram[0x500/4]=0x600;ram[0x60c/4]=0x80000700;
+            ram[0x700/4]=j&1;cpu.r[0]=(j&2)?~0u:0;
+            cpu.r[15]=HIGH+0x71b10;
+            for(unsigned n=1;n<=10;n++)replay_run(cpu,n);
+            cpu.r[15]=HIGH+0x30be8;cpu.r[1]=j;
+            ram[0x450/4+j]=j?0:HIGH+0x30b14;
+            for(unsigned n=1;n<=6;n++)replay_run(cpu,n);
+            cpu.r[15]=HIGH+0xe5a4;cpu.r[0]=0x200;cpu.r[1]=0x500;
+            for(unsigned n=1;n<=4;n++)replay_run(cpu,n);
+            cpu.r[15]=HIGH+0x71a80;cpu.r[6]=1+j;
+            for(unsigned n=1;n<=3;n++)replay_run(cpu,n);
+        }
+        cpu=saved;
+    }
+    // Empty slots including task-table wrap and the last decrement.
+    for(unsigned j=0;j<16;j++)ram[64+j]=0x80000000u+j;
+    cpu.r[12]=0x100-0x1480u;cpu.r[7]=0x140;
+    for(unsigned j=0;j<2;j++){
+        cpu.r[5]=j?0x140:0x100;cpu.r[6]=j?1:32;
+        for(unsigned n=1;n<=(j?10:64);n++)replay_run(cpu,n);
+    }
+    // Relative list, null terminator, unsigned cutoff, unaligned fallback.
+    cpu.r[15]=HIGH+0x7fd4;
+    unsigned earlier=bus.batched;
+    for(unsigned j=0;j<4;j++){
+        cpu.r[1]=0x100+(j==3);cpu.r[11]=0;cpu.r[2]=j==2?3:32;
+        for(unsigned k=0;k<8;k++)ram[64+k]=j==1?0:4;
+        for(unsigned n=1;n<=(j?8:64);n++)replay_run(cpu,n);
+    }
+    assert(bus.batched>earlier);
+    // Exercise both sides of a decode-line boundary, null and cutoff.
+    cpu.r[15]=HIGH+0x7c78;cpu.r[2]=0x100;cpu.r[3]=10;
+    for(unsigned j=0;j<3;j++){
+        for(unsigned k=0;k<12;k++){
+            ram[64+2*k]=j==1?0:8;
+            ram[65+2*k]=j==2?10:9;
+        }
+        for(unsigned n=1;n<=(j?7:64);n++)replay_run(cpu,n);
+    }
+    // Ordered overlap, DEL, control characters, and a page boundary.
+    cpu.r[15]=HIGH+0x29ae0;cpu.r[4]=31;
+    for(unsigned j=0;j<5;j++){
+        cpu.r[1]=j==1?0x101:j==4?0xffe:0x208;
+        cpu.r[2]=0x100;
+        memset(ram+64,65,32);
+        if(j==2 || j==3)((uint8_t*)ram)[0x102]=j==2?127:31;
+        unsigned before=bus.batched;
+        for(unsigned n=1;n<=((j==2 || j==3)?18:64);n++)replay_run(cpu,n);
+        if(!j)assert(bus.batched>before);
+    }
+    puts("Split outline, relative record and ordered copy slices passed");
     memset(ram,65,3072*4);
     const unsigned pc[]={0xb1b4,0x34018,0x67e34,0x67e60,0x29a84,0x34300};
     for(unsigned i=0;i<6;i++){
@@ -49,6 +155,23 @@ static void desktop_slices(void){
         puts("Draw coverage slices passed");
     }
     if(bus.bget_ok){
+        // Writable SWI entry, including invalidated instructions, zero
+        // services, a stack alias and the X bit saved before clearing.
+        const u32 entry[]={0xe92d1c00,0xe3cec3ff,0xe51cb004,0xe3cbb4ff,
+                           0xe92d0800,0xe3dbb802,0x0a63ff49,0xe38ea003};
+        bus.map[0x01f033c0u>>15]=0;
+        memcpy(ram+0x33c0/4,entry,sizeof entry);
+        cpu.r[15]=0x01f033c0;cpu.r[13]=0x1800;
+        for(unsigned j=0;j<6;j++){
+            cpu.psr=0xf0000003;
+            cpu.r[14]=(j==3?0x17f8:0x404)|0x60000003;
+            ram[0x400/4]=j==2?0xef020000:0xef000022|(j&1?0x20000:0);
+            if(j==4){ram[0x33dc/4]=0xe1a00000;code_write(&bus,0x33dc,4);}
+            if(j==5){ram[0x33dc/4]=entry[7];code_write(&bus,0x33dc,4);}
+            unsigned before=bus.batched;
+            for(unsigned n=1;n<=8;n++)replay_run(cpu,n);
+            if(j<2 || j==5)assert(bus.batched>before);
+        }
         const u32 ops[]={0xe33af000,0xe35b0017,0x135b0034,0x13cee201,0xe35b0c01,0x379ff10b};
         const unsigned calls[]={23,52,38,255,256,38};
         bus.map[0x01f033e0u>>15]=0;

@@ -116,7 +116,13 @@ static bool __attribute__((noinline)) elite_edge(Arm *c,u32 pc,u32 op,u32 addr){
     b->elite_clips++;b->firstfault=0;b->unmapped--;
     return true;
 }
-static inline __attribute__((always_inline)) void interpret(Arm *c,unsigned slots,bool cached,u32 opcode){
+// Keep the fetched and cached fallbacks in one body on the M33.
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((noinline,noclone,optimize("Os")))
+#else
+__attribute__((noinline))
+#endif
+static void interpret(Arm *c,unsigned slots,bool cached,u32 opcode){
     u32 *r=c->r;
     while(slots--){
         u32 pc=r[15],p=c->psr;
@@ -218,15 +224,13 @@ static inline __attribute__((always_inline)) void interpret(Arm *c,unsigned slot
     }
 }
 
-// Share one interpreter body with single-step calls. A second GCC
-// constant-propagated copy would consume more SRAM than the code cache.
 #if defined(__GNUC__) && !defined(__clang__)
 __attribute__((noclone))
 #endif
 void execute_v3(Arm*c,unsigned slots){interpret(c,slots,false,0);}
 static __attribute__((noinline)) void cached_step(Arm*c,u32 op){interpret(c,1,true,op);}
 #include <string.h>
-// Single-CPU four-way set-associative cache. Full-page mappings are fixed during
+// Single-CPU four-way (desktop eight-way) set-associative cache. Full-page mappings are fixed during
 // execute(). The caller may modify memory or remap pages between calls.
 enum { SETS=64, WAYS=4, LINES=SETS*WAYS, WORDS=32, LINE_BYTES=WORDS*4 };
 typedef struct {
@@ -332,9 +336,9 @@ static inline __attribute__((always_inline)) volatile u32 *mapped_word(Arm*c,u32
 // Keep a single mapping for every live decoded line. Switch only at
 // a cache miss, after sustained indexed work, before selecting a new line.
 static unsigned line_fold=3;
-static inline unsigned set_base(u32 addr){
+static inline unsigned set_base(u32 addr,unsigned ways){
     unsigned line=addr>>7;
-    return ((line^(line>>line_fold))&(SETS-1))*WAYS;
+    return ((line^(line>>line_fold))*ways)&(LINES-1);
 }
 static inline void reset_tags(void){
     for(unsigned j=0;j<LINES;j++)cache[j].ops[WORDS].tag=~0u;
@@ -354,14 +358,20 @@ static void watch_page(Arm *c,unsigned page){
     if(aliases==1)watched[page]=1;
 }
 // Two-bit re-reference prediction. A reused line outranks fresh lines.
-// Under sustained misses, age all four candidates until one can retire.
+// Under sustained misses, age all candidates until one can retire.
 static uint8_t recent[512];
+// ROM modules separated by 64 KiB used to overwrite each other's hints.
+// Keep RAM hints identical to fast_jump. Always verify the full tag.
+static inline unsigned recent_index(u32 tag){
+    if(tag>=HIGH)tag^=tag>>3;
+    return (tag>>7)&511;
+}
 static __attribute__((noinline)) Region *acquire_miss(Arm *c,u32 tag){
     // Direct hint for a recently executed branch target. Validate the
     // full tag on every hit, including after reset or replacement.
 
     _Static_assert(LINES<=256,"cache hint index overflow");
-    unsigned hash=(tag>>7)&511;
+    unsigned hash=recent_index(tag);
     if(active && line_fold!=8){
         // Draw spreads code across widely separated ROM modules.
         // Keep the boot and Mode 13 layouts, including the existing
@@ -370,8 +380,11 @@ static __attribute__((noinline)) Region *acquire_miss(Arm *c,u32 tag){
             (active->desktop_idle && active->vid[56]==0xe000007a?9:3);
         if(line_fold!=fold){reset_tags();line_fold=fold;}
     }
-    unsigned base=set_base(tag),victim=LINES,oldest=0;
-    for(unsigned j=base;j<base+WAYS;j++){
+    // Only Mode 12 uses eight ways. The layout changes at reset_tags()
+    // above, never while decoded tags from the previous mapping are live.
+    unsigned ways=line_fold==9?8:WAYS;
+    unsigned base=set_base(tag,ways),victim=LINES,oldest=0;
+    for(unsigned j=base;j<base+ways;j++){
         if(cache[j].ops[WORDS].tag==tag){age[j]=0;recent[hash]=j;return cache+j;}
         if(cache[j].ops[WORDS].tag==~0u){victim=j;oldest=4;}
         else if(victim==LINES||age[j]>oldest){oldest=age[j];victim=j;}
@@ -379,7 +392,7 @@ static __attribute__((noinline)) Region *acquire_miss(Arm *c,u32 tag){
     Region *line=cache+victim;
     if(oldest<4){
         stats.evictions++;
-        for(unsigned j=base;j<base+WAYS;j++)age[j]+=3-oldest;
+        for(unsigned j=base;j<base+ways;j++)age[j]+=3-oldest;
     }
     // Give most new lines low priority. Occasionally insert at age
     // two so a sequential stream cannot pin stale lines indefinitely.
@@ -396,7 +409,7 @@ static __attribute__((noinline)) Region *acquire_miss(Arm *c,u32 tag){
     return line;
 }
 static inline __attribute__((always_inline)) Region *acquire(Arm *c,u32 tag){
-    unsigned hit=recent[(tag>>7)&511];
+    unsigned hit=recent[recent_index(tag)];
     if(__builtin_expect(cache[hit].ops[WORDS].tag==tag,1)){
         age[hit]=0;
         return cache+hit;
@@ -409,8 +422,9 @@ static inline void discard(Decoded *op){
 static __attribute__((noinline)) void invalidate(Arm *c,u32 addr,unsigned n){
     if(watched[addr>>12]==1){
         for(unsigned i=0;i<n;i++,addr+=4){
-            unsigned base=set_base(addr);
-            for(unsigned j=base;j<base+WAYS;j++)
+            unsigned ways=line_fold==9?8:WAYS;
+            unsigned base=set_base(addr,ways);
+            for(unsigned j=base;j<base+ways;j++)
                 if(cache[j].ops[WORDS].tag==(addr&~127u)){
                     discard(&cache[j].ops[(addr>>2)&31]);
                     break;
@@ -469,7 +483,58 @@ static inline bool scan_word(Bus*b,u32 a,u32 *dest){
     u32 off=((u32)pp<<sh)|(a&((1u<<sh)-1));
     *dest=b->ram[(off&(RAM_SIZE-1))>>2];b->ramreads++;b->logical++;return true;
 }
+static inline u32 clip_rect(u32 *r,u32 p){
+    if((int32_t)r[6]<(int32_t)r[2])r[6]=r[2];
+    if((int32_t)r[7]<(int32_t)r[3])r[7]=r[3];
+    if((int32_t)r[8]>(int32_t)r[4])r[8]=r[4];
+    if((int32_t)r[9]>(int32_t)r[5])r[9]=r[5];
+    if((int32_t)r[6]<(int32_t)r[8])return sub_psr(p,r[7],r[9]);
+    else return sub_psr(p,r[6],r[8]);
+}
 #include "desktop_line.inc"
+static __attribute__((noinline))
+unsigned clip_entry_run(Bus *b,u32 *r,u32 *flags,u32 *next_pc,unsigned slots){
+    u32 p=*flags;
+    // STMFD, mode check and bounds load. Complete all accesses in guest
+    // order, including when a workspace alias overlaps the stack.
+    if(slots<6 || b->overlay || b->learning || b->poll_phase || b->shift!=15 ||
+       b->reference || b->vid[56]!=0xe000007a || r[12]>0x01fff754)return 0;
+    u32 sp=r[13]-20,workspace=r[12];
+    volatile u32 *stack=line_ram(b,sp,20),*mode=line_ram(b,workspace+0x8a8,4);
+    volatile u32 *bounds=line_ram(b,workspace+44,16);
+    if(!stack || !mode || !bounds || ((sp&4095)>4076))return 0;
+    if(!(p&3) && (b->perms[(unsigned)b->map[sp>>15]] ||
+        b->perms[(unsigned)b->map[(workspace+0x8a8)>>15]] ||
+        b->perms[(unsigned)b->map[(workspace+44)>>15]]))return 0;
+    unsigned off=(unsigned)(stack-b->ram)*4;
+    if(b->code_pages[off>>12] || off+16-b->reg[0]<81936 || off+16-b->reg[3]<272)
+        return 0;
+    stack[0]=r[2];stack[1]=r[3];stack[2]=r[4];stack[3]=r[5];stack[4]=r[14];
+    r[13]=sp;r[14]=*mode;p=sub_psr(p,r[14],1);
+    b->ramwrites+=5;b->ramreads++;b->logical+=6;
+    if(r[14]<=1){
+        // The conditional return uses the original saved registers.
+        *next_pc=stack[4]&PCMASK;r[13]+=20;
+        b->ramreads+=5;b->logical+=5;*flags=p;return 4;
+    }
+    r[14]=workspace+44;
+    r[2]=bounds[0];r[3]=bounds[1];r[4]=bounds[2];r[5]=bounds[3];
+    b->ramreads+=4;b->logical+=4;
+    // Clamping can immediately reject the rectangle. Keep the actual
+    // stack stores visible and consume the conditional return in the same slice.
+    if(slots>=17){
+        p=clip_rect(r,p);
+        *flags=p;
+        if(((p&NBIT)!=0)==((p&VBIT)!=0)){
+            for(unsigned i=0;i<4;i++)r[i+2]=stack[i];
+            *next_pc=stack[4]&PCMASK;r[13]+=20;
+            b->ramreads+=5;b->logical+=5;return 17;
+        }
+        *next_pc=0x0386d8c8;return 17;
+    }
+    *flags=p;*next_pc=0x0386d89c;return 6;
+}
+
 #include "desktop_search.inc"
 #include "indexed.inc"
 #include "blit.inc"
@@ -679,7 +744,7 @@ fetch_slow:
         b->key_steps+=before-slots;b->batched+=before-slots;
         if(!slots)goto done;
     }
-    if(pc==0x03871a64 && active && active->wimp && slots>=10){
+    if(pc==0x03871a64 && active && active->wimp && slots>=4){
         slots-=wimp_scan(active,r,&p,&pc,slots);
         if(!slots)goto done;
     }
@@ -790,7 +855,11 @@ slow:
 get_entry:{
     // The verified veneer starts and ends with ordinary stack
     // transfers. On a non-BGet SWI retain their decoded operands.
-    if(slots<14 || p!=0x68000003 || !enter_get(c,source+(q-block)))goto logical_block;
+    if(slots<14 || p!=0x68000003 || !enter_get(c,source+(q-block))){
+        if(slots<8 || (p&3)!=3 || !desktop_swi(active,r,source+(q-block)))goto logical_block;
+        p=(p&(VBIT|0x0fffffffu))|nz(r[11]);
+        active->batched+=7;slots-=7;q+=7;goto next;
+    }
     slots-=14;p=0x80000003;pc=0x03803290;goto lookup;
 }
 swi_dispatch:{
@@ -798,12 +867,12 @@ swi_dispatch:{
     // The veneer and its table are writable. Recheck the sequence and
     // fetch the current target, without caching the selected service.
     if(slots<6 || (p&3)!=3 || (r[10]&3)!=3 || c->pending || r[11]>=256 ||
-       active->overlay || active->vid[56]!=0xe000007a)goto slow;
+       active->overlay || active->vid[56]!=0xe000007a)goto teqp_i;
     volatile u32 *v=source+(q-block);
     if(v[1]!=0xe35b0017 || v[2]!=0x135b0034 || v[3]!=0x13cee201 ||
-       v[4]!=0xe35b0c01 || v[5]!=0x379ff10b)goto slow;
+       v[4]!=0xe35b0c01 || v[5]!=0x379ff10b)goto teqp_i;
     volatile u32 *entry=supervisor_span(active,0x01f033fc+4*r[11],4);
-    if(!entry)goto slow;
+    if(!entry)goto teqp_i;
     if(r[11]!=23 && r[11]!=52)r[14]&=~VBIT;
     p=sub_psr(r[10]&~PCMASK,r[11],256);
     pc=*entry&PCMASK;active->logical++;active->ramreads++;
@@ -860,6 +929,11 @@ timer_poll:{
 teqi:{
     p=(p&0x3fffffff)|nz(A^I);
     if(q->amount)p=(p&~CBIT)|((I>>2)&CBIT);
+    goto next;
+}
+teq_lsl:{
+    unsigned n=q->amount;
+    p=(p&(VBIT|0x0fffffffu))|nz(A^(B<<n))|(((B>>(32-n))&1)*CBIT);
     goto next;
 }
 teqr:p=(p&0x3fffffff)|nz(A^B);goto next;
@@ -1015,7 +1089,13 @@ dotted_masks:{
     goto next;
 }
 dotted_shift:r[14]|=r[11]>>31;goto next;
-dotted_test:p=(p&0x3fffffff)|nz(r[8]&r[5]);goto next;
+dotted_test:
+    if(slots>=7){
+        pc=0x03819c10;
+        unsigned used=desktop_line(c,active,r,&p,&pc,slots);
+        if(used){active->batched+=used-1;slots-=used;goto lookup;}
+    }
+    p=(p&0x3fffffff)|nz(r[8]&r[5]);goto next;
 dotted_rotate:{
     unsigned n=r[5]&255;
     r[8]=ror(r[8],n);
@@ -1025,14 +1105,49 @@ dotted_rotate:{
 search_loop:{
     pc=region+4*(q-block);
     unsigned used=desktop_search(active,r,&p,&pc,slots);
-    if(!used)goto slow;
+    if(!used){
+        if(pc==0x03834018 || pc==0x03867e60)goto direct;
+        if(pc==0x03830be8)goto logical_block;
+        if(pc==0x03871b10)goto teqr;
+        if(pc==0x0380e5a4)goto load_mapped_imm;
+        if(pc==0x038c2620)goto sub_flags;
+        if(pc==0x03829aac)goto load_mapped_imm;
+        if(pc==0x03808018 || pc==0x0380b1b4)goto cmp;
+        if(pc==0x03807c78)goto load_imm;
+        if(pc==0x03807fd4 || pc==0x03829ae0)goto direct;
+        goto slow;
+    }
     active->batched+=used-1;slots-=used;goto lookup;
 }
 dotted_line:{
-    pc=0x03819b94;
+    pc=region+4*(q-block);
     unsigned used=desktop_line(c,active,r,&p,&pc,slots);
-    if(!used)goto logical_block;
+    if(!used){
+        if(pc==0x03819b94)goto logical_block;
+        if(pc==0x03819bc0)goto load_imm;
+        if(pc==0x03819be4)goto sub_flags;
+        goto cmpi;
+    }
     active->batched+=used-1;slots-=used;goto lookup;
+}
+stack_word:{
+    // Single-register ROM pushes and pops. On a mapped stack the
+    // effective address is word aligned even when the saved SP is not.
+    Bus *b=active;
+    u32 sp=r[13],addr=sp+(int8_t)q->s;
+    if(addr>=0x02000000 || b->overlay)goto logical_block;
+    volatile u32 *page=b->direct_page[addr>>15];
+    if(!page)goto logical_block;
+    volatile u32 *v=page+((addr&32767)>>2);
+    if(I&(1u<<20)){
+        b->logical++;b->ramreads++;r[13]=sp+4;
+        if(I&32768){pc=*v&PCMASK;goto jump;}
+        r[14]=*v;goto next;
+    }
+    unsigned off=(unsigned)(v-b->ram)*4;
+    if(b->learning || b->code_pages[off>>12] || off-b->reg[0]<81920 ||
+       off-b->reg[3]<256)goto logical_block;
+    b->logical++;b->ramwrites++;r[13]=sp-4;*v=r[14];goto next;
 }
 logical_block:{
     // Translate one aligned logical span once. Keep unusual register
@@ -1042,11 +1157,22 @@ logical_block:{
     // Match multiple(): LDM/STM use aligned words even for a byte-end
     // pointer. Only the memory address is rounded, never the writeback.
     addr&=~3u;
-    if(addr>=0x02000000 || (addr&4095)+size>4096 || b->overlay)goto slow;
+    if((addr&4095)+size>4096 || b->overlay)goto slow;
     bool load=I&(1u<<20);
+    volatile u32 *v;
+    unsigned list=I&65535;
+    if(addr>=0x02000000){
+        // Immutable ROM vectors. Keep aliases and the floppy flag on the bus.
+        if(!load || b->size!=ROM_SIZE || addr-HIGH>ROM_SIZE-size ||
+           0x038e6640u-addr<size)goto slow;
+        v=b->rom+((addr-HIGH)>>2);
+        b->romreads+=size>>2;
+        A=base+(int8_t)q->writeback;
+        goto load_list;
+    }
     // Account for all words together on a direct RAM hit. bus_ptr
     // accounts for the first word itself on the permission-checked path.
-    volatile u32 *page=b->direct_page[addr>>15],*v;
+    volatile u32 *page=b->direct_page[addr>>15];
     unsigned extra=size>>2;
     if(page || (page=refill_direct(b,addr)))v=page+((addr&32767)>>2);
     else{
@@ -1056,9 +1182,9 @@ logical_block:{
     }
     b->logical+=extra;
     A=base+(int8_t)q->writeback;
-    unsigned list=I&65535;
     if(load){
         b->ramreads+=extra;
+load_list:
         for(unsigned mask=list&32767;mask;mask&=mask-1)r[__builtin_ctz(mask)]=*v++;
         if(list&32768){
             u32 val=*v;pc=val&PCMASK;
@@ -1279,7 +1405,7 @@ direct:{
         volatile u32 *src=active->rom+((addr-HIGH)>>2);
         u32 value=I&(1<<22)?((volatile uint8_t*)src)[addr&3]:ror(*src,8*(addr&3));
         active->romreads++;
-        if(!(I&(1<<24)))A=base+off;
+        if(!(I&(1<<24)) || (I&(1<<21)))A=base+off;
         D=value;goto next;
     }
     if(region<HIGH && !(I&(1<<20)) && (addr&~3u)==region+4*(q-block)+4)goto slow;
@@ -1292,16 +1418,31 @@ direct:{
     bool byte=I&(1<<22);
     if(I&(1<<20)){
         u32 value=byte?((volatile uint8_t*)v)[addr&3]:ror(*v,(addr&3)*8);
-        if(!(I&(1<<24)))A=base+off;
+        if(!(I&(1<<24)) || (I&(1<<21)))A=base+off;
         D=value;
     }else {bus_put(c,addr,D,v,byte);if(!(I&(1<<24)))A=base+off;}
     goto next;
+}
+load_mapped_imm:{
+    // Immediate LDR[B] post-index and positive LDRB without writeback.
+    // Defer all exceptional cases before modifying either register.
+    u32 addr=A;
+    if(I&(1<<24))addr+=I&4095;
+    Bus *b=active;
+    if(addr>=0x02000000 || b->overlay)goto direct;
+    volatile u32 *page=b->direct_page[addr>>15];
+    if(!page)goto direct;
+    b->logical++;b->ramreads++;
+    volatile u32 *ptr=page+((addr&32767)>>2);
+    u32 value=(I&(1<<22))?((volatile uint8_t*)ptr)[addr&3]:ror(*ptr,(addr&3)*8);
+    if(!(I&(1<<24)))A=addr+(I&4095);
+    D=value;goto next;
 }
 // Pre-indexed positive immediate word loads and stores need no shift, writeback
 // or byte lane selection. Keep the original opcode for the slow path.
 load_imm:{
     u32 addr=A+(I&4095);
-    if(addr>=0x03000000)goto slow;
+    if(addr>=0x03000000)goto direct;
     volatile u32 *v=mapped_word(c,addr,false);
     if(!v){pc=region+4*(q-block);c->psr=p;trap(c,16,pc+8);pc=r[15];p=c->psr;goto jump;}
     D=ror(*v,(addr&3)*8);goto next;
@@ -1433,6 +1574,8 @@ orr: D=A|B;goto next;
 orri: D=A|I;goto next;
 mov: D=B;goto next;
 movi: D=I;goto next;
+tst_reg:p=(p&0x3fffffff)|nz(A&B);goto next;
+rsbs_i:{u32 a=A;D=I-a;p=sub_psr(p,I,a);goto next;}
 tsti:p=(p&0x3fffffff)|nz(A&I);goto next;
 short_div:{
     pc=region+4*(q-block);
@@ -1490,16 +1633,16 @@ copy_bytes:{
     }
     goto cmp;
 }
+clip_entry:{
+    unsigned used=clip_entry_run(active,r,&p,&pc,slots);
+    if(!used)goto logical_block;
+    active->batched+=used-1;slots-=used;goto lookup;
+}
 desktop_clip:{
     // Four signed clamps followed by CMP and CMPLT. Keep the flags of
     // the first comparison if the second is skipped. Never cross an IRQ slice.
     if(slots<10)goto cmp;
-    if((int32_t)r[6]<(int32_t)r[2])r[6]=r[2];
-    if((int32_t)r[7]<(int32_t)r[3])r[7]=r[3];
-    if((int32_t)r[8]>(int32_t)r[4])r[8]=r[4];
-    if((int32_t)r[9]>(int32_t)r[5])r[9]=r[5];
-    if((int32_t)r[6]<(int32_t)r[8])p=sub_psr(p,r[7],r[9]);
-    else p=sub_psr(p,r[6],r[8]);
+    p=clip_rect(r,p);
     active->batched+=9;q+=9;slots-=9;goto next;
 }
 cmp:{u32 a=A,b=B;p=sub_psr(p,a,b);goto next;}
@@ -1544,8 +1687,26 @@ mov_shift_reg:{
     goto next;
 }
 link_pc:
-    r[14]=((region+4*(q-block)+8)&PCMASK)|p;
-    goto next;
+    D=I|p;goto next;
+swi_trap:
+    c->psr=p;trap(c,8,I);pc=r[15];p=c->psr;goto jump;
+teqp_i:{
+    // Rn reads the address only for PC. A PSR change may expose a
+    // pending interrupt or change register banks, so re-enter lookup.
+    u32 value=(q->n==15?0:A)^I;
+    pc=(region+4*(q-block)+4)&PCMASK;
+    c->psr=p;restore(c,value);p=c->psr;goto jump;
+}
+flags_return:{
+    u32 value=(q->s==0x39)?A|I:A&~I;
+    pc=value&PCMASK;c->psr=p;restore(c,value);p=c->psr;goto jump;
+}
+cmp_pc:p=sub_psr(p,(region+4*(q-block)+8)&PCMASK,I);goto next;
+orr_shift:{
+    unsigned n=r[q->s]&255;
+    D=A|((n>=32)?0:(I&32)?B>>n:B<<n);
+    cycles++;goto next;
+}
 jump_table:{
     // Preindexed positive LDR pc, with either an immediate displacement
     // or a shifted register. Leave unaligned loads to the interpreter.
@@ -1564,6 +1725,14 @@ eor_lsr_reg:{
 }
 mla:cycles+=mul_cycles(r[q->s]);A=B*r[q->s]+D;goto next;
 mul:cycles+=mul_cycles(r[q->s]);A=B*r[q->s];goto next;
+wimp_skip:{
+    // Taken BNE over the task wakeup path, SUBS and conditional loop.
+    // A short slice must still stop at the original branch target.
+    if(slots<3 || c->pending)goto branch;
+    p=sub_psr(p,r[6],1);r[6]--;
+    cycles+=r[6]?4:2;active->scansteps+=3;slots-=3;
+    pc=r[6]?0x03871a64:0x03871aa0;goto lookup;
+}
 wimp_empty:{
     // RISC OS 3.11 has scanned all 128 task slots without selecting
     // a runnable task. Yield only on a second short, empty pass in
@@ -1587,6 +1756,13 @@ wimp_empty:{
     }
     goto branch;
 }
+rom_local:
+    // A branch inside the current immutable line needs no translation.
+    // Keep interrupt entry and the three ROM service loops on lookup.
+    cycles+=2;pc=I;
+    if(c->pending)goto jump;
+    if(!--slots)goto done;
+    q=block+q->amount;goto dispatch;
 bl:r[14]=(region+((unsigned)(q-block)<<2)+4)|p;
 branch:cycles+=2;pc=I;
 fast_jump:
@@ -1685,10 +1861,22 @@ decode:{
     if((op&0x0e000000)==0x0a000000){
         q->handler=(op&(1<<24))?&&bl:&&branch;
         q->arg=(region+idx*4+8+(op<<2))&PCMASK;
+        if(active && region>=HIGH && !(op&(1u<<24)) && (q->arg&~127u)==region &&
+           region!=0x03822580 && region!=0x03824a80 && region!=0x03871a00){
+            q->amount=(q->arg&127)>>2;q->handler=&&rom_local;
+        }
+        if(region==0x03871a80 && idx==0 && active && active->wimp)
+            q->handler=&&wimp_skip;
         if(region==0x03871a80 && idx==8 && op==0xeafffc9d && active && active->wimp)
             q->handler=&&wimp_empty;
+        goto overrides;
     }else if((op&0x0ffffff0)==0x01a0f000 && rm!=15){
         q->handler=&&movpc;
+        goto overrides;
+    }else if(active && key>=0x40){
+        // The device decoder replaces standalone load/store handlers.
+        // Avoid unpacking a register list or computing offsets twice.
+        goto device_decode;
     }else if((key&0xfc)==0x88 && rn!=15 && (op&0xffff) &&
               !(op&0x8000) && !(op&(1u<<rn))){
         q->list=op&65535;q->arg=4*__builtin_popcount(q->list);
@@ -1707,6 +1895,7 @@ decode:{
         if((key&0xe0)==0x20){
             q->arg=ror(op&255,2*((op>>8)&15));
             switch(key){
+                case 0x27:q->handler=&&rsbs_i;break;
                 case 0x20:q->handler=&&andi;break;
                 case 0x21:q->handler=&&andsi;q->amount=(op>>8)&15;break;
                 case 0x22:q->handler=&&eori;break;
@@ -1730,6 +1919,7 @@ decode:{
                     case 0x02:q->handler=&&eor;break;
                     case 0x04:q->handler=&&sub;break;
                     case 0x08:q->handler=&&add;break;
+                    case 0x11:q->handler=&&tst_reg;break;
                     case 0x13:q->handler=&&teqr;break;
                     case 0x1c:q->handler=&&bic;break;
                     case 0x15:q->handler=&&cmp;break;
@@ -1749,6 +1939,7 @@ decode:{
     // Route data accesses
     // through MEMC/IOC and recheck interrupts after each slow operation.
     if(active){
+device_decode:
         // Specialise only within the matching ARM instruction class.
         switch(key>>5){
         case 0:
@@ -1765,6 +1956,7 @@ decode:{
                     if(key==0x1b&&(op&96)==32)q->handler=&&lsrs;
                     if(key==0x1b&&(op&96)==64)q->handler=&&asrs;
                     if(key==9&&!(op&96))q->handler=&&adds_lsl;
+                    if(key==0x13 && !(op&96))q->handler=&&teq_lsl;
                     if(key==0x15&&(op&96)==32)q->handler=&&cmp_lsr;
                     if(key==5&&(op&96)==32)q->handler=&&subs_lsr;
                     if(key==9&&(op&96)==64)q->handler=&&adds_asr;
@@ -1818,11 +2010,22 @@ decode:{
                key==0x1a && ((op&0xf0)==0x10 || (op&0xf0)==0x50)){
                 q->arg=op;q->handler=&&mov_shift_reg;
             }
-            if(region<HIGH && op==0xe1a0e00f)q->handler=&&link_pc;
+            if((op&0x0fff0fff)==0x01a0000f && rd!=15){
+                q->arg=(region+idx*4+8)&PCMASK;q->handler=&&link_pc;
+            }
+            if(key==0x18 && (op&0xd0)==0x10 && rn!=15 && rd!=15 && rm!=15 && rs!=15){
+                q->arg=op;q->handler=&&orr_shift;
+            }
             if(region<HIGH && op==0xe053a001 && q->handler==&&subs)
                 q->handler=&&edge;
             break;
         case 1:
+            if((rd==15 && key==0x33) || (rd==15 && rn!=15 && (key==0x3d || key==0x39)) ||
+               (rn==15 && rd!=15 && key==0x35)){
+                q->arg=ror(op&255,2*((op>>8)&15));
+                q->s=key;
+                q->handler=key==0x33?&&teqp_i:key==0x35?&&cmp_pc:&&flags_return;
+            }
             if(rd==15 && rn!=15 && key==0x28){
                 q->arg=ror(op&255,2*((op>>8)&15));q->handler=&&add_pc;
             }
@@ -1849,6 +2052,8 @@ decode:{
                 q->arg=op;q->handler=&&load_byte_lsr;
             }
             if((key==0x68||key==0x6c)&&!(op&0x70)&&rm!=15&&rn!=15&&rd!=15)q->handler=&&direct;
+            // LDR Rd,[Rn,#imm]! commits writeback only after a successful load.
+            if(key==0x5b && rn!=15 && rd!=15 && rn!=rd)q->handler=&&direct;
             if((key&0xf0)==0x50 && rn!=15 && rd!=15 && !(op&(1<<21)))q->handler=&&direct;
             if((key&0xfa)==0x78 && rn!=15 && rd!=15 && rm!=15 && !(op&0x70))q->handler=&&direct;
             if((key==0x49||key==0x4d||key==0x4c||key==0x48) && rn!=15 && rd!=15)q->handler=&&direct;
@@ -1889,6 +2094,9 @@ decode:{
                 q->s=key==0x82?4-q->amount:key==0x92?-q->amount:0;
                 q->writeback=(key&2)?(key==0x82||key==0x92?-q->amount:q->amount):0;
             }
+            if(region>=HIGH && ((op&0x0fffffff)==0x092d4000 ||
+               (op&0x0fffffff)==0x08bd4000 || (op&0x0fffffff)==0x08bd8000))
+                q->handler=&&stack_word;
             if(region<HIGH && q->handler==&&logical_block && (op&0x0fffffff)==0x08bd8000)
                 q->handler=&&pop_pc;
             if(region<HIGH && op==0xe8be1800 && q->handler==&&logical_block)q->handler=&&span_row;
@@ -1903,13 +2111,19 @@ decode:{
                 q->handler=&&masked_words;
             break;
         }
+        if((op&0x0f000000)==0x0f000000){
+            q->arg=(region+idx*4+4)&PCMASK;q->handler=&&swi_trap;
+        }
         // Preserve ARM2 single-store prefetch semantics on writable code.
         if(q->handler==&&slow || q->handler==&&direct || q->handler==&&timer_poll || q->handler==&&tst_rotated)q->arg=op;
+        if((key==0x49 || key==0x4d || key==0x5d) && q->handler==&&direct)q->handler=&&load_mapped_imm;
         if(key==0x59 && q->handler==&&direct)q->handler=&&load_imm;
         if(key==0x58 && q->handler==&&direct)q->handler=&&store_imm;
     }
+overrides:
     if((region&~0x7ffu)==0x03819800 && active && active->line_ok){
         switch(region+idx*4){
+        case 0x03819bc0:case 0x03819be4:case 0x03819bec:case 0x03819bf4:
         case 0x03819b94:q->handler=&&dotted_line;break;
         case 0x03819bb0:q->handler=&&dotted_shift;break;
         case 0x03819bc8:q->arg=op;q->handler=&&dotted_masks;break;
@@ -1922,11 +2136,59 @@ decode:{
     }
     if(region>=HIGH && active && active->search_ok && active->desktop_idle){
         switch(region+idx*4){
+        case 0x03830be8:
+            if(op==0xe92d4000 && source[27]==0xe28ce050 && source[28]==0xe79e9101 &&
+               source[29]==0xe24fe0e8 && source[30]==0xe159000e && source[31]==0xe8bd8000)
+                q->handler=&&search_loop;
+            break;
+        case 0x03871b10:
+            if(op==0xe1310002 && source[5]==0x08bd801e && source[6]==0xe491e004 &&
+               source[7]==0xe79e300c && source[8]==0xe593300c && source[9]==0xe1130000 &&
+               source[10]==0x13c33102 && source[11]==0x14934000 && source[12]==0x13340000 &&
+               source[13]==0x0afffff5)q->handler=&&search_loop;
+            break;
+        case 0x0380e5a4:
+            if(op==0xe4900000 && source[10]==0xe4911000 && source[11]==0xe1500001 &&
+               source[12]==0xe1a0f00e)q->handler=&&search_loop;
+            break;
+        case 0x038c2620:
+            if(op==0xe25aa02c && source[9]==0x249be02c &&
+               source[10]==0x2131000e && source[11]==0x8afffffb)
+                q->handler=&&search_loop;
+            break;
+        case 0x03808018:
+            if(op==0xe15c0002 && source[7]==0x0a000008 && source[8]==0xe79c4001 &&
+               source[9]==0xe08cc004 && source[10]==0xe15c000a && source[11]==0xbafffff9)
+                q->handler=&&search_loop;
+            break;
+        case 0x03829aac:
+            if(op==0xe4d10001 && source[12]==0xe350007f && source[13]==0x1150000e &&
+               source[14]==0x82833001 && source[15]==0x8afffffa)
+                q->handler=&&search_loop;
+            break;
+        case 0x03807c78:case 0x03829ae0:
+            q->arg=op;q->handler=&&search_loop;break;
+        case 0x03807fd4:
+            // All eight words are in the same immutable decode region.
+            if(op==0xe791a00b && source[22]==0xe35a0000 && source[23]==0x0a000004 &&
+               source[24]==0xe08aa00b && source[25]==0xe15a0002 && source[26]==0x91a0400b &&
+               source[27]==0x91a0b00a && source[28]==0x9afffff7){
+                q->arg=op;q->handler=&&search_loop;
+            }
+            break;
         case 0x0380b1b4:case 0x03834018:case 0x03834300:case 0x03867e34:
         case 0x03867e60:case 0x03829a84:
             q->arg=op;q->handler=&&search_loop;break;
         }
     }
+    if(region==0x0386d880 && idx==1 && active && active->wimp &&
+       op==0xe92d403c && source[2]==0xe59ce8a8 && source[3]==0xe35e0001 &&
+       source[4]==0x98bd803c && source[5]==0xe28ce02c && source[6]==0xe89e003c &&
+       source[7]==0xe1560002 && source[8]==0xb1a06002 && source[9]==0xe1570003 &&
+       source[10]==0xb1a07003 && source[11]==0xe1580004 && source[12]==0xc1a08004 &&
+       source[13]==0xe1590005 && source[14]==0xc1a09005 && source[15]==0xe1560008 &&
+       source[16]==0xb1570009 && source[17]==0xa8bd803c)
+        q->handler=&&clip_entry;
     if(region==0x0386d880 && idx==7 && active && active->wimp &&
        op==0xe1560002 && source[8]==0xb1a06002 && source[9]==0xe1570003 &&
        source[10]==0xb1a07003 && source[11]==0xe1580004 && source[12]==0xc1a08004 &&
@@ -1935,7 +2197,7 @@ decode:{
     if(active && active->bget_ok){
         u32 here=region+idx*4;
         if(here==0x01f033e0 && op==0xe33af000 && active->desktop_idle){
-            q->arg=op;q->handler=&&swi_dispatch;
+            q->arg=0;q->handler=&&swi_dispatch;
         }
         if(here==0x03803290){q->arg=op;q->handler=&&bget;}
         if(here==0x01f033c0 && op==0xe92d1c00 && q->handler==&&logical_block){q->arg=op;q->handler=&&get_entry;}
