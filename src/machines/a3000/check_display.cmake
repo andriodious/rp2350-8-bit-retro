@@ -2,7 +2,7 @@ execute_process(COMMAND "${NM}" "${IMAGE}" OUTPUT_VARIABLE symbols RESULT_VARIAB
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "Failed to inspect A3000 memory placement")
 endif()
-foreach(name scan desktop refill_irq)
+foreach(name arc_scan desktop refill_irq flash_serve board_display_flash_poll)
     if(NOT symbols MATCHES "(^|\n)200[0-7][0-9a-fA-F]+ [tT] ${name}([.]|\n|$)")
         message(FATAL_ERROR "A3000 ${name} must execute from SRAM")
     endif()

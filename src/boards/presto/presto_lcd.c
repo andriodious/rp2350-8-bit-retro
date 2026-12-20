@@ -233,6 +233,9 @@ static bool nula_menu;
 #else
 #define NULA_FRAME_ROWS NULA_SOURCE_ROWS
 #endif
+#if MACHINE_A3000
+__attribute__((always_inline))
+#endif
 static inline unsigned nula_source_row(unsigned lcd_row) {
 #if MACHINE_A3000
     if(nula_menu)return lcd_row/2;
@@ -303,7 +306,12 @@ static void __not_in_flash_func(nula_prefill)(void) {
 
 /* Current source row being read by DMA, or 256 at the NULL sentinel.
  * Pointer-loader IRQ is raised after its read pointer has advanced. */
+#if MACHINE_A3000
+// Shared by normal refill and flash service. Keep just one SRAM copy.
+static unsigned __no_inline_not_in_flash_func(nula_active_source)(void) {
+#else
 static inline unsigned nula_active_source(void) {
+#endif
     uintptr_t ptr=dma_hw->ch[lcd_dma2].read_addr;
     uintptr_t base=(uintptr_t)row_table;
     if (ptr<base+sizeof(*row_table) || ptr>base+(BOARD_DISPLAY_HEIGHT+1)*sizeof(*row_table))
@@ -780,6 +788,9 @@ void board_display_set_rows(const uint16_t *const *rows) {
 }
 
 #if PRESTO_NULA_DISPLAY_EXPERIMENT
+#if MACHINE_A3000
+#include "presto_flash_display.inc"
+#endif
 /* Experimental synchronous ownership transfer. The caller must have stopped
  * rendering and serialized all row-table publishers. Never call from an ISR
  * or a different core. rows and its pixels must remain alive until a later

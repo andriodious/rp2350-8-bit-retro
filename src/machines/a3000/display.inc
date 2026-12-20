@@ -173,7 +173,7 @@ static inline int scan_row(unsigned y,void*dst){
 static atomic_uint scan_us;
 extern bool audio_start(void);
 static bool audio_ok;
-static int scan(unsigned y,void *dst){
+int arc_scan(unsigned y,void *dst){
     static unsigned total;
     unsigned start=time_us_32();
     int result=scan_row(y,dst);
@@ -182,15 +182,17 @@ static int scan(unsigned y,void *dst){
     return result;
 }
 #include "install_display.inc"
+#include "settings_display.inc"
 static void panel(void){
     multicore_lockout_victim_init();
     board_display_init(rows);
-    board_display_nula_reader(scan);
+    board_display_nula_reader(arc_scan);
     atomic_store(&display_request,board_display_switch_nula(true,rgb_rows)?2:3);
     audio_ok=audio_start();
     atomic_store(&ready,1);
 #ifdef A3000_HANG_TRAP
     while(!atomic_load(&arm_panel_trap)){
+        if(atomic_load_explicit(&display_request,memory_order_relaxed)==TO_FLASH)panel_flash();
         if(board_leds_due())board_leds_update();else tight_loop_contents();
     }
     ht_init_core1();
@@ -201,6 +203,7 @@ static void panel(void){
 #endif
         unsigned request=atomic_load_explicit(&display_request,memory_order_relaxed);
         if(request==TO_PACKED || request==TO_RGB)panel_switch(request);
+        else if(request==TO_FLASH)panel_flash();
         if(board_leds_due())board_leds_update();else tight_loop_contents();
     }
 }

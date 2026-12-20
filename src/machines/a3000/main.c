@@ -52,12 +52,12 @@ static atomic_uint ready;
 #include "hang_trap.h"
 uint32_t sg_stack[64] __attribute__((aligned(8)));
 static atomic_bool arm_panel_trap;
-#define DIAG_VERSION "R47c-local"
+#define DIAG_VERSION "R47c-FS2"
 #define DIAG_REPORT ht_usb_summary()
 #define XIP_FIELDS "xip_acc=%u xip_hit=%u "
 #define XIP_ARGS xip_acc,xip_hit,
 #else
-#define DIAG_VERSION "R47c-local"
+#define DIAG_VERSION "R47c-FS2"
 #define DIAG_REPORT ""
 #define XIP_FIELDS ""
 #define XIP_ARGS

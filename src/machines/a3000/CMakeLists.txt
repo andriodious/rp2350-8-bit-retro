@@ -54,7 +54,9 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld" "${layout}")
 # Both display callbacks must stay in SRAM alongside the DMA handlers.
 add_custom_command(TARGET a3000 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DIMAGE=$<TARGET_FILE:a3000>
-        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_display.cmake)
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/check_display.cmake
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/check_flash_scan.py
+        ${CMAKE_OBJDUMP} $<TARGET_FILE:a3000>)
 pico_set_linker_script(a3000 "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld")
 pico_add_extra_outputs(a3000)
 

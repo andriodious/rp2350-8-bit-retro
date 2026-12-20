@@ -16,6 +16,11 @@ void board_display_nula_reader(int (*reader)(unsigned,void*));
 #if MACHINE_A3000
 // Called on the display core before the first row of each RGB frame.
 bool arc_latch_menu(void);
+// The A3000 reader and its source pixels are entirely in SRAM.
+int arc_scan(unsigned y,void *dst);
+// Core 1 only. Success leaves IRQs masked until the caller retires the poll loop.
+bool board_display_flash_begin(unsigned *irq);
+void board_display_flash_poll(void);
 #endif
 uint32_t board_nula_cache_lock(void);
 void board_nula_cache_unlock(uint32_t irq);

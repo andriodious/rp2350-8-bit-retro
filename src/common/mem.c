@@ -10,7 +10,9 @@
 
 #include "mem.h"
 #include "c64_runtime_diag.h"
-#if BOOT_STATUS_TRIAL
+#if MACHINE_A3000
+#include "platform.h"
+#elif BOOT_STATUS_TRIAL
 #include "boot_banner.h"
 #endif
 #include "board_config.h"
@@ -48,7 +50,7 @@ static void __no_inline_not_in_flash_func(write_sector)(void *arg) {
     // The SDK's saved boot XIP setup can return to serial reads even when this
     // payload started in quad-read mode. Preserve the active read protocol as
     // well as our safe timing. This callback, its saved state and all code up to
-    // the restore remain in SRAM, with IRQs off and the other core parked.
+    // the restore remain in SRAM, with IRQs off and the other core isolated from XIP.
     uint32_t timing = qmi_hw->m[0].timing;
     uint32_t rcmd = qmi_hw->m[0].rcmd;
     uint32_t rfmt = qmi_hw->m[0].rfmt;
@@ -78,29 +80,38 @@ uint32_t mem_flash_writes(void) {
 
 bool mem_flash_write_sector(uint32_t offset, const void *data, uint32_t len) {
     if (offset % FLASH_SECTOR_SIZE || len > FLASH_SECTOR_SIZE) return false;
-#if BOOT_STATUS_TRIAL
+#if MACHINE_A3000
+    bool servicing;
+    if (!arc_flash_begin(&servicing)) return false;
+#elif BOOT_STATUS_TRIAL
     boot_status_flash_begin();
 #endif
     s_writes++;
     s_w.offset = offset;
     s_w.data = data;
     s_w.len = data ? len : 0;
-    // (core 1 is parked and core 0's interrupts are off while the flash is busy: the machine
-    // pauses for a moment; the panel's rows are fed by DMA alone, so its picture stays)
-    if (!multicore_lockout_victim_is_initialized(get_core_num() ^ 1)) {
-        // the other core not launched yet (at boot: the app guard turning an app off, the boot
-        // guard's "!machine"): it's waiting in the boot ROM, nothing to park, but the SDK refuses
-        // (both machines' core 1 sets up its lockout first thing, so this is the only time)
+    // At early boot the other core is still in boot ROM. During A3000 RGB
+    // saves it has already acknowledged from its IRQ-masked SRAM service.
+    // Asking the SDK to park it again would deadlock on the lockout IRQ.
+    bool direct = !multicore_lockout_victim_is_initialized(get_core_num() ^ 1);
+#if MACHINE_A3000
+    direct = direct || servicing;
+#endif
+    if (direct) {
         uint32_t irq = save_and_disable_interrupts();
         write_sector(NULL);
         restore_interrupts(irq);
-#if BOOT_STATUS_TRIAL
+#if MACHINE_A3000
+        arc_flash_end();
+#elif BOOT_STATUS_TRIAL
         boot_status_flash_end();
 #endif
         return true;
     }
     bool ok = flash_safe_execute(write_sector, NULL, 1000) == PICO_OK;
-#if BOOT_STATUS_TRIAL
+#if MACHINE_A3000
+    arc_flash_end();
+#elif BOOT_STATUS_TRIAL
     boot_status_flash_end();
 #endif
     return ok;
