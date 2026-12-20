@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="424" viewBox="0 0 960 424" role="img" aria-labelledby="title desc">
+<title id="title">Star Fighter 3000  /  Where did the 48 seconds go?</title>
+<desc id="desc">First demonstration after quitting Elite. Section nine took 29.01 seconds less when the emulator learnt the length of the operating system poll.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="422" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Star Fighter 3000  /  Where did the 48 seconds go?</text>
+<path d="M28 78 L62 78" stroke="#af421c" stroke-width="4"/>
+<rect x="40" y="73" width="10" height="10" fill="#af421c" stroke="none" stroke-width="1"/>
+<text x="76" y="85" font-size="21" fill="#af421c" text-anchor="start" font-weight="700">R46d   Fixed poll lengths</text>
+<path d="M351 78 L385 78" stroke="#006962" stroke-width="4"/>
+<circle cx="368" cy="78" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<text x="399" y="85" font-size="21" fill="#006962" text-anchor="start" font-weight="700">R47a   Measured period</text>
+<text x="930" y="84" font-size="20" fill="#43545e" text-anchor="end" font-weight="400">Presto at 266 MHz</text>
+<rect x="781" y="107" width="50" height="254" fill="#f6e6d8" stroke="none" stroke-width="1"/>
+<text x="76" y="359" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">50%</text>
+<path d="M88 352 L926 352" stroke="#d0d6d1" stroke-width="1.6"/>
+<text x="76" y="312" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">60%</text>
+<path d="M88 305 L926 305" stroke="#d0d6d1" stroke-width="1.6"/>
+<text x="76" y="265" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">70%</text>
+<path d="M88 258 L926 258" stroke="#d0d6d1" stroke-width="1.6"/>
+<text x="76" y="218" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">80%</text>
+<path d="M88 211 L926 211" stroke="#d0d6d1" stroke-width="1.6"/>
+<text x="76" y="171" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">90%</text>
+<path d="M88 164 L926 164" stroke="#d0d6d1" stroke-width="1.6"/>
+<text x="76" y="124" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">100%</text>
+<path d="M88 117 L926 117" stroke="#43545e" stroke-width="1.6" stroke-dasharray="7 6"/>
+<text x="94" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">1</text>
+<text x="183" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">2</text>
+<text x="272" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">3</text>
+<text x="361" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">4</text>
+<text x="450" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">5</text>
+<text x="539" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">6</text>
+<text x="628" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">7</text>
+<text x="717" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">8</text>
+<text x="806" y="385" font-size="21" fill="#af421c" text-anchor="middle" font-weight="700">9</text>
+<text x="895" y="385" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">10</text>
+<text x="495" y="412" font-size="19" fill="#43545e" text-anchor="middle" font-weight="400">Section of the first demo after quitting Elite</text>
+<polyline points="94,120.57 183,149.9 272,157.84 361,129.55 450,151.45 539,120.85 628,166.82 717,185.2 806,322.48 895,180.45" fill="none" stroke="#af421c" stroke-linejoin="round" stroke-width="4"/>
+<rect x="88" y="114.57" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="177" y="143.9" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="266" y="151.84" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="355" y="123.55" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="444" y="145.45" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="533" y="114.85" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="622" y="160.82" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="711" y="179.2" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="800" y="316.48" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<rect x="889" y="174.45" width="12" height="12" fill="#af421c" stroke="#fcfbf6" stroke-width="1.5"/>
+<polyline points="94,120.52 183,120.62 272,132.23 361,128.84 450,130.91 539,120.99 628,132.18 717,117 806,117.28 895,147.6" fill="none" stroke="#006962" stroke-linejoin="round" stroke-width="4"/>
+<circle cx="94" cy="120.52" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="183" cy="120.62" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="272" cy="132.23" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="361" cy="128.84" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="450" cy="130.91" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="539" cy="120.99" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="628" cy="132.18" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="717" cy="117" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="806" cy="117.28" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="895" cy="147.6" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<text x="762" y="328.48" font-size="22" fill="#af421c" text-anchor="end" font-weight="700">56.28%</text>
+<text x="776" y="153.28" font-size="19" fill="#006962" text-anchor="end" font-weight="700">99.94%</text>
+<path d="M646 246 L755 246" stroke="#152129" stroke-width="1.4"/>
+<text x="627" y="239" font-size="20" fill="#152129" text-anchor="end" font-weight="700">Section 9 alone</text>
+<text x="627" y="265" font-size="20" fill="#152129" text-anchor="end" font-weight="700">saved 29.01 s</text>
+</g></svg>

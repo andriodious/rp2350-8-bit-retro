@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="259" viewBox="0 0 960 259" role="img" aria-labelledby="title desc">
+<title id="title">ARM2  /  Same cache capacity, different layout</title>
+<desc id="desc">Presto at 250 MHz. Rates in millions of fetched slots per second, same scale on both sides. The test with deliberately conflicting addresses shows the biggest difference.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="257" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">ARM2  /  Same cache capacity, different layout</text>
+<text x="417.5" y="83" font-size="19" fill="#006962" text-anchor="middle" font-weight="700">v5  ·  Direct mapped</text>
+<text x="769.5" y="83" font-size="19" fill="#275695" text-anchor="middle" font-weight="700">v6  ·  Four ways</text>
+<text x="27" y="131" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Mixed loop</text>
+<rect x="255" y="113" width="165.32" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="580" y="131" font-size="20" fill="#006962" text-anchor="end" font-weight="700">3.91</text>
+<rect x="607" y="113" width="172.08" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="131" font-size="20" fill="#275695" text-anchor="end" font-weight="700">4.07</text>
+<text x="27" y="173" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Fits in cache</text>
+<rect x="255" y="155" width="234.66" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="580" y="173" font-size="20" fill="#006962" text-anchor="end" font-weight="700">5.55</text>
+<rect x="607" y="155" width="227.05" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="173" font-size="20" fill="#275695" text-anchor="end" font-weight="700">5.37</text>
+<text x="27" y="215" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Conflicting addresses</text>
+<rect x="255" y="197" width="56.23" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="580" y="215" font-size="20" fill="#006962" text-anchor="end" font-weight="700">1.33</text>
+<rect x="607" y="197" width="227.89" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="215" font-size="20" fill="#275695" text-anchor="end" font-weight="700">5.39</text>
+<path d="M254 103 L254 233" stroke="#43545e" stroke-width="2"/>
+<path d="M606 103 L606 233" stroke="#43545e" stroke-width="2"/>
+</g></svg>

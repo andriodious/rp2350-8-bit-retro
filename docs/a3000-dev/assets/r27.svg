@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="343" viewBox="0 0 960 343" role="img" aria-labelledby="title desc">
+<title id="title">R27  /  One change at a time</title>
+<desc id="desc">Local Cortex-M33 instruction-count replay. Each bar shows a relative throughput gain compared with R26. Rows three to five are cumulative.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="341" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">R27  /  One change at a time</text>
+<text x="453.5" y="83" font-size="19" fill="#006962" text-anchor="middle" font-weight="700">Scene 4 gain</text>
+<text x="781.5" y="83" font-size="19" fill="#275695" text-anchor="middle" font-weight="700">Scene 10 gain</text>
+<text x="27" y="131" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Filter writes by code page</text>
+<rect x="303" y="113" width="54.36" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="604" y="131" font-size="20" fill="#006962" text-anchor="end" font-weight="700">2.38%</text>
+<rect x="631" y="113" width="106.44" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="131" font-size="20" fill="#275695" text-anchor="end" font-weight="700">4.66%</text>
+<text x="27" y="173" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Group ROM fetch counts</text>
+<rect x="303" y="155" width="92.28" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="604" y="173" font-size="20" fill="#006962" text-anchor="end" font-weight="700">4.04%</text>
+<rect x="631" y="155" width="53.22" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="173" font-size="20" fill="#275695" text-anchor="end" font-weight="700">2.33%</text>
+<text x="27" y="215" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Both changes together</text>
+<rect x="303" y="197" width="151.44" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="604" y="215" font-size="20" fill="#006962" text-anchor="end" font-weight="700">6.63%</text>
+<rect x="631" y="197" width="164.92" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="215" font-size="20" fill="#275695" text-anchor="end" font-weight="700">7.22%</text>
+<text x="27" y="257" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Then add line end markers</text>
+<rect x="303" y="239" width="186.16" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="604" y="257" font-size="20" fill="#006962" text-anchor="end" font-weight="700">8.15%</text>
+<rect x="631" y="239" width="185.25" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="257" font-size="20" fill="#275695" text-anchor="end" font-weight="700">8.11%</text>
+<text x="27" y="299" font-size="19" fill="#152129" text-anchor="start" font-weight="400">Then reuse tile addresses</text>
+<rect x="303" y="281" width="186.16" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="604" y="299" font-size="20" fill="#006962" text-anchor="end" font-weight="700">8.15%</text>
+<rect x="631" y="281" width="210.38" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="299" font-size="20" fill="#275695" text-anchor="end" font-weight="700">9.21%</text>
+<path d="M302 103 L302 317" stroke="#43545e" stroke-width="2"/>
+<path d="M630 103 L630 317" stroke="#43545e" stroke-width="2"/>
+</g></svg>

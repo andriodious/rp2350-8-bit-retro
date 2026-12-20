@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="461" viewBox="0 0 960 461" role="img" aria-labelledby="title desc">
+<title id="title">Star Fighter 3000  /  One demo, fifteen builds</title>
+<desc id="desc">Presto measurements against the emulator’s target of eight million guest steps per second. Each build ran once. The lower line shows the final 296,872,000 steps.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="459" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Star Fighter 3000  /  One demo, fifteen builds</text>
+<path d="M30 73 L72 73" stroke="#006962" stroke-width="4"/>
+<circle cx="51" cy="73" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<text x="84" y="80" font-size="20" fill="#006962" text-anchor="start" font-weight="700">Full window</text>
+<path d="M245 73 L287 73" stroke="#af421c" stroke-width="4"/>
+<rect x="261" y="68" width="10" height="10" fill="#af421c" stroke="none" stroke-width="1"/>
+<text x="300" y="80" font-size="20" fill="#af421c" text-anchor="start" font-weight="700">Final section</text>
+<text x="930" y="80" font-size="20" fill="#43545e" text-anchor="end" font-weight="400">Presto speed as a percentage of target</text>
+<rect x="92" y="97" width="187.25" height="31" fill="#dfe7e9" stroke="none" stroke-width="1"/>
+<rect x="279.25" y="97" width="561.75" height="31" fill="#d4e9e1" stroke="none" stroke-width="1"/>
+<text x="185.63" y="120" font-size="19" fill="#152129" text-anchor="middle" font-weight="700">250 MHz</text>
+<text x="560.13" y="120" font-size="19" fill="#152129" text-anchor="middle" font-weight="700">266 MHz</text>
+<path d="M92 391 L841 391" stroke="#d0d6d1" stroke-width="1.3"/>
+<text x="79" y="398" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">50%</text>
+<path d="M92 341.2 L841 341.2" stroke="#d0d6d1" stroke-width="1.3"/>
+<text x="79" y="348.2" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">60%</text>
+<path d="M92 291.4 L841 291.4" stroke="#d0d6d1" stroke-width="1.3"/>
+<text x="79" y="298.4" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">70%</text>
+<path d="M92 241.6 L841 241.6" stroke="#d0d6d1" stroke-width="1.3"/>
+<text x="79" y="248.6" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">80%</text>
+<path d="M92 191.8 L841 191.8" stroke="#d0d6d1" stroke-width="1.3"/>
+<text x="79" y="198.8" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">90%</text>
+<path d="M92 142 L841 142" stroke="#43545e" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="79" y="149" font-size="19" fill="#43545e" text-anchor="end" font-weight="400">100%</text>
+<path d="M279.25 130 L279.25 397" stroke="#43545e" stroke-width="1.6" stroke-dasharray="5 5"/>
+<polyline points="92,299.82 145.5,293.79 199,278.55 252.5,263.66 306,203.7 359.5,182.54 413,161.62 466.5,158.93 520,157.84 573.5,157.39 627,157.59 680.5,153.65 734,152.91 787.5,152.06 841,150.27" fill="none" stroke="#006962" stroke-linejoin="round" stroke-width="4"/>
+<circle cx="92" cy="299.82" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<text x="93" y="285.82" font-size="19" fill="#006962" text-anchor="start" font-weight="700">68.31%</text>
+<circle cx="145.5" cy="293.79" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="199" cy="278.55" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="252.5" cy="263.66" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="306" cy="203.7" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="359.5" cy="182.54" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="413" cy="161.62" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="466.5" cy="158.93" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="520" cy="157.84" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="573.5" cy="157.39" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="627" cy="157.59" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="680.5" cy="153.65" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="734" cy="152.91" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="787.5" cy="152.06" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="841" cy="150.27" r="6.2" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<text x="853" y="150.27" font-size="22" fill="#006962" text-anchor="start" font-weight="700">98.34%</text>
+<polyline points="92,378 145.5,371.98 199,357.09 252.5,335.67 306,267.99 359.5,248.07 413,205.2 466.5,197.23 520,194.69 573.5,191.3 627,191.95 680.5,179.3 734,176.86 787.5,174.97 841,168.19" fill="none" stroke="#af421c" stroke-linejoin="round" stroke-width="4"/>
+<rect x="87" y="373.0022" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<text x="93" y="364" font-size="19" fill="#af421c" text-anchor="start" font-weight="700">52.61%</text>
+<rect x="140.5" y="366.9764" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="194" y="352.08619999999996" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="247.5" y="330.6722" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="301" y="262.99399999999997" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="354.5" y="243.07399999999998" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="408" y="200.19619999999998" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="461.5" y="192.2282" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="515" y="189.68839999999997" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="568.5" y="186.30200000000002" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="622" y="186.9494" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="675.5" y="174.30019999999996" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="729" y="171.85999999999999" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="782.5" y="169.9676" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="836" y="163.19480000000001" width="10" height="10" fill="#af421c" stroke="#fcfbf6" stroke-width="1"/>
+<text x="853" y="183.19" font-size="22" fill="#af421c" text-anchor="start" font-weight="700">94.74%</text>
+<text x="92" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="700">R25</text>
+<text x="145.5" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R26</text>
+<text x="199" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R27</text>
+<text x="252.5" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R28</text>
+<text x="306" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R29</text>
+<text x="359.5" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R30</text>
+<text x="413" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R31</text>
+<text x="466.5" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R32</text>
+<text x="520" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R33</text>
+<text x="573.5" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R34</text>
+<text x="627" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R35</text>
+<text x="680.5" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R36</text>
+<text x="734" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R37</text>
+<text x="787.5" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">R38</text>
+<text x="841" y="429" font-size="18" fill="#152129" text-anchor="middle" font-weight="700">R39</text>
+</g></svg>

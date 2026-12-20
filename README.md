@@ -7,6 +7,10 @@ This project continues [8bitkick/rp2350-bbc-micro](https://github.com/8bitkick/r
 as a broader emulator platform. The original project remains focused on its BBC
 experiment. Original Git history, source notices and licence files are retained.
 
+**[Developer blog · How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md)**
+
+Why did playing *Elite* first cost *Star Fighter 3000* 48 seconds, even after I'd quit? From the first RISC OS prompt to a Classic pilot who learnt to brake *before* hitting the ship in front.
+
 ## New in v0.9.12 · Acorn Archimedes A3000
 
 ![RISC OS 3.11 desktop on the A3000 with Apps open](docs/images/a3000-desktop.png)
