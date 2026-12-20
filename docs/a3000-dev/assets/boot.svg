@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="285" viewBox="0 0 960 285" role="img" aria-labelledby="title desc">
+<title id="title">RISC OS  /  Time to the same desktop</title>
+<desc id="desc">From the start of guest execution to a fixed desktop checkpoint. All four runs match screen CRC DC56F9BC.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="283" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">RISC OS  /  Time to the same desktop</text>
+<text x="27" y="77" font-size="20" fill="#43545e" text-anchor="start" font-weight="400">Presto at 250 MHz    ·    140 million guest steps    ·    Elapsed seconds    ·    Lower is better</text>
+<text x="28" y="118" font-size="21" fill="#152129" text-anchor="start" font-weight="700">v9</text>
+<text x="119" y="118" font-size="20" fill="#152129" text-anchor="start" font-weight="400">Desktop</text>
+<rect x="325" y="99" width="510.36" height="24" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="933" y="118" font-size="22" fill="#275695" text-anchor="end" font-weight="700">122.88</text>
+<text x="28" y="162" font-size="21" fill="#152129" text-anchor="start" font-weight="700">v10</text>
+<text x="119" y="162" font-size="20" fill="#152129" text-anchor="start" font-weight="400">Batched waits</text>
+<rect x="325" y="143" width="129.14" height="24" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="933" y="162" font-size="22" fill="#275695" text-anchor="end" font-weight="700">31.09</text>
+<text x="28" y="206" font-size="21" fill="#152129" text-anchor="start" font-weight="700">v10.1</text>
+<text x="119" y="206" font-size="20" fill="#152129" text-anchor="start" font-weight="400">Stack fix</text>
+<rect x="325" y="187" width="127.86" height="24" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="933" y="206" font-size="22" fill="#275695" text-anchor="end" font-weight="700">30.79</text>
+<text x="28" y="250" font-size="21" fill="#152129" text-anchor="start" font-weight="700">v11</text>
+<text x="119" y="250" font-size="20" fill="#152129" text-anchor="start" font-weight="400">Larger cache</text>
+<rect x="325" y="231" width="88.53" height="24" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="933" y="250" font-size="22" fill="#006962" text-anchor="end" font-weight="700">21.32</text>
+<path d="M324 91 L324 263" stroke="#43545e" stroke-width="2"/>
+</g></svg>

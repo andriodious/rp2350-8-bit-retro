@@ -1,0 +1,167 @@
+# A3000 bench notes
+
+[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot)
+
+These are the figures behind the graphs, taken from the prototype USB logs and local replay results of 16–20 December 2026. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies the Classic pilot. They aren't GitHub release numbers. The [five-machine release notes](../releases/v0.9.12.md) identify the published firmware.
+
+**What the clocks measure**
+
+| Test | Clock | Useful comparison |
+|---|---|---|
+| CPU loops and boot | Elapsed time on Presto | Same program or same guest checkpoint |
+| Flight demo | Guest steps divided by elapsed time on Presto | Same portion of the same disc demo |
+| R27 individual changes | Virtual timer with instruction counting on a Cortex-M33 model | Which code saved work in which scene |
+| Draw | Mac process CPU time | Paired replays of the same desktop operation |
+| Classic | Time inside the emulated machine, including unsuccessful attempts | How much of the score reached the disc per hour of play |
+
+## ARM2 and first boot
+
+The 250 MHz Presto ran each CPU workload three times per reported row with the LCD on. `+V` means a second core reading 80 KiB of external memory per simulated frame at about 50 Hz. The board printed throughput to two decimal places, truncating the last digit. Units are **millions of fetched instruction slots per second**. A failed ARM condition still consumes a slot.
+
+| Test | Slots | v3 | v4 | v5 | v6 |
+|---|---:|---:|---:|---:|---:|
+| Mixed instructions | 5,898,240 | 1.79 | 3.78 | 3.91 | 4.07 |
+| 16 blocks that fit | 4,325,376 | — | — | 5.55 | 5.37 |
+| 32 conflicting blocks | 4,325,376 | — | — | 1.33 | 5.39 |
+
+Both layouts scored 4,321,152 hits on the fitting test. On the conflicting one v5 evicted 49,104 lines and scored zero hits. With v6 there were no evictions and 4,316,928 hits. Both produced the same accumulator and checksum. The conflict case deliberately stresses the index.
+
+The boot timer ran to **140 million guest steps** with the same RISC OS 3.11 desktop checksum, `DC56F9BC`. It excludes loading the ROM, board and radio initialisation, and the subsequent mouse test. Elapsed seconds below come from `boot_us`.
+
+| Prototype | Seconds | Seconds saved over previous run | Main change |
+|---|---:|---:|---|
+| v9 | 122.882093 | — | Desktop baseline |
+| v10 | 31.092843 | 91.789 | Bounded countdown, timer polling and task-list loops |
+| v10.1 | 30.785293 | 0.308 | Supervisor stack write-back fix |
+| v11 | 21.315408 | 9.470 | Larger decode cache, transfers and bookkeeping |
+
+The separate 12-million-step Apps sequence took 10.328864 s on v10.1 and 4.830990 s on v11. For the later desktop work see the [R39Z and R40 paired Draw results](../a3000-r40-desktop.md).
+
+## Star Fighter 3000
+
+### Fifteen builds on the Presto
+
+For each USB log I took the first continuous Mode 13 run with disc CRC `b894e371` and 268 reads. Sound was on, with volume setting 3 through R31 and 4 from R32. The pilot was inactive. The first qualifying report is the starting point. Reports are roughly 1.5 seconds apart.
+
+1. Accumulate successive differences of `steps` and `host_us` modulo 2³² to handle counter wrap.
+2. Interpolate elapsed time linearly at 2,691,000,000 and 2,987,872,000 guest steps. The last 296,872,000 steps are the final section.
+3. Divide the target time by measured seconds and multiply by 100. At the emulator's eight-million-step target, that's 373.484 s for the full window and 37.109 s for the final section.
+4. Subtract each elapsed time from its predecessor for the savings chart. A negative saving means the new run took longer.
+
+| Build | MHz | Elapsed s | Saved s | Full window | Final section | Change under test |
+|---|---:|---:|---:|---:|---:|---|
+| R25 | 250 | 546.7383 | — | 68.31% | 52.61% | Texture and geometry baseline |
+| R26 | 250 | 537.2484 | 9.49 | 69.52% | 53.82% | Vertex division and geometry |
+| R27 | 250 | 514.5915 | 22.66 | 72.58% | 56.81% | Physical page checks, dispatch and tile reuse |
+| R28 | 250 | 494.2184 | 20.37 | 75.57% | 61.11% | Condition codes, rotation and clipping |
+| R29 | 266 | 426.2813 | 67.94 | 87.61% | 74.70% | Clock, decode lookup, translations and projection |
+| R30 | 266 | 406.5868 | 19.69 | 91.86% | 78.70% | Span setup and stores |
+| R31 | 266 | 388.8117 | 17.78 | 96.06% | 87.31% | Vertex batches, masked columns and short plots |
+| R32 | 266 | 386.6479 | 2.16 | 96.60% | 88.91% | Map scans and sprite clipping |
+| R33 | 266 | 385.7430 | 0.90 | 96.82% | 89.42% | Indexed reads |
+| R34 | 266 | 385.4012 | 0.34 | 96.91% | 90.10% | Colour and display changes |
+| R35 | 266 | 385.5449 | −0.14 | 96.87% | 89.97% | Text clarity and greyscale |
+| R36 | 266 | 382.4356 | 3.11 | 97.66% | 92.51% | Arithmetic and dispatch |
+| R37 | 266 | 381.8423 | 0.59 | 97.81% | 93.00% | Geometry and early exits |
+| R38 | 266 | 381.1731 | 0.67 | 97.98% | 93.38% | Boot display fix and further tuning |
+| R39 | 266 | 379.7750 | 1.40 | 98.34% | 94.74% | Reused translations on byte transfers |
+
+These are single runs. Sampling phase, work mix and timing noise matter, especially near the end of the series. A change of a few tenths of a second is a poor basis for ranking two ideas. The early 16.3% busy scene and the first 90 seconds of profiling cover different intervals and are excluded.
+
+**Clock control.** With R26 alone at 266 MHz the same window took 513.4116 s, giving 72.75% overall and 57.20% at the end. The 250 MHz row above gives 69.52% and 53.82%. This comparison measures the clock effect on R26. Subtracting it from a different build's gain would assume that both versions respond identically to the clock.
+
+### Where R27 saved instructions
+
+Each local QEMU `mps2-an505` replay ran 12 million guest steps with Cortex-M33 Thumb code, `-O3`, audio enabled and instruction counting. Entries are throughput changes relative to R26, calculated as (baseline ticks ÷ trial ticks − 1) × 100. The first two changes were tried separately. Each subsequent row includes the preceding combination.
+
+| R27 change | Scene 4 | Scene 10 |
+|---|---:|---:|
+| Filter by physical code page only | +2.38% | +4.66% |
+| Batch ROM fetch counts only | +4.04% | +2.33% |
+| Both | +6.63% | +7.22% |
+| Add end markers | +8.15% | +8.11% |
+| Also reuse tile bases | +8.15% | +9.21% |
+
+The model omits contention for external RAM, flash and display access on the board. For the complete change the timer counts fell from 9,677,747 to 8,948,502 in scene 4 and from 4,881,421 to 4,469,607 in scene 10. Registers, RAM hash, video register, RAM read and audio counts agreed at checkpoints.
+
+### After playing Elite
+
+The [warm start experiment](README.md#why-playing-elite-cost-star-fighter-48-seconds) used a different disc history. It timed the same number of steps after leaving Elite without resetting RISC OS. R46d took 430.034 s and R47a took 381.590 s. The first demo began with 297 reads on R46d and 293 on R47a, in each case 26 reads after the intro. These are separate from the R25–R39 series. The first nine sections are 299 million steps apiece. The last is 296,872,000. Savings use the underlying times before rounding.
+
+| Section | R46d | R47a | Seconds saved |
+|---:|---:|---:|---:|
+| 1 | 99.24% | 99.25% | 0.007 |
+| 2 | 93.00% | 99.23% | 2.520 |
+| 3 | 91.31% | 96.76% | 2.308 |
+| 4 | 97.33% | 97.48% | 0.060 |
+| 5 | 92.67% | 97.04% | 1.813 |
+| 6 | 99.18% | 99.15% | −0.013 |
+| 7 | 89.40% | 96.77% | 3.183 |
+| 8 | 85.49% | 100.00% | 6.341 |
+| 9 | 56.28% | 99.94% | 29.014 |
+| 10 | 86.50% | 93.49% | 3.210 |
+
+R47c at 266 MHz, volume 8 and Classic B68.2 in Manual measured **98.359%** in the first 293-read window and **98.374%** on the 458-read repeat. The first result includes about 0.635 s of plugin callbacks. The silent queue emptied once at the disc change. During the subsequent 38 min 14 s there were no new audio drops, stalls, late DMA events, faults or disc errors. This entire interval is excluded from pilot results.
+
+## Classic pilot
+
+### Same starting grid, six builds
+
+I matched the local six-leg runs by saved commander and launch delay. Where an identical control occurred in two comparisons, I counted it once. The intersection of the six sets has **24 starts**. Each version completed all six saves on each of those starts, for 144 saves per version. B62 and its B62.1 control use the same pursuit logic. B62.1 added turbo during loading and recovery after death.
+
+| Starting system | Banked points | Launch delays in guest frames |
+|---|---:|---|
+| Lave | 36 | 75, 110, 160, 311, 544 |
+| Lave | 68 | 118, 163, 332, 377, 505, 519, 595 |
+| Riedquat | 29 | 99, 134, 168, 488, 556, 581 |
+| Riedquat | 60 | 66, 190, 204, 329, 420, 599 |
+
+Rates pool the totals. Divide the **increase in banked score** by total emulated hours, including deaths and reloads. Divide deaths by the same hours. For the trigger measure divide bursts associated with damage by all bursts. One burst can contain several laser pulses.
+
+| Classic | Banked gain | Guest hours | Points/h | Deaths | Deaths/h | Bursts | With damage | Share |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| B60 | 212 | 18.058139 | 11.74 | 91 | 5.04 | 10,635 | 1,040 | 9.78% |
+| B61.2 | 270 | 16.849478 | 16.02 | 78 | 4.63 | 5,735 | 1,259 | 21.95% |
+| B62 | 285 | 15.510044 | 18.38 | 74 | 4.77 | 3,616 | 1,264 | 34.96% |
+| B63 | 377 | 13.782333 | 27.35 | 30 | 2.18 | 3,525 | 1,300 | 36.88% |
+| B64 | 483 | 13.124789 | 36.80 | 23 | 1.75 | 4,420 | 1,519 | 34.37% |
+| B65 | 471 | 13.301317 | 35.41 | 30 | 2.26 | 3,941 | 1,588 | 40.29% |
+
+These are development cases. The pilots can meet different opponents once their inputs diverge. On the larger 47-start B64/B65 comparison, the paired 95% bootstrap interval for the change in points per hour ran from −14.0% to +8.5%. There's no clear points winner between those two. The share of bursts associated with damage increased by 5.97 percentage points, with a paired interval of +4.11 to +7.83.
+
+The later B68.1 **hardware** example is a single session. 92 banked points in 8,587 emulated seconds gives 92 × 3,600 ÷ 8,587 = **38.57 points/h**. The separate 9,800-point local campaign used several controllers and selected launch timings. Neither belongs in the matched comparison.
+
+### Docking replay
+
+The line in [Please wait for the ship in front](README.md#please-wait-for-the-ship-in-front) follows the same hull in the local B62.1 replay from frame 48,657 to 48,747. The gap is the difference in forward positions in game units. The graph uses every frame. Here are samples, including the frame when the new pilot first braked.
+
+| Guest frame | Frames relative to old impact | B62.1 gap |
+|---:|---:|---:|
+| 48,657 | −90 | 953 |
+| 48,667 | −80 | 898 |
+| 48,677 | −70 | 827 |
+| 48,680 | −67 | 793 |
+| 48,687 | −60 | 738 |
+| 48,697 | −50 | 635 |
+| 48,707 | −40 | 530 |
+| 48,717 | −30 | 425 |
+| 48,727 | −20 | 320 |
+| 48,737 | −10 | 215 |
+| 48,747 | 0 | 110 |
+
+B65 first braked at frame 48,680 with 793 units left. B62.1 first applied its normal brake at 48,796. The graph does not extrapolate the B65 trajectory after it changed the controls.
+
+The separate B67/B68 comparison used 48 matching four-leg starts and included cases used during development. Both completed 192 saves and 48 cold reloads. The final-approach counter recorded 10 destructive collisions on B67 and 2 on B68. It misses lesser contacts and doesn't identify the direction of travel. The two pilots died 26 and 27 times overall.
+
+## Try a check yourself
+
+From the repository root, the [host tests](../../tests/a3000) include checks you can run without providing a ROM or game disc. With Python 3 and a C compiler available, run the following.
+
+```sh
+sh tests/a3000/run.sh
+bash tests/a3000/lcd_guard.sh
+```
+
+For a test on the Presto, [set up the A3000](../acorn-a3000.md), open Apps, try Configure, then press F12, type `HELP` and press Return. Look at the text as the screen scrolls. Try the same thing after a reset. If you report a difference, include the build, clock, disc, actions and whether you started from a cold boot. The order of operations can be rather important.
+
+[Back to the developer blog](README.md) · [Project README](../../README.md)

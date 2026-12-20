@@ -7,7 +7,11 @@ This project continues [8bitkick/rp2350-bbc-micro](https://github.com/8bitkick/r
 as a broader emulator platform. The original project remains focused on its BBC
 experiment. Original Git history, source notices and licence files are retained.
 
-## New in v0.9.12 · Acorn Archimedes A3000
+**[Developer blog · How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md)**
+
+Why did playing *Elite* first cost *Star Fighter 3000* 48 seconds, even after I'd quit? From the first RISC OS prompt to a Classic pilot who learnt to brake *before* hitting the ship in front.
+
+## v0.9.13 · Acorn Archimedes A3000 on Presto
 
 ![RISC OS 3.11 desktop on the A3000 with Apps open](docs/images/a3000-desktop.png)
 
@@ -15,9 +19,11 @@ Boot RISC OS 3.11, open Apps and fly Elite or Starfighter 3000 on the same Prest
 
 ## Download and try it
 
-**[Download v0.9.12 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.12/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
+R47c-FS2 keeps the LCD steady during settings saves, speeds up repeat ADF saves and improves audio timing in Star Fighter 3000. If you already have the combined RC3-FS2 firmware, you can keep it.
 
-See the **[v0.9.12 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.12)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, press BOOT to browse SD titles on the original machines. On A3000, press BOOT then SETTINGS. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
+**[Download v0.9.13 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.13/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
+
+See the **[v0.9.13 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, press BOOT to browse SD titles on the original machines. On A3000, press BOOT then SETTINGS. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
 
 ### A3000 SD card
 
@@ -54,13 +60,13 @@ The original `ELITE.ADF` has SHA-256 `f547de606363ac47c2cd66cc48a4a848ad7811a107
 |:---:|:---:|
 | ![Archimedes Elite title screen](docs/images/a3000-elite.png) | ![Elite equipment and ship display](docs/images/a3000-equipment.png) |
 
-**[Download Elite Agent — Leesti fix (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-leesti-f2fd154/elite-agent.bin)** · [Release notes and SHA-256 checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-leesti-f2fd154)
+**[Download Elite Agent B68.5 (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b68.5/elite-agent.bin)** · [Release notes and checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-b68.5) · [Previous Leesti release](https://github.com/andriodious/elite-agent/releases/tag/acorn-leesti-f2fd154)
 
-The Leesti release fixes missed equipment purchases on the A3000. It supersedes the R40.5 Splash plugin on the v0.9.12 firmware release page. **If you already run v0.9.12, you only need to update the plugin.**
+B68.5 retains the Leesti equipment fix. On the A3000 it checks the destination and fuel before launch and returns Game Over to normal speed. Choose Classic, Explorer, Trader or Mercenary in the web panel.
 
-Install v0.9.12 first if you’re using older firmware. Save your game, then open **Plugin → Install plugin** in the Presto web interface on any Acorn machine and select `elite-agent.bin`. This replaces the plugin in the shared slot for BBC Master, Model B and A3000. The Agent stays inactive on C64 and Spectrum. Firmware updates preserve the installed plugin and user data.
+Install v0.9.13 first for the updated A3000 controls. Save your game, then open **Plugin → Install plugin** in the Presto web interface on any Acorn machine and select `elite-agent.bin`. This replaces the plugin in the shared slot for BBC Master, Model B and A3000. The Agent stays inactive on C64 and Spectrum. Firmware updates preserve the installed plugin and user data.
 
-The Agent can trade, upgrade equipment, save commanders and manage turbo. The A3000 panel also lets you select a pilot and control docking music. This view shows Adaptive controls with replay data. The Presto switching test used Classic.
+The Agent can trade, upgrade equipment, save commanders and manage turbo. The A3000 panel also lets you select a pilot and control docking music. This view shows Adaptive controls with replay data. The B68.5 hardware tests used Classic.
 
 ![Elite Agent web panel with flight data, Adaptive pilot and docking controls](docs/images/a3000-agent.png)
 
@@ -77,7 +83,7 @@ The Agent can trade, upgrade equipment, save commanders and manage turbo. The A3
 - **Games.** Specialised drawing routines accelerate indexed textures, clipped spans and movement in Starfighter 3000. When the pilot is idle it avoids reading game memory on ordinary desktop and game frames.
 - **Memory and audio.** External PSRAM holds guest memory and media. The two cores share the work of emulation, display and DMA audio. The A3000 sets its clock when it starts, so switching back restores the original machines’ 250 MHz clock.
 
-See the [v0.9.12 release notes](docs/releases/v0.9.12.md) for firmware identifiers, checksums and test coverage.
+See the [v0.9.13 release notes](docs/releases/v0.9.13.md) for firmware identifiers, checksums and test coverage.
 
 Version **v0.9.11** frees about 6 KiB of SRAM on each BBC machine and 1 KiB each on C64 and Spectrum before runtime allocations. It also verifies BBC save imports and reduces profiling overhead. The [release notes](docs/releases/v0.9.11.md) list the four image IDs and link to matching source and symbols. If you installed RC1, you already have this firmware.
 
@@ -212,7 +218,7 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 Start in the extracted release source folder or clone this repository:
 
 ```sh
-git clone --branch v0.9.12 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.13 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
@@ -281,11 +287,11 @@ these records, so rolling back can require re-pairing devices and restoring sett
 
 ## Status and contributions
 
-The v0.9.12 download is the exact five-machine firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.12) for validation, image IDs, matching source and symbols, installation and the firmware checksum.
+The v0.9.13 download is the exact five-machine firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13) for validation, image IDs, matching source and symbols, installation and the firmware checksum.
 
 Future rebuilds are not automatically hardware verified. v0.9.1 and previous checkpoints remain unchanged. Compatibility with every game or Bluetooth device is not implied.
 
-See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.12), [credits](CREDITS.md), and
+See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13), [credits](CREDITS.md), and
 [contribution guidance](CONTRIBUTING.md). The inherited [upstream README](UPSTREAM-README.md)
 and technical documents remain available as historical and engineering references.
 

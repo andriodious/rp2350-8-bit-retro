@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="385" viewBox="0 0 960 385" role="img" aria-labelledby="title desc">
+<title id="title">Classic  /  Hitting the target and getting home</title>
+<desc id="desc">Local emulator, 24 matched patrol starts per version. Bursts are a proxy for damage. Deaths include those before a reload.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="383" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Classic  /  Hitting the target and getting home</text>
+<text x="327.5" y="83" font-size="19" fill="#006962" text-anchor="middle" font-weight="700">Bursts linked to damage ↑</text>
+<text x="739.5" y="83" font-size="19" fill="#275695" text-anchor="middle" font-weight="700">Deaths per emulated hour ↓</text>
+<text x="27" y="131" font-size="19" fill="#152129" text-anchor="start" font-weight="700">B60</text>
+<rect x="135" y="113" width="70.09" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="520" y="131" font-size="20" fill="#006962" text-anchor="end" font-weight="700">9.78%</text>
+<rect x="547" y="113" width="291.74" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="131" font-size="20" fill="#275695" text-anchor="end" font-weight="700">5.04</text>
+<text x="27" y="173" font-size="19" fill="#152129" text-anchor="start" font-weight="700">B61.2</text>
+<rect x="135" y="155" width="157.31" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="520" y="173" font-size="20" fill="#006962" text-anchor="end" font-weight="700">21.95%</text>
+<rect x="547" y="155" width="268.01" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="173" font-size="20" fill="#275695" text-anchor="end" font-weight="700">4.63</text>
+<text x="27" y="215" font-size="19" fill="#152129" text-anchor="start" font-weight="700">B62</text>
+<rect x="135" y="197" width="250.55" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="520" y="215" font-size="20" fill="#006962" text-anchor="end" font-weight="700">34.96%</text>
+<rect x="547" y="197" width="276.11" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="215" font-size="20" fill="#275695" text-anchor="end" font-weight="700">4.77</text>
+<text x="27" y="257" font-size="19" fill="#152129" text-anchor="start" font-weight="700">B63</text>
+<rect x="135" y="239" width="264.31" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="520" y="257" font-size="20" fill="#006962" text-anchor="end" font-weight="700">36.88%</text>
+<rect x="547" y="239" width="126.19" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="257" font-size="20" fill="#275695" text-anchor="end" font-weight="700">2.18</text>
+<text x="27" y="299" font-size="19" fill="#152129" text-anchor="start" font-weight="700">B64</text>
+<rect x="135" y="281" width="246.32" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="520" y="299" font-size="20" fill="#006962" text-anchor="end" font-weight="700">34.37%</text>
+<rect x="547" y="281" width="101.3" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="299" font-size="20" fill="#275695" text-anchor="end" font-weight="700">1.75</text>
+<text x="27" y="341" font-size="19" fill="#152129" text-anchor="start" font-weight="700">B65</text>
+<rect x="135" y="323" width="288.75" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="520" y="341" font-size="20" fill="#006962" text-anchor="end" font-weight="700">40.29%</text>
+<rect x="547" y="323" width="130.82" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="932" y="341" font-size="20" fill="#275695" text-anchor="end" font-weight="700">2.26</text>
+<path d="M134 103 L134 359" stroke="#43545e" stroke-width="2"/>
+<path d="M546 103 L546 359" stroke="#43545e" stroke-width="2"/>
+</g></svg>

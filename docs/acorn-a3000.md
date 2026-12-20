@@ -23,12 +23,12 @@ The firmware checks the plugin first. A compatible splash appears for about one 
 
 Use touch for the RISC OS pointer or use the web keyboard and Mouse controls. Press **BOOT** for the panel keyboard, **SETTINGS** for SD Titles and **NEXT** for Configuration. Select another machine to restart into it.
 
-Install the five-machine firmware before uploading the optional `elite-agent.bin`. Keep a copy of the previous plugin because installing a new one replaces it. On A3000, wait for the desktop, close open menus and use **Plugin → Install plugin** in the web interface. Allow the progress gauge and restart to complete. Open the floppy and launch **!Elite**. Choose Classic or Adaptive in the Agent panel. Back up the disc before enabling automatic saves.
+Install the five-machine firmware before uploading the optional `elite-agent.bin`. Keep a copy of the previous plugin because installing a new one replaces it. On A3000, wait for the desktop, close open menus and use **Plugin → Install plugin** in the web interface. Allow the progress gauge and restart to complete. If Elite has not started automatically, open the floppy and launch **!Elite**. B68.5 offers Classic, Explorer, Trader and Mercenary in the Agent panel. Back up the disc before enabling automatic saves.
 
 The same file also contains the two BBC pilots. All three loaders must understand the splash-capable package. Older installers can erase a plugin before rejecting the replacement. The web interface can remove the shared plugin. The firmware UF2 never writes that slot.
 
 ## Diagnostics
 
-Check `version` and `mhz` in `/api/profile`. The paused status screen has an older R05 label. The boot screen and profile identify R40.8. The A3000 requests 266 MHz and falls back to 250 MHz if the clock cannot be generated. This fallback does not detect instability under load. Both speeds are overclocks. The other machines select 250 MHz independently at boot.
+Check `version` and `mhz` in `/api/profile`. The paused status screen has an older R05 label. The boot screen and profile identify R47c-FS2. The A3000 requests 266 MHz and falls back to 250 MHz if the clock cannot be generated. This fallback does not detect instability under load. Both speeds are overclocks. The other machines select 250 MHz independently at boot.
 
-See [the desktop benchmarks](a3000-r40-desktop.md) and [the release checks](releases/v0.9.12.md).
+See [the desktop benchmarks](a3000-r40-desktop.md) and [the release checks](releases/v0.9.13.md).
