@@ -1,7 +1,7 @@
 #pragma once
 #include "arm2.h"
 #include <stddef.h>
-enum { RESET_PERIOD=71, READ_PERIOD=80, PERIOD=READ_PERIOD, CPU_BYTES=offsetof(Arm,prefetched_op)+4 };
+enum { MIN_PERIOD=71, PERIOD=96, CPU_BYTES=offsetof(Arm,prefetched_op)+4 };
 typedef struct {
     unsigned char cpu[CPU_BYTES];
     unsigned logical,reads,writes,rom,ram,slow;

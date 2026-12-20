@@ -56,34 +56,44 @@ static __attribute__((noinline)) bool poll_slice(Bus *b,Arm *c,unsigned n){
         bool byte_entry=c->r[2]==255 && pc-0x038032ecu<=16;
         if(c->r[0]!=176 || c->r[1] || (c->r[2]!=0 && c->r[2]!=255) ||
            (!dispatcher && !byte_entry) || (c->psr&3)!=3)return false;
-        // A zero mask clears the counter. A full mask reads it unchanged.
-        // These lengths are candidates only. Require an exact state recurrence.
-        b->poll_period=c->r[2]?READ_PERIOD:RESET_PERIOD;
+        // ByteV handlers can persist after a disc change. Measure the
+        // period within the scratch budget (normally 71/80 or 83/92).
         b->poll_phase=1;
         b->learning=1;
         snapshot(points,c,b);
     }
-    unsigned period=b->poll_period;
     if(b->learning){
-        unsigned done=0;
-        while(done<n && b->poll_phase<=period){
-            execute(c,1);done++;
-            if(!b->learning){b->poll_phase=0;if(done<n)execute(c,n-done);return true;}
-            snapshot(points+b->poll_phase++,c,b);
+        unsigned entry;
+        memcpy(&entry,points[0].cpu+offsetof(Arm,r[15]),4);
+        while(n){
+            unsigned step=b->poll_phase;
+            execute(c,1);n--;
+            if(!b->learning)goto reject;
+            snapshot(points+step,c,b);
+            if(c->r[15]==entry){
+                // Compare every CPU byte except the monotonic exception
+                // counter. Replay accounts for its delta across each wrap.
+                unsigned ex=offsetof(Arm,exceptions),initial;
+                memcpy(&initial,points[0].cpu+ex,4);
+                if(step<MIN_PERIOD || c->exceptions-initial>1 ||
+                   memcmp(points[0].cpu,points[step].cpu,ex) ||
+                   memcmp(points[0].cpu+ex+4,points[step].cpu+ex+4,CPU_BYTES-ex-4))
+                    goto reject;
+                b->poll_period=step;
+                b->learning=0;
+                break;
+            }
+            if(step>=PERIOD)goto reject;
+            b->poll_phase=step+1;
         }
-        if(b->learning && b->poll_phase<=period)return true;
-        b->learning=0;b->poll_phase=0;
-        // The exception counter is monotonic. Every other byte must recur.
-        unsigned ex=offsetof(Arm,exceptions);
-        if(memcmp(points[0].cpu,points[period].cpu,ex) ||
-           memcmp(points[0].cpu+ex+4,points[period].cpu+ex+4,CPU_BYTES-ex-4)){
-            if(done<n)execute(c,n-done);
-            return true;
-        }
+        if(b->learning)return true;
         b->poll_phase=1;
-        n-=done;
         if(!n)return true;
     }
     replay_poll(b,c,n);
+    return true;
+reject:
+    b->learning=b->poll_phase=0;
+    if(n)execute(c,n);
     return true;
 }

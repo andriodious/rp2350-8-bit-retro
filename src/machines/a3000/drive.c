@@ -21,8 +21,36 @@ int mount_floppy(const uint8_t *data){
 }
 static int put(Arm*c,u32 addr,const uint8_t*src,u32 len){
  if(addr>=0x2000000 || len>0x2000000-addr)return 0;
+ Bus *b=active;
+ // A large synchronous FileCore read can starve audio. Keep the original
+ // order for overlapping buffers, small requests and misaligned transfers.
+ uintptr_t start=(uintptr_t)src,ram=(uintptr_t)b->ram;
+ bool bulk=len>=4096 && !((addr|len|start)&3) &&
+           (start+len<=ram || start>=ram+RAM_SIZE);
  while(len){
   volatile u32 *dst=bus_ptr(c,addr,true);if(!dst)return 0;
+  if(bulk && !b->learning){
+   // Never cross a MEMC mapping or physical code-page boundary.
+   unsigned n=4096-(addr&4095);if(n>len)n=len;
+   n&=~15u;
+   unsigned off=(unsigned)(dst-b->ram)*4;
+   unsigned last=off|4095u;
+   if(n && last-b->reg[0]>=81920+4095 && last-b->reg[3]>=256+4095){
+    code_write(b,off,n);b->poll_phase=0;
+    // bus_ptr charged the first word. Preserve guest transfer counters.
+    b->logical+=n/4-1;b->ramwrites+=n/4-1;
+    addr+=n;len-=n;
+    // Read a short burst before switching between PSRAM source and destination. Keep volatile stores.
+    do{
+     u32 w,x,y,z;
+     memcpy(&w,src,4);memcpy(&x,src+4,4);
+     memcpy(&y,src+8,4);memcpy(&z,src+12,4);
+     dst[0]=w;dst[1]=x;dst[2]=y;dst[3]=z;
+     src+=16;dst+=4;n-=16;
+    }while(n);
+    continue;
+   }
+  }
   if(!(addr&3)&&len>=4){u32 v;memcpy(&v,src,4);bus_put(c,addr,v,dst,0);addr+=4;src+=4;len-=4;}
   else {bus_put(c,addr,*src,dst,1);addr++;src++;len--;}
  }

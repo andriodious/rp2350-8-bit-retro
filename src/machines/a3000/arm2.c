@@ -300,6 +300,7 @@ static __attribute__((noinline)) void retire_runs(Bus*b,unsigned off,unsigned si
     if(off<b->rotation_end && off+size>b->rotation_end-ROTATION_OPS*4)b->rotation_end=0;
     if(off<b->column_end && off+size>b->column_end-COLUMN_BYTES)b->column_end=0;
     if(off<b->offset_end && off+size>b->offset_end-112*4)b->offset_end=0;
+    if(off<b->sample_end && off+size>b->sample_end-88)b->sample_end=0;
     if(off<b->extent_end && off+size>b->extent_end-57*4)b->extent_end=0;
     if(off<b->basis_end && off+size>b->basis_end-80)b->basis_end=0;
     if(off<b->point_end && off+size>b->point_end-POINT_BYTES)b->point_end=0;
@@ -609,6 +610,65 @@ static __attribute__((noinline)) unsigned memory_run(Arm *c,volatile u32 *ins,u3
     return 0;
 }
 
+// Four repeats of ADD, LDRB, SUBS, MOVMI, STRB followed by CMP and BLT.
+// Guard the exact sequence on one physical page. Writes via any alias retire it.
+static __attribute__((noinline)) bool sample_decode(Bus *b,volatile u32 *v,unsigned off){
+    if((off&4095)>4096-88 || v[20]!=0xe15c000a || v[21]!=0xbaffffe9)return false;
+    for(unsigned i=0;i<20;i+=5){
+        if(v[i]!=0xe0844002 || v[i+1]!=0xe7d50424 || v[i+2]!=0xe0500081 ||
+           v[i+3]!=0x43a00000 || v[i+4]!=0xe6cc000b)return false;
+    }
+    b->code_pages[off>>12]|=2;
+    b->sample_end=off+88;
+    return true;
+}
+static __attribute__((noinline)) unsigned sample_run(Arm*c,u32 *psr,u32 *pc,unsigned slots,volatile u32*v){
+    Bus*b=active;
+    unsigned off=(unsigned)(v-b->ram)*4;
+    // Only the four ADDs in the verified range can enter this handler.
+    if(b->sample_end-1-off>=88 && !sample_decode(b,v,off))return 0;
+    u32 *r=c->r, p=*psr;
+    u32 pos=r[4],inc=r[2],base=r[5],delta=r[1]<<1,to=r[12],stride=r[11];
+    unsigned a=base+((pos+inc)>>8),sh=b->shift;
+    if(a>=0x02000000 || to>=0x02000000 || b->learning)return 0;
+    int src=b->map[a>>sh],dst=b->map[to>>sh];
+    if(src<0 || dst<0)return 0;
+    if(!(p&3) && ((b->perms[src]>=2 && !(b->control&4096)) ||
+        b->perms[dst]>=2 || (b->perms[dst] && !(b->control&4096))))return 0;
+    unsigned mask=(1u<<sh)-1;
+    unsigned from=(((unsigned)src<<sh)|(a&mask))&(RAM_SIZE-4096);
+    unsigned page=(((unsigned)dst<<sh)|(to&mask))&(RAM_SIZE-4096);
+    if(b->code_pages[page>>12] || page+4095-b->reg[0]<81920+4095 ||
+       page+4095-b->reg[3]<256+4095)return 0;
+    volatile uint8_t *input=(volatile uint8_t*)b->ram+from;
+    volatile uint8_t *output=(volatile uint8_t*)b->ram+page;
+    unsigned until=(b->sample_end-off)/4, end=*pc+until*4;
+    unsigned first=a,dest=to, count=0, left=slots;
+    u32 value=0;
+    // Use ordered byte accesses even when input and output alias. Stop
+    // before a page change, and never cross an event service boundary.
+    do {
+        pos+=inc;
+        value=input[a&4095];
+        u32 result=value-delta;
+        output[to&4095]=(result&NBIT)?0:result;
+        to+=stride;
+        count++;left-=5;until-=5;
+        if(until==2 && left>=2){
+            left-=2;
+            if((int32_t)to>=(int32_t)r[10]){until=0;break;}
+            until=22;
+        }
+        a=base+((pos+inc)>>8);
+    }while(left>=5 && ((a^first)|(to^dest))<4096);
+    r[0]=((value-delta)&NBIT)?0:value-delta;
+    r[4]=pos;r[12]=to;
+    *psr=(!until || until==22)?sub_psr(p,to,r[10]):sub_psr(p,value,delta);
+    *pc=end-until*4;
+    b->poll_phase=0;b->ramreads+=count;b->ramwrites+=count;b->logical+=count*2;
+    return slots-left;
+}
+
 #if defined(__GNUC__) && !defined(__clang__)
 // Keep the common dispatch paths together in the M33 interpreter.
 __attribute__((optimize("no-reorder-blocks","ira-region=one","no-gcse")))
@@ -745,7 +805,7 @@ fetch_slow:
         b->key_steps+=before-slots;b->batched+=before-slots;
         if(!slots)goto done;
     }
-    if(pc==0x03871a64 && active && active->wimp && slots>=4){
+    if(pc==0x03871a64 && active && active->wimp){
         slots-=wimp_scan(active,r,&p,&pc,slots);
         if(!slots)goto done;
     }
@@ -905,9 +965,33 @@ countdown:{
     active->batched+=extra;
     slots-=extra;pc=region+4*(q-block)+(last?0:8);goto jump;
 }
+ioc_byte:{
+    // Use the real IOC bus handlers. The base can change after decode.
+    if(A!=0x03200000 || !(p&3))goto slow;
+    c->psr=p;
+    u32 addr=A+(I&4095);
+    if(I&(1u<<20))D=*bus_ptr(c,addr,false)&255;
+    else bus_put(c,addr,D,bus_ptr(c,addr,true),true);
+    // A write can expose an interrupt before the following instruction.
+    if(c->pending){pc=region+4*(q-block+1);goto jump;}
+    goto next;
+}
 timer_poll:{
     Bus*b=active;
-    if(slots<q->amount||r[2]!=0x03200000||!(p&3)||b->touches<12)goto slow;
+    if(r[2]!=0x03200000||!(p&3)||b->touches<12)goto slow;
+    // Short final slice of STRB / LDRB / TEQ. The latch is independent
+    // of the stored byte. Retain the precise next PC even on a mismatch.
+    if(slots<4 && q->amount==4 && !c->pending){
+        // Keep bus side effects and IOC interrupt recomputation intact.
+        c->psr=p;
+        volatile u32 *port=bus_ptr(c,0x0320004c,true);
+        bus_put(c,0x0320004c,r[0],port,true);
+        if(c->pending){pc=region+4*(q-block+1);goto jump;}
+        if(slots>=2)r[14]=*bus_ptr(c,0x03200040,false)&255;
+        if(slots==3)p=(p&0x3fffffff)|nz(r[14]^r[1]);
+        pc=region+4*(q-block+slots);b->batched+=slots-1;slots=0;goto done;
+    }
+    if(slots<q->amount)goto slow;
     // The latched timer is constant until the next IOC tick. Collapse
     // complete 4- or 5-instruction repeats and preserve the final flags and I/O.
     u32 timer=b->timer[0],v=timer&255,used=0,iters=0;
@@ -1331,61 +1415,11 @@ scan_bytes:{
     D=A+B;goto next;
 }
 sample_bytes:{
-    // ADD, LDRB, SUBS, MOVMI, STRB. Check the next instructions again
-    // after each byte store because a physical alias may modify them.
-    unsigned here=region+4*(q-block),used=0;
-    volatile u32 *v=source+(q-block);
-    unsigned read_tag=~0u,write_tag=~0u;
-    volatile uint8_t *input=NULL,*output=NULL;
-    while(slots-used>=5 && (here&4095)<=4096-20 && v[0]==0xe0844002 &&
-          v[1]==0xe7d50424 && v[2]==0xe0500081 && v[3]==0x43a00000 && v[4]==0xe6cc000b){
-        Bus *b=active;
-        u32 x=r[4]+r[2],a=r[5]+(x>>8),to=r[12];
-        if(a>=0x02000000 || to>=0x02000000 || (to&~3u)==here+20)break;
-        if((a>>12)==read_tag && (to>>12)==write_tag){
-            u32 value=input[a&4095],delta=r[1]<<1,result=value-delta;
-            p=sub_psr(p,value,delta);
-            r[4]=x;r[0]=result&NBIT?0:result;
-            output[to&4095]=r[0];
-        }else{
-            int src=b->map[a>>b->shift],dst=b->map[to>>b->shift];
-            if(src<0 || dst<0)break;
-            if(!(p&3) && ((b->perms[src]>=2 && !(b->control&4096)) ||
-               b->perms[dst]>=2 || (b->perms[dst] && !(b->control&4096))))break;
-            unsigned sh=b->shift,mask=(1u<<sh)-1;
-            unsigned from=(((unsigned)src<<sh)|(a&mask))&(RAM_SIZE-1);
-            unsigned off=(((unsigned)dst<<sh)|(to&mask))&(RAM_SIZE-1);
-            u32 value=((volatile uint8_t*)b->ram)[from],delta=r[1]<<1,result=value-delta;
-            p=sub_psr(p,value,delta);
-            r[4]=x;r[0]=result&NBIT?0:result;
-            // Preserve byte order for aliases. Only ordinary RAM can bypass
-            // the poll learner, code invalidation and display dirty tracking.
-            if(!b->learning && !b->code_pages[off>>12] &&
-               (off&~3u)-b->reg[0]>=81920 && (off&~3u)-b->reg[3]>=256){
-                b->poll_phase=0;
-                ((volatile uint8_t*)b->ram)[off]=r[0];
-                unsigned page=off&~4095u;
-                if(page+4095-b->reg[0]>=81920+4095 && page+4095-b->reg[3]>=256+4095){
-                    read_tag=a>>12;write_tag=to>>12;
-                    input=(volatile uint8_t*)b->ram+(from&~4095u);
-                    output=(volatile uint8_t*)b->ram+page;
-                }
-            }else bus_put(c,to,r[0],b->ram+(off>>2),true);
-        }
-        r[12]+=r[11];b->ramreads++;b->ramwrites++;b->logical+=2;
-        v+=5;here+=20;used+=5;
-        if(!(here&4095))break;
-        // Consume CMP / BLT only when its target is in the same page.
-        // Each iteration rechecks the guest words after the store.
-        if(slots-used>=2 && (here&4095)>=80 && (here&4095)<=4088 &&
-           v[0]==0xe15c000a && v[1]==0xbaffffe9){
-            p=sub_psr(p,r[12],r[10]);
-            used+=2;
-            if((int32_t)r[12]>=(int32_t)r[10]){here+=8;break;}
-            here-=80;v-=20;
-        }
+    if(slots>=5){
+        pc=region+4*(q-block);
+        unsigned used=sample_run(c,&p,&pc,slots,source+(q-block));
+        if(used){slots-=used;goto lookup;}
     }
-    if(used){slots-=used;pc=here;goto lookup;}
     D=A+B;goto next;
 }
 column:{
@@ -1413,7 +1447,7 @@ direct:{
         volatile u32 *src=active->rom+((addr-HIGH)>>2);
         u32 value=I&(1<<22)?((volatile uint8_t*)src)[addr&3]:ror(*src,8*(addr&3));
         active->romreads++;
-        if(!(I&(1<<24)) || (I&(1<<21)))A=base+off;
+        if(!(I&(1<<24)) || (I&(1<<21)))A=(I&(1<<24))?addr:base+off;
         D=value;goto next;
     }
     if(region<HIGH && !(I&(1<<20)) && (addr&~3u)==region+4*(q-block)+4)goto slow;
@@ -1426,7 +1460,7 @@ direct:{
     bool byte=I&(1<<22);
     if(I&(1<<20)){
         u32 value=byte?((volatile uint8_t*)v)[addr&3]:ror(*v,(addr&3)*8);
-        if(!(I&(1<<24)) || (I&(1<<21)))A=base+off;
+        if(!(I&(1<<24)) || (I&(1<<21)))A=(I&(1<<24))?addr:base+off;
         D=value;
     }else {bus_put(c,addr,D,v,byte);if(!(I&(1<<24)))A=base+off;}
     goto next;
@@ -1500,6 +1534,8 @@ packed_index:{
     D+=r[q->s]<<q->pack_shift;
     slots-=2;q+=2;goto next;
 }
+cmp_lsl:p=sub_psr(p,A,B<<q->amount);goto next;
+rsb_reg:D=B-A;goto next;
 cmp_lsr:p=sub_psr(p,A,B>>q->amount);goto next;
 subs_lsr:{u32 a=A,b=B>>q->amount;D=a-b;p=sub_psr(p,a,b);goto next;}
 adds_asr:{u32 a=A,b=(u32)((int32_t)B>>q->amount);D=a+b;p=add_psr(p,a,b);goto next;}
@@ -1551,6 +1587,7 @@ subs:{u32 a=A,b=B,x=a-b;D=x;p=sub_psr(p,a,b);goto next;}
 cmn:{u32 a=A,b=B;p=add_psr(p,a,b);goto next;}
 adr:D=I;goto next;
 add: D=A+B;goto next;
+addsi:{u32 a=A,b=I;D=a+b;p=add_psr(p,a,b);goto next;}
 addi: D=A+I;goto next;
 sub: D=A-B;goto next;
 subi: D=A-I;goto next;
@@ -1653,6 +1690,21 @@ desktop_clip:{
     p=clip_rect(r,p);
     active->batched+=9;q+=9;slots-=9;goto next;
 }
+span_width:{
+    // CMP, three MOVGTs, SUB and CMP. This may straddle a decoded
+    // line. Check the live suffix within one mapped page on every hit.
+    unsigned i=q-block;
+    u32 here=region+4*i;
+    volatile u32 *v=source+i;
+    if(slots<6 || (here&4095)>4096-24 ||
+       v[1]!=0xc1a01007 || v[2]!=0xc1a07000 || v[3]!=0xc1a00001 ||
+       v[4]!=0xe0478000 || v[5]!=0xe3580003)goto cmp;
+    u32 a=r[0],b=r[7];
+    if((int32_t)a>(int32_t)b){r[1]=b;r[7]=a;r[0]=b;}
+    r[8]=r[7]-r[0];
+    p=sub_psr(p,r[8],3);
+    pc=here+24;slots-=5;goto fast_jump;
+}
 cmp:{u32 a=A,b=B;p=sub_psr(p,a,b);goto next;}
 clip_pair:{
     // Two signed range tests, each followed by a conditional branch.
@@ -1691,7 +1743,7 @@ mov_shift_reg:{
     unsigned count=r[q->s]&255;
     cycles++;
     if(I&64)D=(u32)((int32_t)B>>(count>31?31:count));
-    else D=count<32?B<<count:0;
+    else D=count<32?((I&32)?B>>count:B<<count):0;
     goto next;
 }
 link_pc:
@@ -1710,6 +1762,9 @@ flags_return:{
     pc=value&PCMASK;c->psr=p;restore(c,value);p=c->psr;goto jump;
 }
 cmp_pc:p=sub_psr(p,(region+4*(q-block)+8)&PCMASK,I);goto next;
+orr_imm_shift:D=A|((I&32)?B>>q->amount:B<<q->amount);goto next;
+bic_lsl:D=A&~(B<<q->amount);goto next;
+cmp_asr:p=sub_psr(p,A,(u32)((int32_t)B>>q->amount));goto next;
 orr_shift:{
     unsigned n=r[q->s]&255;
     D=A|((n>=32)?0:(I&32)?B>>n:B<<n);
@@ -1910,6 +1965,7 @@ decode:{
                 case 0x24:q->handler=&&subi;break;
                 case 0x26:q->handler=&&rsbi;break;
                 case 0x28:q->handler=&&addi;break;
+                case 0x29:q->handler=&&addsi;break;
                 case 0x31:if(!(op&0xf00))q->handler=&&tsti;break;
                 case 0x33:q->amount=(op>>8)&15;q->handler=&&teqi;break;
                 case 0x37:q->handler=&&cmni;break;
@@ -1965,6 +2021,7 @@ device_decode:
                     if(key==0x1b&&(op&96)==64)q->handler=&&asrs;
                     if(key==9&&!(op&96))q->handler=&&adds_lsl;
                     if(key==0x13 && !(op&96))q->handler=&&teq_lsl;
+                    if(key==0x15&&!(op&96))q->handler=&&cmp_lsl;
                     if(key==0x15&&(op&96)==32)q->handler=&&cmp_lsr;
                     if(key==5&&(op&96)==32)q->handler=&&subs_lsr;
                     if(key==9&&(op&96)==64)q->handler=&&adds_asr;
@@ -1977,6 +2034,7 @@ device_decode:
                     if(key==8&&!(op&96))q->handler=&&add_lsl;
                     if(key==4&&!(op&96))q->handler=&&sub_lsl;
                 }else if(!(op&96)){
+                    if(key==6)q->handler=&&rsb_reg;
                     if(key==9)q->handler=&&adds;
                     if(key==5)q->handler=&&subs;
                     if(key==0x17)q->handler=&&cmn;
@@ -1999,6 +2057,7 @@ device_decode:
             if(region<HIGH && op==0xe1a08c24)q->handler=&&indexed;
             if(region<HIGH && (op==0xe15b0003 || op==0xe1510000))q->handler=&&short_div;
             if(region<HIGH && (op==0xe1570006 || op==0xe1560007))q->handler=&&slope;
+            if(region<HIGH && op==0xe1500007)q->handler=&&span_width;
             if(region<HIGH && op==0xe1a06005)q->handler=&&broadcast;
             if((op&0x0ffffff0)==0x01b0f000 && rm!=15)q->handler=&&return_psr;
             if(region<HIGH && idx+3<WORDS && (op&0xffff0ff0u)==0xe1b00000u &&
@@ -2014,8 +2073,7 @@ device_decode:
             if(region<HIGH && op==0xe0844002)q->handler=&&sample_bytes;
             if(region<HIGH && (op==0xe0868540 || op==0xe0868541) && q->handler==&&add_asr)
                 q->handler=&&raster;
-            if(region<HIGH && rn!=15 && rd!=15 && rs!=15 && rm!=15 &&
-               key==0x1a && ((op&0xf0)==0x10 || (op&0xf0)==0x50)){
+            if(rn!=15 && rd!=15 && rs!=15 && rm!=15 && key==0x1a && (op&0x90)==0x10 && (op&96)!=96){
                 q->arg=op;q->handler=&&mov_shift_reg;
             }
             if((op&0x0fff0fff)==0x01a0000f && rd!=15){
@@ -2023,6 +2081,11 @@ device_decode:
             }
             if(key==0x18 && (op&0xd0)==0x10 && rn!=15 && rd!=15 && rm!=15 && rs!=15){
                 q->arg=op;q->handler=&&orr_shift;
+            }
+            if(q->handler==&&slow && rn!=15 && rd!=15 && rm!=15 && !(op&16) && ((op>>7)&31)){
+                if(key==0x18 && !(op&64)){q->arg=op;q->handler=&&orr_imm_shift;}
+                if(key==0x1c && !(op&96))q->handler=&&bic_lsl;
+                if(key==0x15 && (op&96)==64)q->handler=&&cmp_asr;
             }
             if(region<HIGH && op==0xe053a001 && q->handler==&&subs)
                 q->handler=&&edge;
@@ -2060,8 +2123,8 @@ device_decode:
                 q->arg=op;q->handler=&&load_byte_lsr;
             }
             if((key==0x68||key==0x6c)&&!(op&0x70)&&rm!=15&&rn!=15&&rd!=15)q->handler=&&direct;
-            // LDR Rd,[Rn,#imm]! commits writeback only after a successful load.
-            if(key==0x5b && rn!=15 && rd!=15 && rn!=rd)q->handler=&&direct;
+            // LDR[B] Rd,[Rn, +/-imm]! commits writeback only after a successful load.
+            if(((key&0xf3)==0x53) && rn!=15 && rd!=15 && rn!=rd)q->handler=&&direct;
             if((key&0xf0)==0x50 && rn!=15 && rd!=15 && !(op&(1<<21)))q->handler=&&direct;
             if((key&0xfa)==0x78 && rn!=15 && rd!=15 && rm!=15 && !(op&0x70))q->handler=&&direct;
             if((key==0x49||key==0x4d||key==0x4c||key==0x48) && rn!=15 && rd!=15)q->handler=&&direct;
@@ -2084,6 +2147,9 @@ device_decode:
                source[idx+2]==0x1afffffc){
                 q->arg=op;q->handler=&&poll_word;
             }
+            if(op==0xe5d2e040 || op==0xe5d21040 || op==0xe5c20000 || op==0xe5c2004c){
+                q->arg=op;q->handler=&&ioc_byte;
+            }
             if(region>=HIGH && op==0xe5c2004c && idx+6<WORDS && source[idx+1]==0xe5d2e040 &&
                source[idx+2]==0xe13e0001 && source[idx+5]==0xe2500001 && source[idx+6]==0x1afffff8){
                 u32 x=source[idx+3],y=source[idx+4];
@@ -2093,7 +2159,14 @@ device_decode:
             break;
         case 4:
             q->handler=&&slow;
-            if((key==0x82||key==0x88||key==0x92||key==0x8a||key==0x89||key==0x8b||key==0x8f) && rn!=15 &&
+            // LDMDB with writeback and LDMIB without writeback. Keep the
+            // base out of the list and leave PC loads to the interpreter.
+            if((key==0x93||key==0x99) && rn!=15 && (op&32767) && !(op&(32768|(1u<<rn)))){
+                q->handler=&&logical_block;q->arg=op;
+                q->amount=4*__builtin_popcount(op&65535);
+                q->s=key==0x93?-q->amount:4;
+                q->writeback=key==0x93?-q->amount:0;
+            }else if((key==0x82||key==0x88||key==0x92||key==0x8a||key==0x89||key==0x8b||key==0x8f) && rn!=15 &&
                (op&65535) && (key==0x89 || !(op&(1u<<rn))) && ((key!=0x82&&key!=0x88&&key!=0x92&&key!=0x8a)||!(op&32768)) &&
                (key!=0x8f||(op&32768))){
                 q->handler=&&logical_block;q->arg=op;

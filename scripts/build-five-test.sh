@@ -7,6 +7,8 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 export A3000_CMAKE_ARGS="-DA3000_TEST_266=ON -DA3000_HANG_TRAP=ON"
 export SOURCE_DATE_EPOCH=1797648600
+# R47c carries the SDK binary-info date of 20 December 2026.
+export A3000_SOURCE_DATE_EPOCH=1797768000
 unset APP SAVE
 export RETRO_FIVE_OUT="$out" RUSTC_WRAPPER="$root/scripts/five-rustc.sh"
 export RETRO_FIVE_SEED=$(python3 - "$root" <<'PY'

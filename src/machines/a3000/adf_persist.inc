@@ -7,7 +7,11 @@ static uint8_t block[1024] __attribute__((aligned(4)));
 static unsigned saved_writes,seen,commits;
 static uint32_t source_hash;
 static uint64_t changed_at,retry_at;
-static bool failed,busy;
+static bool failed,busy,reusable;
+// Union across this mount. Scratch can be older than the last commit.
+static uint8_t dirty_chunks[ADF_BYTES/sizeof block/8];
+static unsigned chunk_mask(unsigned off){return 1u<<((off/sizeof block)&7);}
+
 static void adf_beat(void){
     watchdog_update();
 #ifdef A3000_HANG_TRAP
@@ -26,7 +30,11 @@ static bool file_matches(const char *path,const uint8_t *expected,uint32_t old){
     for(unsigned off=0;ok&&off<ADF_BYTES;off+=sizeof block){
         ok=f_read(&f,block,sizeof block,&got)==FR_OK&&got==sizeof block;
         if(ok&&expected)ok=!memcmp(expected+off,block,sizeof block);
-        if(ok&&!expected)h=digest(h,block,sizeof block);
+        if(ok&&!expected){
+            h=digest(h,block,sizeof block);
+            if(busy&&memcmp(disc+off,block,sizeof block))
+                dirty_chunks[off/(8*sizeof block)]|=chunk_mask(off);
+        }
         adf_beat();
     }
     return f_close(&f)==FR_OK && ok && (expected||h==old);
@@ -40,13 +48,43 @@ static bool recover_adf(const char *path,FILINFO *info){
     return f_rename(bak,path)==FR_OK;
 }
 // USB diagnostic only. Keep cumulative times across slow or missed reports.
-// preflight, temporary write + sync, readback, file swap, failures, successes.
-unsigned arc_sd_stats[6];
+// preflight, temporary write + sync, readback, file swap, failures, successes, KiB written, successful sparse saves.
+unsigned arc_sd_stats[8];
 static unsigned sd_stage,sd_begin;
 static void sd_mark(unsigned next){
     unsigned now=(unsigned)time_us_64();
     arc_sd_stats[sd_stage]+=now-sd_begin;
     sd_begin=now;sd_stage=next;
+}
+// Only recycle a backup from this mount, after full scratch verification.
+// Never overwrite a stranded rotate file. Its presence disables recycling.
+#ifdef __ARM_ARCH_8M_MAIN__
+__attribute__((noinline,section(".flashdata.adf_delta")))
+#endif
+static bool promote(const char *tmp,const char *bak){
+    char older[96];
+    snprintf(older,sizeof older,"%s.presto-rotate",mounted);
+    bool held=false;
+    if(commits){
+        FRESULT r=f_rename(bak,older);
+        if(r==FR_OK)held=true;
+        else if(r!=FR_EXIST&&r!=FR_NO_FILE)return false;
+    }
+    if(!held){
+        FRESULT r=f_unlink(bak);
+        if(r!=FR_OK&&r!=FR_NO_FILE)return false;
+    }
+    if(f_rename(mounted,bak)!=FR_OK){
+        if(held)f_rename(older,bak);
+        return false;
+    }
+    if(f_rename(tmp,mounted)!=FR_OK){
+        if(f_rename(bak,mounted)==FR_OK&&held)f_rename(older,bak);
+        return false;
+    }
+    // Both required files are committed. Scratch is optional.
+    reusable=held&&f_rename(older,tmp)==FR_OK;
+    return true;
 }
 static bool checkpoint(void){
     FILINFO info;char tmp[96],bak[96];
@@ -55,16 +93,30 @@ static bool checkpoint(void){
     sd_mark(1);
     snprintf(tmp,sizeof tmp,"%s.presto-tmp",mounted);
     snprintf(bak,sizeof bak,"%s.presto-bak",mounted);
-    FRESULT stale=f_unlink(tmp);
-    if(stale!=FR_OK&&stale!=FR_NO_FILE)return false;
+    bool delta=reusable;
+    reusable=false; // any failure forces a full rebuild on retry
+    if(delta){
+        FRESULT r=f_stat(tmp,&info);
+        if(r!=FR_OK&&r!=FR_NO_FILE)return false;
+        if(r==FR_OK&&(info.fattrib&(AM_RDO|AM_DIR)))return false;
+        delta=r==FR_OK&&info.fsize==ADF_BYTES;
+    }
+    if(!delta){
+        FRESULT stale=f_unlink(tmp);
+        if(stale!=FR_OK&&stale!=FR_NO_FILE)return false;
+    }
     FIL f;UINT put;
-    if(f_open(&f,tmp,FA_WRITE|FA_CREATE_NEW)!=FR_OK)return false;
+    if(f_open(&f,tmp,delta?FA_WRITE:(FA_WRITE|FA_CREATE_NEW))!=FR_OK)return false;
     bool ok=true;
     uint32_t h=2166136261u;
     for(unsigned off=0;ok&&off<ADF_BYTES;off+=sizeof block){
         memcpy(block,disc+off,sizeof block);
         h=digest(h,block,sizeof block);
-        ok=f_write(&f,block,sizeof block,&put)==FR_OK&&put==sizeof block;
+        if(!delta||(dirty_chunks[off/(8*sizeof block)]&chunk_mask(off))){
+            if(f_tell(&f)!=off)ok=f_lseek(&f,off)==FR_OK&&f_tell(&f)==off;
+            if(ok)ok=f_write(&f,block,sizeof block,&put)==FR_OK&&put==sizeof block;
+            if(ok)arc_sd_stats[6]++;
+        }
         adf_beat();
     }
     if(ok)ok=f_sync(&f)==FR_OK;
@@ -72,14 +124,13 @@ static bool checkpoint(void){
     sd_mark(2);
     if(!ok||!file_matches(tmp,disc,0))return false;
     sd_mark(3);
-    stale=f_unlink(bak);
-    if(stale!=FR_OK&&stale!=FR_NO_FILE)return false;
-    if(f_rename(mounted,bak)!=FR_OK)return false;
-    if(f_rename(tmp,mounted)!=FR_OK){f_rename(bak,mounted);return false;}
+    if(!promote(tmp,bak))return false;
+    if(delta)arc_sd_stats[7]++;
     source_hash=h;return true;
 }
 static void attach_adf(const char *name){
     snprintf(mounted,76,"%s",name);
+    reusable=false;memset(dirty_chunks,0,sizeof dirty_chunks);
     saved_writes=seen=drive_writes;failed=false;commits=0;retry_at=0;
     source_hash=digest(2166136261u,disc,ADF_BYTES);
 }
@@ -88,7 +139,15 @@ bool sd_persist_sync(void){
     if(drive_writes==saved_writes)return true;
     busy=true;
     sd_stage=0;sd_begin=(unsigned)time_us_64();
+    // Only core 0 writes turbo_audio. Fade and drain on core 1 while
+    // synchronous SD I/O pauses the PCM producer. Preserve any pilot mute.
+#ifdef ADF_PAUSE_PCM
+    bool prior_audio_gate=atomic_exchange(&turbo_audio,true);
+#endif
     bool ok=checkpoint();
+#ifdef ADF_PAUSE_PCM
+    atomic_store(&turbo_audio,prior_audio_gate);
+#endif
     sd_mark(0);
     arc_sd_stats[ok?5:4]++;
     busy=false;failed=!ok;

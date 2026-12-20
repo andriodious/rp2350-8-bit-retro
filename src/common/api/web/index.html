@@ -1572,6 +1572,58 @@ async function panelGet(path) {
     return {ok:r.ok,status:r.status,data:r.ok?await r.json():null};
   } finally {clearTimeout(timer);}
 }
+// Keep help for the installed A3000 pilot here to avoid larger status packets.
+const eliteActionHelp = {
+  classic: 'From the next departure, balance combat and route efficiency.',
+  explorer: 'From the next departure, favour less recently visited patrol destinations and fight defensively.',
+  trader: 'From the next departure, trade between Lave and Leesti and fight defensively.',
+  mercenary: 'From the next departure, seek combat and stay in the fight longer when shields allow.',
+  standard: 'Brake earlier on the next station approach. An approach already in progress stays unchanged.',
+  quick: 'Brake later for a faster approach next time. An approach already in progress stays unchanged.',
+  tune: 'Select the docking tune named on the button. The Tune field shows the current choice.',
+  level: 'Cycle docking music through 25%, 50%, 75% and 100%. Game volume stays unchanged.',
+  pace: 'Turn off turbo now and prevent the pilot from switching it on automatically.',
+  boost: 'Let the pilot speed up suitable approaches, loads and saves automatically.',
+  start: 'Start the pilot with Jameson docked and a writable disc. This resets session statistics.',
+  save: 'Save Jameson to the writable disc while docked. The pilot stops after saving.',
+  stop: 'Release the controls immediately without saving. The game keeps running.'
+};
+// Fixed controls first. Hiding the volume control must not move other buttons.
+const eliteActionOrder = ['start','save','stop','classic','explorer','trader','mercenary',
+  'standard','quick','tune','music','pace','boost','level'];
+let lastProgramActions;
+function renderProgramActions(pj) {
+  const elite = builtFor === 'a3000' && pj.title === 'Elite Agent';
+  const actions = Array.from(pj.actions || []);
+  if (elite) actions.sort((a,b) => eliteActionOrder.indexOf(a.cmd) - eliteActionOrder.indexOf(b.cmd));
+  // Preserve focus and native hover help across two-second status polls.
+  const key = JSON.stringify([elite, actions]);
+  if (key === lastProgramActions) return;
+  const row = $('pactions');
+  let index = 0;
+  for (const a of actions) {
+    const signature = JSON.stringify([elite,a]);
+    const old = row.children[index++];
+    if (old && old.dataset.action === signature) continue;
+    const b = document.createElement('button');
+    b.dataset.action = signature;
+    b.textContent = a.label;
+    if (a.on) b.classList.add('on');
+    let help = a.title;
+    if (!help && elite) {
+      if (a.cmd === 'music') help = a.label === 'Music off'
+        ? 'Mute docking music only. Other game sounds stay on.'
+        : 'Restore docking music at 50% volume.';
+      else if (Object.hasOwn(eliteActionHelp, a.cmd)) help = eliteActionHelp[a.cmd];
+    }
+    if (typeof help === 'string' && help) b.title = help;
+    b.onclick = async () => { try { const r = await api('/api/command', a.cmd); if (r.reply) $('plog').textContent = r.reply + '\n' + $('plog').textContent; } catch (e) {} pollProgram(); };
+    if (old) old.replaceWith(b);
+    else row.appendChild(b);
+  }
+  while (row.children.length > index) row.lastElementChild.remove();
+  lastProgramActions = key;
+}
 async function pollProgram() {
   if(programBusy)return;
   programBusy=true;
@@ -1593,13 +1645,7 @@ async function updateProgram() {
     const pr = pj.progress;
     $('pbar').hidden = !pr;
     if (pr) { $('plabel').textContent = pr.label || ''; $('pprog').max = pr.max || 1; $('pprog').value = Math.min(pr.value || 0, pr.max || 1); }
-    $('pactions').innerHTML = '';
-    for (const a of pj.actions || []) {
-      const b = document.createElement('button');
-      b.textContent = a.label; if (a.on) b.classList.add('on');
-      b.onclick = async () => { try { const r = await api('/api/command', a.cmd); if (r.reply) $('plog').textContent = r.reply + '\n' + $('plog').textContent; } catch (e) {} pollProgram(); };
-      $('pactions').appendChild(b);
-    }
+    renderProgramActions(pj);
     $('plog').textContent = (pj.log || []).join('\n');
   }
   progTimer = setTimeout(pollProgram, 2000);

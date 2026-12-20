@@ -194,6 +194,9 @@ static bool adf_name(const char *s){
     return n>4 && n<76 && s[0]!='.' && !strpbrk(s,"/:\\") && !strcasecmp(s+n-4,".adf");
 }
 char mounted[76];
+#include <stdatomic.h>
+extern atomic_bool turbo_audio;
+#define ADF_PAUSE_PCM
 #include "adf_persist.inc"
 void *board_sd_discs_begin(void){
     DIR *dir=calloc(1,sizeof *dir);

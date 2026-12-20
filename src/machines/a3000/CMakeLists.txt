@@ -48,6 +48,8 @@ string(REPLACE "*(EXCLUDE_FILE(*arm2.c.o*" "*arm2.c.o(.text.alu_compile* .text.i
 # The bus.c.o wildcard also matches cybt_shared_bus.c.o. Keep the
 # Bluetooth image, diagnostic ROM, boot font and status strings in flash, preserving live code placement.
 string(REPLACE ".rodata : {" ".rodata : {\n        *(.rodata.cyw43_btfw_43439)\n        *main.c.o(.rodata.glyphs .rodata.alphabet .rodata.*str1.*)\n        *bus.c.o(.rodata.diag_rom)" layout "${layout}")
+# Avoid accidentally copying lwIP mdns_domain.c.o with the main.c.o wildcard.
+string(REPLACE "*main.c.o(.text.panel_text" "*mdns_domain.c.o(.text*)\n        *main.c.o(.text.panel_text" layout "${layout}")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld" "${layout}")
 # Both display callbacks must stay in SRAM alongside the DMA handlers.
 add_custom_command(TARGET a3000 POST_BUILD

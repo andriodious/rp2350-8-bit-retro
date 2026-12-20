@@ -44,6 +44,7 @@ typedef struct {
  unsigned extent_end;
  unsigned offset_end;
  unsigned basis_end;
+ unsigned sample_end; // Exclusive end of verified four-sample RAM loop.
  // Verified ADF compatibility, cleared by reset_bus.
  unsigned elite_media,elite_clips;
  // Desktop scheduler idle hint, enabled only after startup.

@@ -37,6 +37,7 @@ for m in master beeb c64 spectrum; do
     cmake -S "$ROOT" -B "$OUT/$m" -DRETRO_LAUNCHER_SHA256="$LAUNCHER_SHA"
     ninja -C "$OUT/$m" $J
 done
+if [ -n "${A3000_SOURCE_DATE_EPOCH:-}" ]; then export SOURCE_DATE_EPOCH="$A3000_SOURCE_DATE_EPOCH"; fi
 cmake -S "$ROOT/src/machines/a3000" -B "$OUT/a3000" -G Ninja -DCMAKE_BUILD_TYPE=Release ${A3000_CMAKE_ARGS:-} $SDK_CMAKE_ARGS
 ninja -C "$OUT/a3000" $J
 python3 "$ROOT/tools/dual_boot_uf2.py" --a3000 "$OUT/a3000/a3000.uf2" "$ROOT/src/launcher/partitions.json" "$OUT/launcher/presto_launcher.uf2" \

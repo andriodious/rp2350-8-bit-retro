@@ -207,6 +207,14 @@ unsigned wimp_scan(Bus *b,u32 *r,u32 *psr,u32 *pc,unsigned slots){
 stop:
     if(reads)*psr=sub_psr(*psr,r[6]+1,1);
     b->logical+=reads;b->ramreads+=reads;
+    // Stop exactly after CMP or either conditional ADD. In particular
+    // a two-slot budget can leave the wrap address half constructed.
+    if(left && left<4 && *pc==0x03871a64){
+        *psr=sub_psr(*psr,r[5],r[7]);
+        if(left>=2 && r[5]>=r[7])r[5]=r[12]+(left==2?0x80u:0x1480u);
+        *pc+=4*left;
+        left=0;
+    }
     // Finish a partial inactive slot up to the exact IOC boundary.
     // The rotated TST immediate sets carry and preserves CMP overflow.
     if(left>=4 && left<10 && *pc==0x03871a64){

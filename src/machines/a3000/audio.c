@@ -18,6 +18,12 @@ void audio_set(int on,int percent){
 enum { CAPACITY=2048, MASK=CAPACITY-1, CENTRE=1024, ONE=65536 };
 static int16_t pcm[CAPACITY];
 static atomic_uint head,tail;
+// Producer-side snapshot. The depth diagnostic is only updated at hop
+// boundaries and can be stale during silence, startup or a turbo drain.
+bool audio_queue_ready(void){
+    unsigned w=atomic_load_explicit(&tail,memory_order_relaxed);
+    return w-atomic_load_explicit(&head,memory_order_acquire)>=CAPACITY/2;
+}
 static unsigned fraction;
 unsigned drops;
 atomic_uint stalls,played;
@@ -145,6 +151,13 @@ static unsigned audio_sample(int music){
             if(used<NEED+96 && rate>ONE/4)rate=ONE/4;
             fraction+=(unsigned)rate*HOP;
             advance_by=fraction>>16;fraction&=65535;
+            // A sudden slowdown can leave too little for the next overlap,
+            // causing a premature switch to draining at full speed. Keep one
+            // window when possible. Always advance at least the minimum rate
+            // so a genuinely stopped source still drains.
+            unsigned safe=used-NEED;
+            if(safe<HOP/8)safe=HOP/8;
+            if(advance_by>safe)advance_by=safe;
             if(used>1408)advance_by+=(used-1408)/2;
             depth=used;step_q16=rate;
             start=h+(have_overlap?align_wave(h):0);
