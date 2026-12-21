@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="612" viewBox="0 0 960 612" role="img" aria-labelledby="title desc">
+<title id="title">Explorer  /  Two planners, 30 saves each</title>
+<desc id="desc">Local tests of two route planners in the same part of Elite’s first galaxy. Orange squares mark the five systems reached by B69, green circles the eighteen reached by the experimental planner. Both reached Lave. Ribiso had an arrival but no save.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="610" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Explorer  /  Two planners, 30 saves each</text>
+<rect x="2" y="44" width="956" height="566" fill="#0b1a2c" stroke="none" stroke-width="1"/>
+<rect x="37" y="72" width="14" height="14" fill="#ffb655" stroke="none" stroke-width="1"/>
+<text x="66" y="86" font-size="21" fill="#ffb655" text-anchor="start" font-weight="700">B69    5 systems</text>
+<circle cx="310" cy="79" r="7" fill="#62e2cd"/>
+<text x="330" y="86" font-size="21" fill="#62e2cd" text-anchor="start" font-weight="700">B70 trial    18 systems</text>
+<text x="928" y="86" font-size="19" fill="#b7cfdb" text-anchor="end" font-weight="400">First galaxy   /   Mac replays</text>
+<path d="M28 107 L932 107" stroke="#3d566b" stroke-width="1"/>
+<circle cx="148.2" cy="366.2" r="2" fill="#475e75"/>
+<circle cx="666.2" cy="447.6" r="2" fill="#475e75"/>
+<circle cx="155.6" cy="184.9" r="2" fill="#475e75"/>
+<circle cx="436.8" cy="151.6" r="2" fill="#475e75"/>
+<circle cx="192.6" cy="236.7" r="2" fill="#475e75"/>
+<circle cx="873.4" cy="147.9" r="2" fill="#475e75"/>
+<circle cx="592.2" cy="125.7" r="2" fill="#475e75"/>
+<circle cx="140.8" cy="177.5" r="2" fill="#475e75"/>
+<circle cx="851.2" cy="469.8" r="2" fill="#475e75"/>
+<circle cx="540.4" cy="218.2" r="2" fill="#475e75"/>
+<circle cx="829" cy="166.4" r="2" fill="#475e75"/>
+<circle cx="629.2" cy="488.3" r="2" fill="#475e75"/>
+<circle cx="917.8" cy="388.4" r="2" fill="#475e75"/>
+<circle cx="681" cy="377.3" r="2" fill="#475e75"/>
+<circle cx="651.4" cy="477.2" r="2" fill="#475e75"/>
+<circle cx="895.6" cy="273.7" r="2" fill="#475e75"/>
+<circle cx="629.2" cy="506.8" r="2" fill="#475e75"/>
+<circle cx="96.4" cy="155.3" r="2" fill="#475e75"/>
+<circle cx="821.6" cy="377.3" r="2" fill="#475e75"/>
+<circle cx="96.4" cy="207.1" r="2" fill="#475e75"/>
+<circle cx="392.4" cy="492" r="2" fill="#475e75"/>
+<circle cx="214.8" cy="480.9" r="2" fill="#475e75"/>
+<circle cx="710.6" cy="399.5" r="2" fill="#475e75"/>
+<circle cx="651.4" cy="170.1" r="2" fill="#475e75"/>
+<circle cx="81.6" cy="144.2" r="2" fill="#475e75"/>
+<circle cx="806.8" cy="392.1" r="2" fill="#475e75"/>
+<rect x="67.2" y="237.10000000000002" width="14" height="14" fill="#ffb655" stroke="none" stroke-width="1"/>
+<text x="90.2" y="251.1" font-size="18.5" fill="#ffb655" text-anchor="start" font-weight="400">Uszaa</text>
+<rect x="67.2" y="340.70000000000005" width="14" height="14" fill="#ffb655" stroke="none" stroke-width="1"/>
+<text x="58.2" y="381.7" font-size="18.5" fill="#ffb655" text-anchor="start" font-weight="400">Riedquat</text>
+<rect x="193" y="311.1" width="14" height="14" fill="#ffb655" stroke="none" stroke-width="1"/>
+<circle cx="200" cy="318.1" r="5" fill="#62e2cd"/>
+<text x="215" y="308.1" font-size="18.5" fill="#f3f7f7" text-anchor="start" font-weight="700">Lave</text>
+<rect x="126.4" y="314.8" width="14" height="14" fill="#ffb655" stroke="none" stroke-width="1"/>
+<text x="123.4" y="302.8" font-size="18.5" fill="#ffb655" text-anchor="middle" font-weight="400">Diso</text>
+<rect x="133.8" y="422.1" width="14" height="14" fill="#ffb655" stroke="none" stroke-width="1"/>
+<text x="156.8" y="435.1" font-size="18.5" fill="#ffb655" text-anchor="start" font-weight="400">Orerve</text>
+<circle cx="385" cy="192.3" r="7" fill="#62e2cd"/>
+<text x="401" y="198.3" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Aesbion</text>
+<circle cx="444.2" cy="270" r="7" fill="#62e2cd"/>
+<text x="460.2" y="277" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Aronar</text>
+<circle cx="377.6" cy="329.2" r="7" fill="#62e2cd"/>
+<text x="363.6" y="319.2" font-size="18.5" fill="#62e2cd" text-anchor="end" font-weight="400">Qutiri</text>
+<circle cx="296.2" cy="362.5" r="7" fill="#62e2cd"/>
+<text x="281.2" y="369.5" font-size="18.5" fill="#62e2cd" text-anchor="end" font-weight="400">Zaonce</text>
+<circle cx="333.2" cy="392.1" r="7" fill="#62e2cd"/>
+<text x="318.2" y="404.1" font-size="18.5" fill="#62e2cd" text-anchor="end" font-weight="400">Tionisla</text>
+<circle cx="399.8" cy="384.7" r="7" fill="#62e2cd"/>
+<text x="393.8" y="364.7" font-size="18.5" fill="#62e2cd" text-anchor="middle" font-weight="400">Isinor</text>
+<circle cx="473.8" cy="381" r="7" fill="#62e2cd"/>
+<text x="478.8" y="363" font-size="18.5" fill="#62e2cd" text-anchor="middle" font-weight="400">Ontiat</text>
+<circle cx="533" cy="381" r="7" fill="#62e2cd"/>
+<text x="547" y="370" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Esesla</text>
+<circle cx="414.6" cy="410.6" r="7" fill="#62e2cd"/>
+<text x="400.6" y="430.6" font-size="18.5" fill="#62e2cd" text-anchor="end" font-weight="400">Bemaera</text>
+<circle cx="444.2" cy="451.3" r="7" fill="#62e2cd"/>
+<text x="460.2" y="460.3" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Xeesle</text>
+<circle cx="436.8" cy="506.8" r="7" fill="#62e2cd"/>
+<text x="453.8" y="513.8" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Ensoreus</text>
+<circle cx="644" cy="381" r="7" fill="#62e2cd"/>
+<text x="656" y="404" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Biramabi</text>
+<circle cx="762.4" cy="336.6" r="7" fill="#62e2cd"/>
+<text x="778.4" y="345.6" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Mariar</text>
+<circle cx="673.6" cy="284.8" r="7" fill="#62e2cd"/>
+<text x="659.6" y="292.8" font-size="18.5" fill="#62e2cd" text-anchor="end" font-weight="400">Ontimaxe</text>
+<circle cx="769.8" cy="292.2" r="7" fill="#62e2cd"/>
+<circle cx="769.8" cy="292.2" r="4.5" fill="#0b1a2c"/>
+<text x="786.8" y="299.2" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Ribiso</text>
+<circle cx="829" cy="240.4" r="7" fill="#62e2cd"/>
+<text x="845" y="248.4" font-size="18.5" fill="#62e2cd" text-anchor="start" font-weight="400">Vetitice</text>
+<circle cx="762.4" cy="159" r="7" fill="#62e2cd"/>
+<text x="746.4" y="165" font-size="18.5" fill="#62e2cd" text-anchor="end" font-weight="400">Atrabiin</text>
+<path d="M28 542 L932 542" stroke="#3d566b" stroke-width="1"/>
+<rect x="36" y="568" width="14" height="14" fill="#ffb655" stroke="none" stroke-width="1"/>
+<circle cx="43" cy="575" r="5" fill="#62e2cd"/>
+<text x="64" y="582" font-size="19" fill="#f3f7f7" text-anchor="start" font-weight="400">Both reached Lave</text>
+<circle cx="307" cy="575" r="7" fill="#62e2cd"/>
+<circle cx="307" cy="575" r="4.5" fill="#0b1a2c"/>
+<text x="326" y="582" font-size="19" fill="#f3f7f7" text-anchor="start" font-weight="400">Arrival without a save</text>
+<circle cx="611" cy="575" r="3" fill="#7892a9"/>
+<text x="630" y="582" font-size="19" fill="#f3f7f7" text-anchor="start" font-weight="400">Other systems in this area</text>
+</g></svg>

@@ -1,8 +1,8 @@
 # A3000 bench notes
 
-[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot)
+[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration)
 
-These are the figures behind the graphs, taken from the prototype USB logs and local replay results of 16–20 December 2026. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies the Classic pilot. They aren't GitHub release numbers. The [five-machine release notes](../releases/v0.9.12.md) identify the published firmware.
+These are the figures behind the graphs, from 16–21 December 2026. The Presto sent timing and error counts over a USB cable to the development Mac. The Mac could also run the emulator itself from a known starting state. Those replays are labelled separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. The [five-machine release notes](../releases/v0.9.13.md) identify the published firmware.
 
 **What the clocks measure**
 
@@ -152,6 +152,70 @@ The line in [Please wait for the ship in front](README.md#please-wait-for-the-sh
 B65 first braked at frame 48,680 with 793 units left. B62.1 first applied its normal brake at 48,796. The graph does not extrapolate the B65 trajectory after it changed the controls.
 
 The separate B67/B68 comparison used 48 matching four-leg starts and included cases used during development. Both completed 192 saves and 48 cold reloads. The final-approach counter recorded 10 destructive collisions on B67 and 2 on B68. It misses lesser contacts and doesn't identify the direction of travel. The two pilots died 26 and 27 times overall.
+
+## Equipment recovery and exploration
+
+[Back to the flight tests](README.md#the-long-way-to-the-shops)
+
+The following comparisons use different starting conditions from the six Classic versions in the earlier graph. In all these tables, points are the increase in the score saved on disc. Rates use total points × 3,600 divided by total emulated seconds. A cold reload means starting again and reading the saved commander from the disc image.
+
+### B68.5 and the information page
+
+In six two-leg Mac replays we asked for information on the next planet, then repeated each test with the first F7 keypress deliberately dropped. Each group had 12 opportunities. The pilot saw the heading after 5 frames normally and after 55 with the missed key. It then held the page for a further 500 frames. At 50 frames per emulated second that gives ten seconds on screen. Checks of the active screen memory at about 2 and 9.8 seconds passed on all 48 samples.
+
+Dropping every F7 caused two retries, one reported miss and a return to the normal course check. A persistent wrong destination prevented launch. [Independent checks on the two Presto displays](../releases/v0.9.13.md) confirmed the right page with B68.5. Neither board needed a retry in that test, so recovery from a lost key is a Mac result.
+
+### A Cobra without missile defence
+
+We prepared two disposable commander discs with electronic countermeasures (ECM) missing and varied the delay before launch. Each of ten matched starts covered three saved legs. The control used eight fully equipped starts with two saved legs apiece. Every run finished with a successful cold reload. Runs where only the contents of memory had been changed were excluded.
+
+| Starting equipment | Classic | Starts | Saves | ECM replaced | Banked gain | Guest seconds | Points/h | Deaths |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Missing ECM | B68.5 | 10 | 30 | 0 of 10 | 24 | 19,820 | 4.36 | 45 |
+| Missing ECM | B69 | 10 | 30 | 10 of 10 | 67 | 10,396 | 23.20 | 6 |
+| Full | B68.5 | 8 | 16 | Already fitted | 41 | 4,662 | 31.66 | 1 |
+| Full | B69 | 8 | 16 | Already fitted | 41 | 4,662 | 31.66 | 1 |
+
+B69 changed both steering and the choice of route when damaged. The ten starts compare the whole recovery policy. They don't isolate either change or establish a general combat multiplier.
+
+**The extra turn.** None of the ordinary trials above triggered it. To provoke a stalled chase, the test program prevented firing for a fixed interval. Both variants retained the same equipment and repair changes.
+
+| Trigger disabled | Paired starts | Banked gain without / with turn | Deaths without / with turn |
+|---|---:|---:|---:|
+| 460 frames | 6 | 7 / 7 | 1 / 1 |
+| 740 frames | 10 | 22 / 21 | 0 / 0 |
+
+**The physical repair trip.** One Presto started B69 with 1,541 banked and no ECM. It reached 1,550 at Lave, died twice on attempts to reach Leesti, eventually replaced the ECM, saved and resumed patrol. At the end of this session it had 1,566 banked after eight saves, four deaths and four reloads. Its 25 points in 2,845 emulated seconds give 31.63 points/h. This single outing is independent of the Mac comparison. The other Presto had different starting equipment and encounters. Its time running Star Fighter was excluded.
+
+### Leaving the station
+
+Only damaged ships on a repair trip try B70's departure turn. It lasts at most 90 frames, or 1.8 emulated seconds, after clearing the departure lane. Three selected B69 countdown deaths were all avoided in replay. We then tried 32 fresh paired starts from two separate test discs at 1,550 and 1,551 points without ECM. These are synthetic commanders, independent of the physical board.
+
+| Mac replay | ECM restored | Cold reloads | Banked gain | Guest seconds | Deaths |
+|---|---:|---:|---:|---:|---:|
+| B69 | 32 | 32 | 23 | 9,164 | 2 |
+| B70 | 32 | 32 | 23 | 9,271 | 1 |
+
+One fewer death alongside 107 extra seconds is too little evidence to call this a general improvement. The unchanged ten three-leg repairs and eight equipped pairs reproduced the B69 totals in the first table.
+
+### Where Explorer actually went
+
+[See the map](README.md#is-there-anywhere-else-in-this-galaxy). Both versions used Explorer for three paired ten-save runs on the Mac. The starting commanders were at Lave with 36 or 68 points and Riedquat with 60. Their launch delays were 189, 414 and 494 frames respectively. B70 here denotes the experimental first-chart planner. The board tests started in Classic.
+
+| Planner | Start | Different destinations reached | Different systems saved in | Banked gain | Guest seconds | Deaths |
+|---|---|---:|---:|---:|---:|---:|
+| B69 | Lave, 36 | 5 | 5 | 16 | 2,837 | 1 |
+| B69 | Lave, 68 | 5 | 4 | 16 | 3,658 | 4 |
+| B69 | Riedquat, 60 | 5 | 5 | 25 | 2,994 | 1 |
+| B70 trial | Lave, 36 | 11 | 10 | 16 | 3,019 | 1 |
+| B70 trial | Lave, 68 | 10 | 10 | 15 | 3,124 | 0 |
+| B70 trial | Riedquat, 60 | 13 | 10 | 8 | 2,755 | 3 |
+
+The map uses the planner's first-chart coordinates and counts a system once across all three runs, even if several commanders went there. Each square or circle is a completed hyperspace arrival. At each increment of the save counter I also recorded the most recent destination. B69 reached five different systems and saved at five. The new planner reached 18 and saved at 17. All six commanders passed cold reload. A flight that ended in a death could still add an arrival. Drawing a straight line between successive arrivals could imply a jump that never took place after a reload.
+
+B69 banked 57 points in 9,489 seconds (21.63/h) and the B70 planner banked 39 in 8,898 (15.78/h). Separately, two 26-leg B70 trials reached 24 and 26 different systems and both reloaded successfully. None of these comparisons establishes exploration or galactic travel on a physical Presto.
+
+**On the two Prestos** the B70 pilot was Classic. One commander reloaded at 1,683 and saved at 1,684. The other reloaded at 1,566, died, recovered the saved score and went on to bank 1,568. Both boards reported writes to the card. These short runs check continuity across the plugin change. They tell us very little about combat rates.
 
 ## Try a check yourself
 

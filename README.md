@@ -1,60 +1,97 @@
 # RP2350 8-bit Retro
 
-A multi-machine emulator platform for **Pimoroni Presto**, bringing the BBC Model B,
-BBC Master 128, Commodore 64, ZX Spectrum 48K and **Acorn Archimedes A3000** together on one RP2350 board.
+Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC Micro Model B, BBC Master 128, Commodore 64, ZX Spectrum 48K or Acorn Archimedes A3000. Pick a computer on the touchscreen and the Presto remembers it next time you switch on.
 
-This project continues [8bitkick/rp2350-bbc-micro](https://github.com/8bitkick/rp2350-bbc-micro)
-as a broader emulator platform. The original project remains focused on its BBC
-experiment. Original Git history, source notices and licence files are retained.
+The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It recreates one computer at a time, right down to the keyboard, display and sound. Once you've installed the software, all you need for a first play on the BBC Master is USB power. The games run on the Presto itself.
 
-**[Developer blog · How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md)**
+**[Download v0.9.13](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
 
-Why did playing *Elite* first cost *Star Fighter 3000* 48 seconds, even after I'd quit? From the first RISC OS prompt to a Classic pilot who learnt to brake *before* hitting the ship in front.
+<img src="presto-nimbus-elite.jpeg" alt="Pimoroni Presto running Elite with an original SteelSeries Nimbus controller" width="480">
 
-## v0.9.13 · Acorn Archimedes A3000 on Presto
-
-![RISC OS 3.11 desktop on the A3000 with Apps open](docs/images/a3000-desktop.png)
-
-Boot RISC OS 3.11, open Apps and fly Elite or Starfighter 3000 on the same Presto as your four 8-bit machines. Bring your own `RISCOS.ROM` and ADF discs. [Set up the A3000](docs/acorn-a3000.md) · [See the web keyboard](#web-keyboards)
+*Elite on the Presto with an optional SteelSeries Nimbus gamepad. You can also use the touchscreen keyboard.*
 
 ## Download and try it
 
-R47c-FS2 keeps the LCD steady during settings saves, speeds up repeat ADF saves and improves audio timing in Star Fighter 3000. If you already have the combined RC3-FS2 firmware, you can keep it.
+**[Download v0.9.13 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.13/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13)
 
-**[Download v0.9.13 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.13/rp2350-8-bit-retro-presto.uf2)** — no compilation required.
+The firmware is the software that stays on the board. It includes an **emulator** for each computer, a program that lets the original games and applications run on the Presto. One download, a file ending in `.uf2`, installs all five. You can try the four 8-bit computers straight away. The A3000 also needs a copy of its operating system on a microSD card.
 
-See the **[v0.9.13 release and first-time setup instructions](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13)** for flashing, Wi-Fi setup, source downloads and checksums. After flashing and power cycling, press BOOT to browse SD titles on the original machines. On A3000, press BOOT then SETTINGS. The web interface at **http://8bitretro.local/** remains optional. Existing Wi-Fi settings are retained.
+| What would you like to do? | What you'll need |
+|---|---|
+| Play a built-in game | A Presto, a USB data cable and a computer to copy the firmware across once |
+| Load your own games | A microSD memory card with [files for the computer you choose](#machines-and-features), or the optional [web controls](#web-keyboards) on supported machines |
+| Start the A3000 desktop | A microSD card and your own [RISC OS 3.11 ROM image](#a3000-sd-card) |
+| Watch a computer pilot fly *Elite* | The game and the separate [Elite Agent plugin](#elite-and-the-optional-three-machine-agent). You can play by hand without the plugin. |
+
+## Install and use
+
+<details>
+<summary>Already running 8-bit Retro? How to keep your saved games</summary>
+
+Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving. If you've already installed the five-machine RC3-FS2 test build, you have the v0.9.13 firmware.
+
+</details>
+
+1. Connect the Presto to your computer with the USB data cable. Hold the physical **BOOT** button, tap **RESET**, then release **BOOT**. A drive called `RP2350` appears on the computer.
+2. Copy `rp2350-8-bit-retro-presto.uf2` onto that drive. Once copying finishes, disconnect and reconnect power.
+3. On a fresh installation the **BBC Master** starts. Tap the screen to bring up its keyboard. Tap a key to send it to the Master. The keyboard disappears and your game resumes.
+4. To try a different computer, follow the appropriate row below. Wait for the selected machine to restart.
+
+| Currently running | Open the keyboard | Browse the microSD card | Change computer |
+|---|---|---|---|
+| BBC Model B, Master, C64 or Spectrum | Tap the screen | Press **BOOT** | **BOOT → NEXT** → choose a computer |
+| A3000 desktop or game | Press **BOOT** | **BOOT → SETTINGS** | **BOOT → SETTINGS → NEXT** → choose a computer |
+
+**BOOT** on its own opens a menu while the emulator is running. Holding **BOOT** during a reset is how you install firmware. The distinction is quite handy halfway through a game.
+
+On the A3000, touching the screen moves the mouse pointer. That's why its keyboard needs a button. [See the touchscreen menus](#touchscreen-controls--bbc-master-examples) or [set up a Bluetooth keyboard](#bluetooth-keyboard-setup).
+
+<a name="startup-banner"></a>
+
+<details>
+<summary>What the startup banner means</summary>
+
+The four 8-bit machines show the software version and controller status for about three seconds at power-on. If you've set up Wi-Fi, the Presto waits up to 30 seconds for a network address and shows it for at least two seconds once connected. Bluetooth then starts. Without saved Wi-Fi settings it starts straight away. Switching machines skips the [8-bit startup banner](docs/boot-banner.md). The A3000 has its own screen showing ROM and disc loading.
+
+</details>
+
+## v0.9.13 · Acorn Archimedes A3000 on Presto
+
+The A3000 is the 32-bit member of the family. It boots into **RISC OS**, Acorn's mouse-driven desktop. You can open the Apps folder, draw in `!Draw`, or open a floppy disc and launch a game. The exclamation mark really is part of the application name.
+
+![RISC OS 3.11 desktop with the Apps window open and the Apps icon at the bottom left](docs/images/a3000-desktop.png)
+
+**[Developer blog · How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md)**
+
+What does it take to squeeze a desktop computer into a four-inch touchscreen? Follow the first boot, a flight over the hills in *Star Fighter 3000* and the *Elite* pilot who learnt to brake before hitting the ship in front.
 
 ### A3000 SD card
 
-The UF2 and full ELF files retain the existing BBC and C64 ROMs and built-in Elite content from the four-machine build. The A3000 loads its own files from the **root of the microSD card**. Neither A3000 file is bundled.
+The A3000 kept its operating system in read-only memory (ROM). A **ROM image** is a file containing a copy of that memory. An **ADF** is the equivalent of a floppy disc. Put the files at the top level of the microSD card, outside any folders. Neither file below comes with the download.
+
+The codes marked CRC32 and SHA-256 are checksums. They let you check that your files match the ones we tested.
 
 | Filename | When needed | Where to look |
 |---|---|---|
 | `RISCOS.ROM` | Required to boot the A3000. Use one merged 2 MiB RISC OS 3.11 image, CRC32 `54c0c963`. | [RISC OS Classic ROMs](https://www.riscos.com/shop/products/101/index.htm) lists 3.11 in its collection for emulators. Check the extracted image against the CRC before renaming it. |
 | `ELITE.ADF` | Required for Archimedes Elite and its Agent. The desktop can boot without it. | On [Ian Bell’s Archimedes Elite page](http://www.elitehomepage.org/arc/index.htm) choose **Emulable Arc Elite** (`b5052420.zip`). Extract the 800 KiB `ELITE.ADF` from the ZIP. The SparkFS download is a different package. |
 
-The original `ELITE.ADF` has SHA-256 `f547de606363ac47c2cd66cc48a4a848ad7811a10701840d9835305a3687e689`. Keep a backup and use a writable copy on the card. Saving changes its checksum. Leave an existing commander disc in place when upgrading. Use media you have permission to use.
+Keep a backup and use a writable copy on the card. Saving a game changes the file. **Keep your existing disc when upgrading** if it contains your saved commander. Use media you have permission to use.
 
-## Machines and features
+<details>
+<summary>Check a fresh Elite disc image</summary>
 
-| Machine | Emulator foundation | Media support | Controller support |
-|---|---|---|---|
-| BBC Model B | beebjit, including the upstream RP2350 JIT work | BBC disk loading through SD/web | Analogue joystick/fire or keyboard mappings |
-| BBC Master 128 | Kieran Connell's kc-beeb integration | BBC disk loading through SD/web | Analogue joystick/fire or keyboard mappings |
-| Commodore 64 PAL | FRANK C64 / Frodo | D64/D81, T64/P00 programs and supported CRT cartridges through SD/web | Joystick port 1/2 or keyboard mappings |
-| ZX Spectrum 48K | Pinned [chips fork](https://github.com/andriodious/chips) | SNA/Z80 snapshots and TAP/TZX tapes through SD/web | Kempston joystick/fire or keyboard mappings |
-| Acorn Archimedes A3000 | ARM2 with cached Thumb-2 translation | RISC OS 3.11 from SD and writable 800 KiB E-format ADFs | Touch pointer, web mouse and keyboard, Classic Bluetooth input |
+The original `ELITE.ADF` has SHA-256 `f547de606363ac47c2cd66cc48a4a848ad7811a10701840d9835305a3687e689`. Once you've saved a game, expect a different checksum.
 
-- Operate all five machines directly from the touchscreen: enter keys, load SD titles, switch machines, adjust sound and LEDs, and configure Bluetooth devices. No browser, keyboard or joystick is required for menu selection.
-- Keyboard and Nimbus menu controls still work; the web interface remains available for uploads, remote controls and diagnostics.
-- Classic Bluetooth keyboard support on all five machines, with scanning, remembered pairing, automatic reconnection and up to 32 custom key mappings per machine.
-- Sound output, volume controls and ambient LEDs on supported builds. See the [Presto Sound Mod](docs/presto/sound-mod.md) for an external speaker.
-- Original SteelSeries Nimbus support: pairing, saved per-machine mappings,
-  dead zone/inversion controls and reconnection across machine switches.
-- C64 video conversion and key chip data run in SRAM, with a guarded startup path for physical resets. The original four machines run at 250 MHz. The A3000 requests 266 MHz.
+</details>
+
+With the card inserted and the BBC Master running, press **BOOT**, tap **NEXT** to open Configuration and choose **Acorn A3000**. The desktop works with just the ROM. For *Elite*, open the floppy disc and run `!Elite` if it hasn't started automatically. On the desktop, one, two and three fingers give you the three Acorn mouse buttons, **Select**, **Menu** and **Adjust**.
+
+**Stuck at the ROM prompt?** When you see `BOOT FOR BBC MASTER`, press **BOOT** to return to the Master. Check the card, filename and ROM version before you try again. [Full A3000 setup and troubleshooting](docs/acorn-a3000.md)
 
 ### Elite and the optional three-machine Agent
+
+*Elite* is a space trading and combat game. You start as Commander Jameson with a Cobra Mk III, 100 credits and a pressing need to learn how to dock. **Elite Agent** is an optional autopilot. It reads the running game and operates the controls to trade, fight, dock and save your commander.
 
 | Elite on the Archimedes | Ship equipment |
 |:---:|:---:|
@@ -62,52 +99,209 @@ The original `ELITE.ADF` has SHA-256 `f547de606363ac47c2cd66cc48a4a848ad7811a107
 
 **[Download Elite Agent B68.5 (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b68.5/elite-agent.bin)** · [Release notes and checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-b68.5) · [Previous Leesti release](https://github.com/andriodious/elite-agent/releases/tag/acorn-leesti-f2fd154)
 
-B68.5 retains the Leesti equipment fix. On the A3000 it checks the destination and fuel before launch and returns Game Over to normal speed. Choose Classic, Explorer, Trader or Mercenary in the web panel.
+1. Install the five-machine firmware first. Set up the [web controls](#web-keyboards) and keep a copy of any previous plugin. Back up your commander disc before enabling automatic saves.
+2. With the BBC Model B, Master or A3000 running, open **Plugin → Install plugin** in the web panel and select `elite-agent.bin`. On the A3000 wait for the desktop and close any menus first.
+3. Let the installation finish and the Presto restart. Launch *Elite* if needed. On the A3000 choose **Classic**, **Explorer**, **Trader** or **Mercenary** in the Agent panel. Classic is the pilot used in the [flight tests](docs/a3000-dev/README.md#how-much-better-did-classic-get).
 
-Install v0.9.13 first for the updated A3000 controls. Save your game, then open **Plugin → Install plugin** in the Presto web interface on any Acorn machine and select `elite-agent.bin`. This replaces the plugin in the shared slot for BBC Master, Model B and A3000. The Agent stays inactive on C64 and Spectrum. Firmware updates preserve the installed plugin and user data.
+The file contains a pilot for each of the three Acorn computers. Installing it replaces all three pilots. The C64 and Spectrum ignore it. Normal firmware updates preserve the installed plugin, saves and Wi-Fi settings. B68.5 checks the destination and fuel before launch and switches off automatic fast-forward during Game Over.
 
-The Agent can trade, upgrade equipment, save commanders and manage turbo. The A3000 panel also lets you select a pilot and control docking music. This view shows Adaptive controls with replay data. The B68.5 hardware tests used Classic.
+<details>
+<summary>What does the Agent panel show?</summary>
+
+This earlier example uses a recorded flight and the older Adaptive controls. It shows where to find the ship's equipment, flight data and docking settings. The pilot choices have since changed.
 
 ![Elite Agent web panel with flight data, Adaptive pilot and docking controls](docs/images/a3000-agent.png)
 
-### Starfighter 3000
+</details>
+
+<a name="starfighter-3000"></a>
+
+### Star Fighter 3000
+
+*Star Fighter 3000* is a 3D flight game. Its built-in demonstration flies the same route across a landscape of roads, buildings and bridges. That made it a useful [speed test for the emulator](docs/a3000-dev/README.md#enter-star-fighter-3000). To play, put your own compatible 800 KiB disc image on the card and select it with **BOOT → SETTINGS**.
 
 | Takeoff | Flypast |
 |:---:|:---:|
-| ![Starfighter 3000 takeoff on A3000](docs/images/a3000-takeoff.png) | ![Starfighter 3000 flypast on A3000](docs/images/a3000-flypast.png) |
+| ![Star Fighter 3000 takeoff on A3000](docs/images/a3000-takeoff.png) | ![Star Fighter 3000 flypast on A3000](docs/images/a3000-flypast.png) |
 
-### How the A3000 fits on Presto
+## Machines and features
 
-- **Processor.** The emulator caches decoded ARM2 instructions and translates frequently used sequences to Thumb-2. Writes invalidate cached code. Short batches return control in time to service emulated devices.
-- **Desktop.** Fast paths for moving pixels and searching memory reduce the cost of scrolling and dragging. The renderer follows the display buffer when it wraps. In a [paired desktop replay](docs/a3000-r40-desktop.md), median host CPU time fell 53% for window dragging and 14% for opening Keystrip. Those measurements were made on a Mac.
-- **Games.** Specialised drawing routines accelerate indexed textures, clipped spans and movement in Starfighter 3000. When the pilot is idle it avoids reading game memory on ordinary desktop and game frames.
-- **Memory and audio.** External PSRAM holds guest memory and media. The two cores share the work of emulation, display and DMA audio. The A3000 sets its clock when it starts, so switching back restores the original machines’ 250 MHz clock.
+Choose the machine first. The card browser lists the file types it understands. A disc or tape image is a copy of the original media. A snapshot resumes the computer in a saved state.
 
-See the [v0.9.13 release notes](docs/releases/v0.9.13.md) for firmware identifiers, checksums and test coverage.
+| Computer | Files it can load | Controls |
+|---|---|---|
+| BBC Model B | BBC disc images from the card or web panel | Analogue joystick, fire button or keyboard mappings |
+| BBC Master 128 | BBC disc images from the card or web panel | Analogue joystick, fire button or keyboard mappings |
+| Commodore 64 PAL | D64/D81 discs, T64/P00 programs and supported CRT cartridges | Joystick port 1 or 2, or keyboard mappings |
+| ZX Spectrum 48K | SNA/Z80 snapshots and TAP/TZX tapes | Kempston joystick or keyboard mappings |
+| Archimedes A3000 | RISC OS 3.11 ROM and writable 800 KiB E-format ADF discs from the card | Touch pointer, web mouse and keyboard, Bluetooth controls |
+
+- **BBC games.** Save within the game before asking the Presto to write a built-in disc back to permanent memory. [Built-in disc saves](docs/flash-save.md) · [Saving to microSD](docs/master-sd-saving.md)
+- **Commodore 64.** For the supplied *Elite*, answer **N** when asked to use its fastloader. [T64 archives](docs/c64-t64.md) are read-only. You can load P00 files and eject standard 8 or 16 KiB and EasyFlash cartridges. EasyFlash saving is unsupported. [Cartridge and P00 guide](docs/c64-cartridge-p00.md)
+- **Spectrum.** This is a 48K model. Reset takes you back to BASIC. **Restart Elite** loads the included game snapshot. Some TZX tape encodings and 128K snapshots are unsupported.
+
+### VideoNuLA on the BBC Model B
+
+VideoNuLA is a colour expansion for the BBC Micro. The emulator supports its extended palette. In *Lander*, choose option 4 to see the Archimedes colours on the Model B.
+
+![Lander startup detecting VideoNuLA and offering 16-colour and Archimedes-colour modes](docs/images/lander-videonula-startup.png)
+
+*Here's what option 4 looks like in flight.*
+
+![Lander gameplay using the Archimedes-colour palette, option 4](docs/images/lander-videonula-archimedes.png)
+
+*Images from a computer replay of the emulator. Both colour modes were also checked on a Presto. Other VideoNuLA hardware features are outside this implementation.*
+
+### Touchscreen and BOOT controls
+
+**SD Titles** is the list of programs on your card. Tap a filename to load it. **PG-UP** and **PG-DOWN** move five titles at a time. From this list, **NEXT** opens Configuration and **NEXT** again opens System Status. Use **PREVIOUS** to go back or **EXIT** to resume.
+
+- **Keyboard** lets you type one key at a time. **SHIFT** changes the next keypress. **KEYS** or **MORE KEYS** reveals additional keys where available. **RESET** restarts the emulated computer.
+- **Configuration** lets you choose the computer, set the volume and adjust the lights. Sound, brightness and input settings are saved for each machine. For an external loudspeaker see the [Presto sound modification](docs/presto/sound-mod.md).
+- **System Status** shows connections and opens **JOYSTICK SETUP** and **KEYBOARD SETUP**. You can navigate with keyboard arrows and Return, or the Nimbus gamepad and its A button.
+
+The menus pause the game and mute sound temporarily. Closing a menu resumes normal speed. [Four 8-bit machines](docs/touchscreen.md) · [A3000 controls](docs/acorn-a3000.md)
+
+### Touchscreen controls — BBC Master examples
+
+These examples show an earlier four-machine menu. The current Configuration screen adds the A3000 on the second row. The filenames and connection states are examples.
+
+| Keyboard input | SD game selection |
+|---|---|
+| ![Master touchscreen keyboard with Shift and Settings](docs/images/master-touch-keyboard.png) | ![Master SD game selector with Boot and navigation buttons](docs/images/master-touch-sd-titles.png) |
+
+| Machine, sound and LED settings | System status and Bluetooth setup |
+|---|---|
+| ![Touchscreen configuration with four machines and volume and brightness sliders](docs/images/master-touch-configuration.png) | ![Master system status with joystick and keyboard setup buttons](docs/images/master-touch-status.png) |
+
+### Web keyboards
+
+The Presto can serve a control panel to a browser on the same Wi-Fi network. Use it to send keypresses, install the Agent or inspect the machine while it runs. The touchscreen and card browser work offline. The network connection is optional for playing games by hand.
+
+For initial Wi-Fi setup, select a BBC machine and connect the USB data cable. Follow the [network guide](docs/presto/wifi.md) to save the network name and password using the supplied Python tool. Then open [8bitretro.local](http://8bitretro.local/) or the numeric address on the startup screen. Refresh the page after an upgrade. Older guides used `beeb.local` or `retro8bit.local`.
+
+**Acorn A3000** — open the web keyboard for RISC OS keys and use the Mouse controls to move the pointer.
+
+![Acorn A3000 web keyboard](docs/images/a3000-web-keyboard.png)
+
+**Commodore 64** — front-face graphics, function keys and joystick controls.
+
+![Current C64 on-screen keyboard](c64-web-interface.png)
+
+**ZX Spectrum 48K** — grey keys, rainbow case stripe and Kempston controls.
+
+![Current Spectrum 48K on-screen keyboard](spectrum-web-keyboard.png)
+
+## Controller setup
+
+The supported gamepad is the original **SteelSeries Nimbus**. Other models, including Nimbus+, haven't been validated.
+
+From the [on-screen keyboard](#install-and-use), choose **SETTINGS → NEXT → NEXT → JOYSTICK SETUP**, or use the web **Nimbus controller** pane, and pair the original Nimbus once. Under **Game controls**,
+choose Default mappings or configure your own, then Apply controls. Each machine
+saves its own configuration. Defaults use left stick/D-pad and A for fire, BBC
+joystick 1 or C64 port 2. Games may need their own joystick option enabled.
+
+The remembered controller reconnects automatically. One click on Reconnect
+restores it after an explicit Disconnect. Forget removes pairing but keeps mappings.
+Machine switches cleanly close Bluetooth before restarting. See the detailed
+[Nimbus notes](docs/nimbus-test.md) for controls, storage and diagnostics.
+
+## Bluetooth keyboard setup
+
+Choose a keyboard that supports **Classic Bluetooth** using the standard keyboard profile (HID). Bluetooth Low Energy (BLE) alone won't work.
+
+1. Disconnect the keyboard from other computers/tablets and put it in pairing mode (usually its Connect button).
+2. From the [on-screen keyboard](#install-and-use), choose **SETTINGS → NEXT → NEXT → KEYBOARD SETUP**, or use the web **Bluetooth keyboard** pane. Scan for keyboards, choose the matching name or address, then **Connect**. **Stop scan** ends discovery early. If a pairing PIN is shown, follow the displayed instructions.
+3. The pairing is remembered. The keyboard and Nimbus reconnect independently after a power cycle or machine switch. A sleeping keyboard may need a keypress to wake before reconnecting. **Reconnect** resumes after an explicit Disconnect. **Forget** removes the remembered pairing.
+4. Under **Key mappings**, choose **Add mapping**, press a key on the Bluetooth keyboard, then choose its destination from the touchscreen key list or web emulator keyboard. Release the physical key after mapping. Choose a saved mapping and **Delete mapping** to restore that key's normal behaviour.
+
+Each of the five computers remembers its own key mappings. Up to 32
+overrides are supported per machine. Other keys keep their defaults.
+Capture temporarily suppresses keyboard input and expires after 60 seconds.
+Reset and joystick buttons are not mapping destinations.
+
+A generic keyboard advertised as “Bluetooth Keyboard” was tested alongside an
+original Nimbus. See [keyboard support and troubleshooting](docs/bluetooth-keyboard.md).
+
+Settings are upgraded to integrity-checked v2 records. Older firmware may not read
+these records, so rolling back can require re-pairing devices and restoring settings.
+
+## Gameplay videos
+
+Recorded on Pimoroni Presto, with sound.
+
+### Elite — Commodore 64
+
+https://github.com/user-attachments/assets/acca71d1-84e7-4a5f-bc91-ceeebc5a8c98
+
+### Ghosts ’n Goblins — Commodore 64
+
+https://github.com/user-attachments/assets/c2f20f99-e762-4cea-ad45-c583d763a71b
+
+### Repton 3 — BBC Master
+
+https://github.com/user-attachments/assets/648c8668-27c7-495a-b540-f22d90917808
+
+### Solid Elite — BBC Master running Elite Agent
+
+https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
+
+## How the A3000 fits on Presto
+
+The A3000's ARM2 processor and the two Arm cores on the Presto understand different instructions. The emulator remembers decoded instructions and translates frequently used sequences into code the Presto can run directly. If a program writes over its own instructions, the emulator discards the old translation.
+
+One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and disc image. In v0.9.13 the A3000 build is called R47c-FS2. It keeps the display steady during settings changes, speeds up repeat disc saves and improves sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
+
+[Read how the emulator works](docs/a3000-dev/README.md) · [Compare desktop tests](docs/a3000-r40-desktop.md) · [Check the tested builds](docs/releases/v0.9.13.md)
+
+## Build on a Raspberry Pi or Linux computer
+
+This section is for developers who want to compile the software. If you're using the [ready-made download](#download-and-try-it), you can skip it.
+
+Start in the extracted release source folder, or clone this version first.
+
+```sh
+git clone --branch v0.9.13 https://github.com/andriodious/rp2350-8-bit-retro.git
+cd rp2350-8-bit-retro
+```
+
+```sh
+scripts/setup.sh --no-build --roms
+. deps/env.sh
+scripts/build-five-test.sh build-release
+```
+
+On Debian/Raspberry Pi OS, add `--apt` to the setup command if host packages need
+installing. Setup downloads the pinned compiler/SDK, BBC assets and dependencies.
+C64 configuration fetches the pinned FRANK fork and checksum-verified Elite image.
+Spectrum uses the pinned [chips fork](https://github.com/andriodious/chips). Its Elite snapshot is downloaded and checksum-verified during configuration, and kept out of Git.
+The source archive contains no downloaded commercial game images, commercial ROM set or Wi-Fi secrets. The licensed OpenSE ROM and synthetic tape test fixtures remain included.
+
+The finished file is **`build-release/rp2350-8-bit-retro-presto.uf2`**. It contains the launcher and
+all five machines. Sound, ambient LEDs, Classic Bluetooth keyboard and original Nimbus support are enabled.
+Profiling, startup tracing and the C64 runtime diagnostic endpoint are disabled. A source rebuild can have a different image ID from the hardware-tested UF2. See [build instructions](docs/build-retro.md)
+for options and an explanation of the legacy build entry points.
+
+## Status and contributions
+
+This project continues [8bitkick's BBC Micro project](https://github.com/8bitkick/rp2350-bbc-micro). The original project focuses on the BBC Micro. Its Git history, source notices and licences are retained here. The Model B uses beebjit, the Master uses Kieran Connell's kc-beeb integration, the C64 uses FRANK C64 and Frodo, and the Spectrum uses chips. See the [credits](CREDITS.md), [contribution guide](CONTRIBUTING.md) and [original README](UPSTREAM-README.md).
+
+The v0.9.13 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.13.md) describe the tests, known limits and checksums.
+
+<details>
+<summary>Earlier releases and changes</summary>
+
+Version **v0.9.12** added the Acorn Archimedes A3000 as the fifth machine. [First A3000 release](docs/releases/v0.9.12.md)
 
 Version **v0.9.11** frees about 6 KiB of SRAM on each BBC machine and 1 KiB each on C64 and Spectrum before runtime allocations. It also verifies BBC save imports and reduces profiling overhead. The [release notes](docs/releases/v0.9.11.md) list the four image IDs and link to matching source and symbols. If you installed RC1, you already have this firmware.
 
 Version **v0.9.10** adds **Save to flash now** for built-in BBC discs, improves Model B bank switching and DFS reads, fixes BBC muted audio glitches and improves C64 reset reliability. The [release notes](docs/releases/v0.9.10.md) include the four image IDs, matching source and debug symbols.
-
-On BBC Master and Model B, save in the game first. In the web panel, choose **Disc → Save to flash now** when changes are pending. Wait for confirmation before powering off. See [built-in flash saves](docs/flash-save.md) and [SD saving](docs/master-sd-saving.md).
 
 Version **v0.9.9** publishes the clean CI build that passed hardware testing on all four machines: touch input, sound, menu resume and save/load. The release includes the exact tested source and matching ELF/map symbols for the launcher and all four machines, with checksums. It retains the v0.9.8 touch and audio improvements and includes the CI repairs. See the [release notes and image IDs](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.9).
 
 Version **v0.9.8** improves touchscreen key taps across all four machines and removes Spectrum audio noise during silence. On the BBC Model B, taps now wait for the keyboard scan, fixing missed or carried-over taps in Elite. The combined firmware was tested on Presto. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.8).
 
 Version **v0.9.7** adds **palette-only VideoNuLA support** to the BBC Model B, faster sideways-bank handling for Solid Elite, clean disc-cache reclamation, and SD SSD saving for the Model B. Lander's VideoNuLA and Archimedes-colour modes are hardware-tested at **99% speed**, with clean graphics and sound. See the [release notes and validation limits](docs/releases/v0.9.7.md).
-
-### VideoNuLA on the BBC Model B
-
-Lander detects VideoNuLA and offers its enhanced colour modes:
-
-![Lander startup detecting VideoNuLA and offering 16-colour and Archimedes-colour modes](docs/images/lander-videonula-startup.png)
-
-Option 4 — Archimedes colours:
-
-![Lander gameplay using the Archimedes-colour palette, option 4](docs/images/lander-videonula-archimedes.png)
-
-These are captures from the local emulator tests using the accepted source. Both colour modes were also checked on Presto hardware. This is palette support, not full emulation of every VideoNuLA display feature.
 
 Version **v0.9.6** saves Master SSD images selected from SD back to the card. Solid Elite commander saves have been verified across a power cycle. See [SD saving and verification](docs/releases/v0.9.6.md).
 
@@ -135,177 +329,14 @@ Kempston controls. Reset returns to BASIC; Restart Elite loads the built-in snap
 Elite, Manic Miner TZX and YU_SKOOL TAP have been tested on hardware. This is a
 48K machine; 128K snapshots and every possible TZX encoding are not supported.
 
-### Touchscreen and BOOT controls
-
-On the A3000, touch controls the RISC OS pointer. Press **BOOT** for the keyboard, then **SETTINGS** for SD Titles. The first two shortcuts below apply to the four 8-bit machines.
-
-- **Tap the running emulator** to open its keyboard. Tap a key to resume and send that keypress. **SHIFT OFF/ON** changes the legends and the next keypress; **KEYS / MORE KEYS** opens additional keys where available. **RESET** resets the emulator; **SETTINGS** opens SD Titles.
-- **Press physical BOOT** to open SD Titles directly. Use **PG-UP / PG-DOWN** to move a page at a time. Tap a filename to load it, or select it with keyboard/Nimbus controls and activate **BOOT**. The **KEYBOARD** button returns to key entry.
-- **NEXT** opens Configuration: choose a machine, toggle sound or LEDs, and adjust volume or brightness. LED changes apply immediately. The selected machine is remembered for the next power-on; selecting the current machine resumes it.
-- **NEXT** again opens System Status, including **JOYSTICK SETUP** and **KEYBOARD SETUP**. Pair, reconnect or forget devices, configure game controls and add/delete keyboard mappings on the Presto itself. Diagnostics remain web-only.
-- **PREVIOUS / NEXT / EXIT** navigate the settings screens. Repeated physical BOOT presses cycle **SD Titles → Configuration → System Status → emulator**.
-
-Keyboard arrows/Return and Nimbus directions/A or mapped Fire remain available.
-Emulation pauses and audio is temporarily muted in menus; the web interface stays
-responsive. Closing a menu resumes at normal speed without carrying menu keys into
-the game. Sound, volume, LEDs, brightness and input mappings are saved per machine.
-See the [touchscreen guide](docs/touchscreen.md).
-
 Version v0.3.0 adds read-only C64 `.t64` loading from SD or web upload, with a program selector for multi-entry archives. See [T64 support and limitations](docs/c64-t64.md).
 
-Current source also supports P00 programs and standard 8/16 KiB and EasyFlash CRT cartridges, with SD/web loading and cartridge eject. Tested on Presto with Commando P00 and Monkey Island EasyFlash. EasyFlash saves are not supported. See [cartridge and P00 support](docs/c64-cartridge-p00.md).
-
-Pimoroni Presto is the first supported board. Nimbus validation is for the
-**original Nimbus**, not Nimbus+ or arbitrary Bluetooth gamepads. Compatibility
-with every game or disk fastloader is not guaranteed; for the supplied C64 Elite
-image, choose **N** when asked to use its fastloader.
-
-<img src="presto-nimbus-elite.jpeg" alt="Pimoroni Presto running Elite with an original SteelSeries Nimbus controller" width="480">
-
-### Web keyboards
-
-**Acorn A3000** — open the web keyboard for RISC OS keys and use the Mouse controls to move the pointer.
-
-![Acorn A3000 web keyboard](docs/images/a3000-web-keyboard.png)
-
-**Commodore 64** — front-face graphics, function keys and joystick controls.
-
-![Current C64 on-screen keyboard](c64-web-interface.png)
-
-**ZX Spectrum 48K** — grey keys, rainbow case stripe and Kempston controls.
-
-![Current Spectrum 48K on-screen keyboard](spectrum-web-keyboard.png)
-
-### Touchscreen controls — BBC Master examples
-
-These earlier examples show the original four choices. Configuration now includes the A3000 on the second row.
-
-Captures from the firmware's screen renderer, with example SD filenames and
-connection states. These are the same layouts shown on the Presto; the status
-example demonstrates Bluetooth connected while Wi-Fi is unavailable.
-
-| Keyboard input | SD game selection |
-|---|---|
-| ![Master touchscreen keyboard with Shift and Settings](docs/images/master-touch-keyboard.png) | ![Master SD game selector with Boot and navigation buttons](docs/images/master-touch-sd-titles.png) |
-
-| Machine, sound and LED settings | System status and Bluetooth setup |
-|---|---|
-| ![Touchscreen configuration with four machines and volume and brightness sliders](docs/images/master-touch-configuration.png) | ![Master system status with joystick and keyboard setup buttons](docs/images/master-touch-status.png) |
-
-
-## Gameplay videos
-
-Recorded on Pimoroni Presto, with sound.
-
-### Elite — Commodore 64
-
-https://github.com/user-attachments/assets/acca71d1-84e7-4a5f-bc91-ceeebc5a8c98
-
-### Ghosts ’n Goblins — Commodore 64
-
-https://github.com/user-attachments/assets/c2f20f99-e762-4cea-ad45-c583d763a71b
-
-### Repton 3 — BBC Master
-
-https://github.com/user-attachments/assets/648c8668-27c7-495a-b540-f22d90917808
-
-### Solid Elite — BBC Master running Elite Agent
-
-https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
-
-## Build on a Raspberry Pi or Linux computer
-
-Start in the extracted release source folder or clone this repository:
-
-```sh
-git clone --branch v0.9.13 https://github.com/andriodious/rp2350-8-bit-retro.git
-cd rp2350-8-bit-retro
-```
-
-```sh
-scripts/setup.sh --no-build --roms
-. deps/env.sh
-scripts/build-five-test.sh build-release
-```
-
-On Debian/Raspberry Pi OS, add `--apt` to the setup command if host packages need
-installing. Setup downloads the pinned compiler/SDK, BBC assets and dependencies;
-C64 configuration fetches the pinned FRANK fork and checksum-verified Elite image.
-Spectrum uses the pinned chips fork; its Elite snapshot is downloaded and checksum-verified during configuration, rather than stored in Git.
-The source archive contains no downloaded commercial game images, commercial ROM set or Wi-Fi secrets. The licensed OpenSE ROM and synthetic tape test fixtures remain included.
-
-Result: **`build-release/rp2350-8-bit-retro-presto.uf2`** containing the launcher and
-all five machines. Sound, ambient LEDs, Classic Bluetooth keyboard and original Nimbus support are enabled;
-profiling, startup tracing and the C64 runtime diagnostic endpoint are disabled. A source rebuild can have a different image ID from the hardware-tested UF2. See [build instructions](docs/build-retro.md)
-for options and an explanation of the legacy build entry points.
-
-## Install and use
-
-Before upgrading, save in the game and let the disc finish writing. On older firmware, switch machines from the web panel and wait for startup to finish so the firmware can commit pending built-in disc changes.
-
-1. Hold the Presto's BOOT button, tap RESET and release BOOT to expose its USB drive.
-2. Copy `rp2350-8-bit-retro-presto.uf2` to that drive.
-3. Power cycle. On A3000, use BOOT then SETTINGS. On the other machines, tap the display for key entry, or press BOOT to load a title from SD and open settings.
-4. Wi-Fi is optional for local operation. For web access, follow [the Presto network guide](docs/presto/wifi.md), then open `http://8bitretro.local/` or the startup IP address. Existing credentials are retained. Bluetooth needs no saved Wi-Fi credentials. When a network is configured, Bluetooth waits for DHCP or the full 30-second timeout before starting. Local touch and SD menus need no Wi-Fi configuration.
-
-After flashing this version, use `8bitretro.local` instead of the previous
-`beeb.local` or interim `retro8bit.local` address. Saved Wi-Fi credentials are retained.
-The tested flash layout and machine identifiers remain compatible. Normal combined
-builds do not include save-disk overwrite payloads. Saved Nimbus pairing and
-profiles from test 3 onwards are retained. Refresh the browser after updating.
-
-## Controller setup
-
-On the Presto, open **SETTINGS → NEXT → NEXT → JOYSTICK SETUP**, or use the web **Nimbus controller** pane, and pair the original Nimbus once. Under **Game controls**,
-choose Default mappings or configure your own, then Apply controls. Each machine
-saves its own configuration. Defaults use left stick/D-pad and A for fire, BBC
-joystick 1 or C64 port 2. Games may need their own joystick option enabled.
-
-Reconnect is automatic for the remembered controller; one click on Reconnect
-resumes it after an explicit Disconnect. Forget removes pairing but keeps mappings.
-Machine switches cleanly close Bluetooth before restarting. See the detailed
-[Nimbus notes](docs/nimbus-test.md) for controls, storage and diagnostics.
-
-## Bluetooth keyboard setup
-
-1. Disconnect the keyboard from other computers/tablets and put it in pairing mode (usually its Connect button).
-2. On the Presto, open **SETTINGS → NEXT → NEXT → KEYBOARD SETUP**, or use the web **Bluetooth keyboard** pane. Scan for keyboards, choose the matching name or address, then **Connect**. **Stop scan** ends discovery early. If a pairing PIN is shown, follow the displayed instructions.
-3. The pairing is remembered. The keyboard and Nimbus reconnect independently after a power cycle or machine switch. A sleeping keyboard may need a keypress to wake before reconnecting. **Reconnect** resumes after an explicit Disconnect; **Forget** removes the remembered pairing.
-4. Under **Key mappings**, choose **Add mapping**, press a key on the Bluetooth keyboard, then choose its destination from the touchscreen key list or web emulator keyboard. Release the physical key after mapping. Choose a saved mapping and **Delete mapping** to restore that key's normal behaviour.
-
-Mappings are saved separately for Master, BBC Model B, C64 and Spectrum. Up to 32
-overrides are supported per machine; unmapped keys retain their default mapping.
-Capture temporarily suppresses keyboard input and expires after 60 seconds;
-Reset and joystick buttons are not mapping destinations.
-
-This release supports **Classic Bluetooth HID keyboards**, not BLE-only keyboards.
-A generic keyboard advertised as “Bluetooth Keyboard” was tested alongside an
-original Nimbus. See [keyboard support and troubleshooting](docs/bluetooth-keyboard.md).
-
-Settings are upgraded to integrity-checked v2 records. Older firmware may not read
-these records, so rolling back can require re-pairing devices and restoring settings.
-
-## Status and contributions
-
-The v0.9.13 download is the exact five-machine firmware tested on Presto hardware. See the [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13) for validation, image IDs, matching source and symbols, installation and the firmware checksum.
-
-Future rebuilds are not automatically hardware verified. v0.9.1 and previous checkpoints remain unchanged. Compatibility with every game or Bluetooth device is not implied.
-
-See [release notes](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13), [credits](CREDITS.md), and
-[contribution guidance](CONTRIBUTING.md). The inherited [upstream README](UPSTREAM-README.md)
-and technical documents remain available as historical and engineering references.
+</details>
 
 ## Licences and assets
 
 `LICENSE`, `COPYING`, component licence files and source headers are retained.
-Different components carry their own terms; this project does not relicense them.
+Different components carry their own terms. This project does not relicense them.
 ROMs and Elite are separate copyrighted assets. Fetching or crediting them does
 not change their ownership or grant new redistribution rights. Review the relevant
 upstream notices before distributing firmware with embedded assets.
-
-### Startup banner
-
-A power-on screen shows the build, DHCP address, joystick and keyboard status. With Wi-Fi
-configured it waits for an address, then holds it for two more seconds (30-second
-network timeout); otherwise it shows for three seconds.
-Machine switching skips the banner. See [startup banner details](docs/boot-banner.md).

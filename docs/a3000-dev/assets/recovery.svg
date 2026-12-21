@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="376" viewBox="0 0 960 376" role="img" aria-labelledby="title desc">
+<title id="title">Classic  /  What happens when the missile defence goes?</title>
+<desc id="desc">Matched Mac replays. When the ship started without electronic countermeasures the B69 pilot restored them in all ten trials. Fully equipped results did not change.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="374" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Classic  /  What happens when the missile defence goes?</text>
+<text x="30" y="79" font-size="21" fill="#152129" text-anchor="start" font-weight="700">Banked points per emulated hour</text>
+<text x="650" y="79" font-size="20" fill="#152129" text-anchor="middle" font-weight="700">Deaths</text>
+<text x="842" y="79" font-size="20" fill="#152129" text-anchor="middle" font-weight="700">ECM restored</text>
+<rect x="17" y="94" width="926" height="34" fill="#e8ecea" stroke="none" stroke-width="1"/>
+<text x="29" y="118" font-size="19" fill="#43545e" text-anchor="start" font-weight="700">Started without ECM    ·    10 starts per pilot</text>
+<text x="29" y="160" font-size="20" fill="#275695" text-anchor="start" font-weight="700">B68.5</text>
+<rect x="117" y="140" width="51.01" height="24" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="571" y="160" font-size="21" fill="#275695" text-anchor="end" font-weight="700">4.36</text>
+<text x="650" y="160" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">45</text>
+<text x="842" y="160" font-size="20" fill="#152129" text-anchor="middle" font-weight="700">0 of 10</text>
+<text x="29" y="203" font-size="20" fill="#006962" text-anchor="start" font-weight="700">B69</text>
+<rect x="117" y="183" width="271.44" height="24" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="571" y="203" font-size="21" fill="#006962" text-anchor="end" font-weight="700">23.20</text>
+<text x="650" y="203" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">6</text>
+<text x="842" y="203" font-size="20" fill="#152129" text-anchor="middle" font-weight="700">10 of 10</text>
+<rect x="17" y="232" width="926" height="34" fill="#e8ecea" stroke="none" stroke-width="1"/>
+<text x="29" y="256" font-size="19" fill="#43545e" text-anchor="start" font-weight="700">Started fully equipped    ·    8 starts per pilot</text>
+<text x="29" y="298" font-size="20" fill="#275695" text-anchor="start" font-weight="700">B68.5</text>
+<rect x="117" y="278" width="370.42" height="24" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="571" y="298" font-size="21" fill="#275695" text-anchor="end" font-weight="700">31.66</text>
+<text x="650" y="298" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">1</text>
+<text x="842" y="298" font-size="20" fill="#152129" text-anchor="middle" font-weight="400">Already fitted</text>
+<text x="29" y="341" font-size="20" fill="#006962" text-anchor="start" font-weight="700">B69</text>
+<rect x="117" y="321" width="370.42" height="24" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="571" y="341" font-size="21" fill="#006962" text-anchor="end" font-weight="700">31.66</text>
+<text x="650" y="341" font-size="21" fill="#152129" text-anchor="middle" font-weight="700">1</text>
+<text x="842" y="341" font-size="20" fill="#152129" text-anchor="middle" font-weight="400">Already fitted</text>
+</g></svg>
