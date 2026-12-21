@@ -2,7 +2,7 @@
 
 [Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration)
 
-These are the figures behind the graphs, from 16–21 December 2026. The Presto sent timing and error counts over a USB cable to the development Mac. The Mac could also run the emulator itself from a known starting state. Those replays are labelled separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. The [five-machine release notes](../releases/v0.9.13.md) identify the published firmware.
+These are the figures behind my graphs, from 16–21 December 2026. Codex was my main programmer and tester. The Presto sent timing and error counts over a USB cable to my MacBook. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. The [five-machine release notes](../releases/v0.9.13.md) identify the published firmware.
 
 **What the clocks measure**
 
@@ -41,7 +41,7 @@ The separate 12-million-step Apps sequence took 10.328864 s on v10.1 and 4.83099
 
 ### Fifteen builds on the Presto
 
-For each USB log I took the first continuous Mode 13 run with disc CRC `b894e371` and 268 reads. Sound was on, with volume setting 3 through R31 and 4 from R32. The pilot was inactive. The first qualifying report is the starting point. Reports are roughly 1.5 seconds apart.
+For my flight comparison I used the same rule for each USB log. Start with the first continuous Mode 13 run with disc CRC `b894e371` and 268 reads. Sound was on, with volume setting 3 through R31 and 4 from R32. The pilot was inactive. The first qualifying report is the starting point. Reports are roughly 1.5 seconds apart.
 
 1. Accumulate successive differences of `steps` and `host_us` modulo 2³² to handle counter wrap.
 2. Interpolate elapsed time linearly at 2,691,000,000 and 2,987,872,000 guest steps. The last 296,872,000 steps are the final section.
@@ -107,7 +107,7 @@ R47c at 266 MHz, volume 8 and Classic B68.2 in Manual measured **98.359%** in th
 
 ### Same starting grid, six builds
 
-I matched the local six-leg runs by saved commander and launch delay. Where an identical control occurred in two comparisons, I counted it once. The intersection of the six sets has **24 starts**. Each version completed all six saves on each of those starts, for 144 saves per version. B62 and its B62.1 control use the same pursuit logic. B62.1 added turbo during loading and recovery after death.
+I compared the six-leg patrols Codex ran on my Mac by matching the saved commander and launch delay. Where an identical control occurred in two comparisons, I counted it once. The intersection of the six sets has **24 starts**. Each version completed all six saves on each of those starts, for 144 saves per version. B62 and its B62.1 control use the same pursuit logic. B62.1 added turbo during loading and recovery after death.
 
 | Starting system | Banked points | Launch delays in guest frames |
 |---|---:|---|
@@ -161,13 +161,13 @@ The following comparisons use different starting conditions from the six Classic
 
 ### B68.5 and the information page
 
-In six two-leg Mac replays we asked for information on the next planet, then repeated each test with the first F7 keypress deliberately dropped. Each group had 12 opportunities. The pilot saw the heading after 5 frames normally and after 55 with the missed key. It then held the page for a further 500 frames. At 50 frames per emulated second that gives ten seconds on screen. Checks of the active screen memory at about 2 and 9.8 seconds passed on all 48 samples.
+I wanted to know what would happen if *Elite* missed the first request for planet information. Codex ran six two-leg replays on my Mac, then repeated each one with the first F7 keypress deliberately dropped. Each group had 12 opportunities. The pilot saw the heading after 5 frames normally and after 55 with the missed key. It then held the page for a further 500 frames. At 50 frames per emulated second that gives ten seconds on screen. Checks of the active screen memory at about 2 and 9.8 seconds passed on all 48 samples.
 
 Dropping every F7 caused two retries, one reported miss and a return to the normal course check. A persistent wrong destination prevented launch. [Independent checks on the two Presto displays](../releases/v0.9.13.md) confirmed the right page with B68.5. Neither board needed a retry in that test, so recovery from a lost key is a Mac result.
 
 ### A Cobra without missile defence
 
-We prepared two disposable commander discs with electronic countermeasures (ECM) missing and varied the delay before launch. Each of ten matched starts covered three saved legs. The control used eight fully equipped starts with two saved legs apiece. Every run finished with a successful cold reload. Runs where only the contents of memory had been changed were excluded.
+For my repair trials Codex prepared two disposable commander discs with electronic countermeasures (ECM) missing and varied the delay before launch. Each of ten matched starts covered three saved legs. The control used eight fully equipped starts with two saved legs apiece. Every run finished with a successful cold reload. Runs where only the contents of memory had been changed were excluded.
 
 | Starting equipment | Classic | Starts | Saves | ECM replaced | Banked gain | Guest seconds | Points/h | Deaths |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -189,7 +189,7 @@ B69 changed both steering and the choice of route when damaged. The ten starts c
 
 ### Leaving the station
 
-Only damaged ships on a repair trip try B70's departure turn. It lasts at most 90 frames, or 1.8 emulated seconds, after clearing the departure lane. Three selected B69 countdown deaths were all avoided in replay. We then tried 32 fresh paired starts from two separate test discs at 1,550 and 1,551 points without ECM. These are synthetic commanders, independent of the physical board.
+Only damaged ships on a repair trip try B70's departure turn. It lasts at most 90 frames, or 1.8 emulated seconds, after clearing the departure lane. Three selected B69 countdown deaths were all avoided in replay. Codex then ran 32 fresh paired starts from two separate test discs at 1,550 and 1,551 points without ECM. These are synthetic commanders, independent of the physical board.
 
 | Mac replay | ECM restored | Cold reloads | Banked gain | Guest seconds | Deaths |
 |---|---:|---:|---:|---:|---:|
@@ -211,11 +211,11 @@ One fewer death alongside 107 extra seconds is too little evidence to call this 
 | B70 trial | Lave, 68 | 10 | 10 | 15 | 3,124 | 0 |
 | B70 trial | Riedquat, 60 | 13 | 10 | 8 | 2,755 | 3 |
 
-The map uses the planner's first-chart coordinates and counts a system once across all three runs, even if several commanders went there. Each square or circle is a completed hyperspace arrival. At each increment of the save counter I also recorded the most recent destination. B69 reached five different systems and saved at five. The new planner reached 18 and saved at 17. All six commanders passed cold reload. A flight that ended in a death could still add an arrival. Drawing a straight line between successive arrivals could imply a jump that never took place after a reload.
+My map uses the planner's first-chart coordinates and counts a system once across all three runs, even if several commanders went there. Each square or circle is a completed hyperspace arrival. Each time the save counter went up, the test also recorded the most recent destination. B69 reached five different systems and saved at five. The new planner reached 18 and saved at 17. All six commanders passed cold reload. A flight that ended in a death could still add an arrival. Drawing a straight line between successive arrivals could imply a jump that never took place after a reload.
 
 B69 banked 57 points in 9,489 seconds (21.63/h) and the B70 planner banked 39 in 8,898 (15.78/h). Separately, two 26-leg B70 trials reached 24 and 26 different systems and both reloaded successfully. None of these comparisons establishes exploration or galactic travel on a physical Presto.
 
-**On the two Prestos** the B70 pilot was Classic. One commander reloaded at 1,683 and saved at 1,684. The other reloaded at 1,566, died, recovered the saved score and went on to bank 1,568. Both boards reported writes to the card. These short runs check continuity across the plugin change. They tell us very little about combat rates.
+**On the two Prestos** the B70 pilot was Classic. One commander reloaded at 1,683 and saved at 1,684. The other reloaded at 1,566, died, recovered the saved score and went on to bank 1,568. Both boards reported writes to the card. These short runs check continuity across the plugin change. They tell me very little about combat rates.
 
 ## Try a check yourself
 
