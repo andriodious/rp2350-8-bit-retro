@@ -2,9 +2,13 @@
 
 *Andy Nightingale · 16–20 December 2026 · Flight tests updated 21 December*
 
-I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). I could have a BBC Micro Model B or a BBC Master 128. The catch was that I had to choose which BBC to install.
+I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Both the BBC Micro Model B and the BBC Master 128 were already on the board. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
 
-I fancied having both. My project put the two BBCs on the same menu and added support for the Commodore 64 and ZX Spectrum 48K. Four 8-bit computers on one little board. I called it *8-bit Retro*.
+It did occur to me that I had a perfectly good touchscreen under my nose. Why was I reaching for another screen to tell the Presto which BBC to be?
+
+I built a selector so I could tap the BBC I wanted on the Presto itself. I also added support for two more machines, first the Commodore 64 and then the ZX Spectrum 48K.
+
+Four 8-bit computers on one little board. I called it *8-bit Retro*.
 
 So naturally I decided to add a 32-bit computer.
 
@@ -37,6 +41,10 @@ By the following evening I could fly the ship. By the weekend I was trying to wo
 ## What was on the desk?
 
 I had a considerable head start. [8bitkick's project](https://github.com/8bitkick/rp2350-bbc-micro) already had code to drive the Presto's display, read a memory card and talk to a keyboard. I'd only be running one computer at a time, so I could give the A3000 the same memory the other four used.
+
+<img src="../images/master-touch-configuration.png" alt="My four-machine touchscreen selector with BBC Master selected alongside BBC Micro, Commodore 64 and ZX Spectrum" width="320">
+
+*My four-machine touchscreen menu. Note the generous space I'd left for a fifth button.*
 
 My development computer was an Apple MacBook. By the time I got to testing the games I had two Prestos on the desk as well.
 

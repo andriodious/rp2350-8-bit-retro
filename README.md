@@ -4,7 +4,7 @@ Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC M
 
 The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It recreates one computer at a time, right down to the keyboard, display and sound. Once you've installed the software, all you need for a first play on the BBC Master is USB power. The games run on the Presto itself.
 
-[8bitkick and the contributors to **BBC Micro on the RP2350**](https://github.com/8bitkick/rp2350-bbc-micro) brought the BBC Model B and BBC Master 128 to the Presto. We put both BBCs on one menu and added support for the Commodore 64, ZX Spectrum 48K and Acorn A3000. [Full credits](CREDITS.md)
+[8bitkick and the contributors to **BBC Micro on the RP2350**](https://github.com/8bitkick/rp2350-bbc-micro) brought the BBC Model B and BBC Master 128 to the Presto, with a web page for switching between them. Andy Nightingale built the [touchscreen selector](#touchscreen-controls--bbc-master-examples) and added support for the Commodore 64 and ZX Spectrum 48K. The Acorn A3000 came later. [Full credits](CREDITS.md)
 
 **[Download v0.9.13](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
 
