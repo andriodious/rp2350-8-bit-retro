@@ -2,7 +2,9 @@
 
 *Andy Nightingale · 16–20 December 2026 · Flight tests updated 21 December*
 
-I'd got a BBC Micro, a BBC Master, a Commodore 64 and a ZX Spectrum running on a [Pimoroni Presto](https://shop.pimoroni.com/products/presto). Four 8-bit computers on one little board. I'd even come up with a suitably descriptive name for the project. *8-bit Retro*.
+[8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro) had already got a BBC Micro Model B and a BBC Master 128 running on a [Pimoroni Presto](https://shop.pimoroni.com/products/presto). You chose which BBC you wanted when you installed the software.
+
+We put both BBCs on the same menu and added the Commodore 64 and ZX Spectrum 48K. Four 8-bit computers on one little board. We called it *8-bit Retro*.
 
 So naturally I decided to add a 32-bit computer.
 
@@ -32,7 +34,7 @@ By the following evening I could fly the ship. By the weekend I was trying to wo
 
 ## What was on the desk?
 
-The starting point was [8bitkick's BBC Micro emulator](https://github.com/8bitkick/rp2350-bbc-micro). The Presto already knew how to put a picture on the screen, read a card and talk to a keyboard. A menu lets you pick which of five computers to start. Only one runs at a time, so they can all use the same memory.
+[8bitkick's project](https://github.com/8bitkick/rp2350-bbc-micro) gave us a head start. We already had code to drive the Presto's display, read the memory card and talk to a keyboard. Our menu now lets you pick which of five computers to start. Only one runs at a time, so they can all use the same memory.
 
 My development computer was an Apple MacBook. Alongside it were two Prestos. I could do a lot of the testing on the Mac, but there was only one way to find out whether a four-inch Acorn was any use.
 
@@ -351,7 +353,7 @@ My first ambition was to fly *Elite* on an Archimedes. Having achieved that, I p
 
 In *Elite*, you buy cargo on one planet, fly to another system and try to sell it at a profit. Pirates take an interest. To save your progress you have to get home in one piece and fly through a slot in a rotating space station.
 
-[Elite Agent](https://github.com/andriodious/elite-agent) is a plug-in pilot. I'd already got it flying on the two BBC computers. I wanted to install it from the Presto's web page and change the pilot without having to reinstall the whole emulator. That meant I could leave the computer alone while I taught Jameson a little road sense.
+[8bitkick's original Elite Agent](https://github.com/8bitkick/elite-agent) was a plug-in pilot for the BBC Master. By now [our version](https://github.com/andriodious/elite-agent) could fly on either BBC. I wanted to give the A3000 the same treatment, installing the pilot from the Presto's web page so I could change it without reinstalling the whole emulator. That meant I could leave the computer alone while I taught Jameson a little road sense.
 
 One reserved area in the Presto's permanent memory holds a file containing three pilots. The Model B, Master and A3000 each pick out their own. The C64 and Spectrum ignore it. On the A3000, **Classic** is the default flying style. I used it as my yardstick while changing the way the pilot handled a fight.
 

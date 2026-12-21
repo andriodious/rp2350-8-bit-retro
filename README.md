@@ -4,6 +4,8 @@ Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC M
 
 The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It recreates one computer at a time, right down to the keyboard, display and sound. Once you've installed the software, all you need for a first play on the BBC Master is USB power. The games run on the Presto itself.
 
+[8bitkick and the contributors to **BBC Micro on the RP2350**](https://github.com/8bitkick/rp2350-bbc-micro) brought the BBC Model B and BBC Master 128 to the Presto. We put both BBCs on one menu and added support for the Commodore 64, ZX Spectrum 48K and Acorn A3000. [Full credits](CREDITS.md)
+
 **[Download v0.9.13](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
 
 <img src="presto-nimbus-elite.jpeg" alt="Pimoroni Presto running Elite with an original SteelSeries Nimbus controller" width="480">
@@ -91,7 +93,7 @@ With the card inserted and the BBC Master running, press **BOOT**, tap **NEXT** 
 
 ### Elite and the optional three-machine Agent
 
-*Elite* is a space trading and combat game. You start as Commander Jameson with a Cobra Mk III, 100 credits and a pressing need to learn how to dock. **Elite Agent** is an optional autopilot. It reads the running game and operates the controls to trade, fight, dock and save your commander.
+*Elite* is a space trading and combat game. You start as Commander Jameson with a Cobra Mk III, 100 credits and a pressing need to learn how to dock. [8bitkick's original Elite Agent](https://github.com/8bitkick/elite-agent) is an optional autopilot for the BBC Master. [Our version](https://github.com/andriodious/elite-agent) also flies on the Model B and A3000. It reads the running game and operates the controls to trade, fight, dock and save your commander.
 
 | Elite on the Archimedes | Ship equipment |
 |:---:|:---:|
@@ -284,7 +286,7 @@ for options and an explanation of the legacy build entry points.
 
 ## Status and contributions
 
-This project continues [8bitkick's BBC Micro project](https://github.com/8bitkick/rp2350-bbc-micro). The original project focuses on the BBC Micro. Its Git history, source notices and licences are retained here. The Model B uses beebjit, the Master uses Kieran Connell's kc-beeb integration, the C64 uses FRANK C64 and Frodo, and the Spectrum uses chips. See the [credits](CREDITS.md), [contribution guide](CONTRIBUTING.md) and [original README](UPSTREAM-README.md).
+We retain the Git history, source notices and licences from [8bitkick's BBC Micro and Master project](https://github.com/8bitkick/rp2350-bbc-micro). The Model B uses Chris Evans' beebjit and the Master uses Kieran Connell's kc-beeb. The C64 uses FRANK C64 and Frodo, and the Spectrum uses chips. See the [credits](CREDITS.md), [contribution guide](CONTRIBUTING.md) and [original README](UPSTREAM-README.md).
 
 The v0.9.13 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.13.md) describe the tests, known limits and checksums.
 
