@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as td:
  hashes=[]
  for enabled in (0,1):
   build=script.replace('c++ -std=c++20',f'c++ -DC64_RENDER_OVERLAP={enabled} -std=c++20')
-  build=build.replace('"$HOST/main.cpp"',shlex.quote(str(t/'main.cpp')))
+  build=build.replace("/tmp/c64host",str(t/"host"));build=build.replace('"$HOST/$TEST_SOURCE"',shlex.quote(str(t/'main.cpp')))
   (t/'build.sh').write_text(build)
   result=subprocess.run(['bash',str(t/'build.sh')],stdout=subprocess.PIPE,text=True,check=True)
   frames=[line for line in result.stdout.splitlines() if line.startswith('FRAME ')]

@@ -187,6 +187,8 @@ static bool mount(void) {
     return mounted;
 }
 
+bool presto_wifi_mount(void){return mount();}
+
 static bool is_disc_name(const char *name) {
     const char *dot = strrchr(name, '.');
 #if MACHINE_SPECTRUM
@@ -331,6 +333,10 @@ bool board_sd_load_disc(const char *want, bool start_title) {
         printf("DISC read failed: %s\n", name);
         return false;
     }
+#if MACHINE_C64 && BOARD_HAS_NET
+    extern void presto_media_loaded(void);
+    presto_media_loaded();
+#endif
     sd_persist_attach(name,ram,size);
     printf("DISC loaded %s (%u bytes)\n", name, (uint) size);
     return true;

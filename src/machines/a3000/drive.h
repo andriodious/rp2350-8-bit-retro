@@ -19,3 +19,13 @@ bool drive_writable(void);
 bool drive_saving(void);
 bool drive_commander_pending(void);
 void drive_committed(void);
+
+typedef bool (*HDReader)(uint32_t, uint8_t *, unsigned);
+bool hd_attach(HDReader, uint32_t);
+typedef bool (*HDWriter)(uint32_t, const uint8_t *, unsigned, bool);
+void hd_set_writer(HDWriter);
+bool hd_boot(void);
+extern unsigned hd_reads,hd_writes,hd_errors,hd_recoveries;
+bool hd_writable(void);
+
+uint32_t hd_capacity(void);

@@ -49,7 +49,10 @@ typedef struct {
  unsigned elite_media,elite_clips;
  // Desktop scheduler idle hint, enabled only after startup.
  unsigned draw_ok,search_ok,line_ok,desktop_idle,idle_at,idle_clock,idle_left,idle_steps;
+ // Number of key codes before each row of the standard ROM table.
+ uint8_t scan_keys[129];
 } Bus;
+enum { KEY_TABLE=0x039208e4 };
 enum { POINT_BYTES=50*4, DIVIDE_BYTES=353*4, TRACE_BYTES=0x864, ROTATION_OPS=71 };
 // Every guest RAM writer, including bulk helpers and host-side patches,
 // must notify this hook of its physical byte range before the next fetch.

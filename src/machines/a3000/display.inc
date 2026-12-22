@@ -107,7 +107,13 @@ bool arc_latch_menu(void){
     }
     return menu_frame || boot_frame;
 }
+#if PRESTO_USB_LAB
+// No out-of-line calls permitted in the LCD IRQ during flash writes.
+static inline __attribute__((always_inline)) int compose_row(unsigned y,void *dst,
+        unsigned boot_frame,bool menu_frame,unsigned desk_frame){
+#else
 static inline int scan_row(unsigned y,void*dst){
+#endif
     if(boot_frame){
         const uint32_t *boot_lut=palette[boot_frame];
         const uint32_t *line=fb[y];
@@ -176,7 +182,11 @@ static bool audio_ok;
 int arc_scan(unsigned y,void *dst){
     static unsigned total;
     unsigned start=time_us_32();
+#if PRESTO_USB_LAB
+    int result=compose_row(y,dst,boot_frame,menu_frame,desk_frame);
+#else
     int result=scan_row(y,dst);
+#endif
     total+=time_us_32()-start;
     atomic_store_explicit(&scan_us,total,memory_order_relaxed);
     return result;

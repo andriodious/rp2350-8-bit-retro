@@ -1,3 +1,6 @@
+#if PRESTO_MOUSE_POOL
+#include "mouse_pool.h"
+#endif
 #if MACHINE_BEEB && BEEBJIT_BANK_PROFILE
 #include "bank_profile.h"
 #endif
@@ -50,11 +53,16 @@
 char *api_buffer(size_t *size) {
     #if MACHINE_A3000
     static _Alignas(4) char s_buf[5120];
+#elif PRESTO_MOUSE_POOL
+    *size=MOUSE_REPLY_SIZE;
+    return (char *)(mouse_pool()+MOUSE_HID_SIZE+MOUSE_SCAN_SIZE+MOUSE_MAP_SIZE);
 #else
     static char s_buf[8192];
 #endif
+#if !PRESTO_MOUSE_POOL
     *size = sizeof s_buf;
     return s_buf;
+#endif
 }
 
 void api_reply(api_req_t *r, int code, const char *fmt, ...) {
@@ -160,6 +168,13 @@ static void cmd_command(api_req_t *r) {
     }
 }
 
+#if PRESTO_MOUSE_ROUTER
+#include "mouse_input.h"
+static void cmd_mouse(api_req_t *r) {
+    if (!r->args || !mouse_browser(r->args)) {api_error(r,400,"Invalid mouse sample");return;}
+    api_reply(r,200,"{}");
+}
+#endif
 #if MACHINE_A3000
 #include "a3000_api.inc"
 #else
@@ -853,6 +868,9 @@ static const api_cmd_t s_cmds[] = {
     {"tape/load", NULL, true, cmd_tape_load},
 #endif
 #if NIMBUS_TEST
+#if PRESTO_MOUSE_ROUTER
+    {"mouse",NULL,true,cmd_mouse},
+#endif
     {"bluetooth", NULL, true, cmd_bluetooth},
 #if BT_KEYBOARD_DISCOVERY
     {"keyboard/discovery", NULL, false, cmd_keyboard_discovery},

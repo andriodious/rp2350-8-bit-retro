@@ -207,6 +207,8 @@ DRESULT disk_ioctl(BYTE drive,BYTE cmd,void *buf){
 #endif
     return RES_OK;
 }
+bool presto_wifi_mount(void){return f_mount(&fs,"",1)==FR_OK;}
+
 unsigned sd_result;
 unsigned read_sd_rom(uint8_t *dest){
     uint8_t *block=boot_sector_buffer();
@@ -341,3 +343,46 @@ bool boot_replace_adf(const char *name,void (*poll)(void)){
     return !disc && !strcasecmp(name,"Elite.adf") && load_bank(name,poll,true);
 }
 #endif
+
+// Drive 4 is fixed at power-on. FatFs invalidates the handle on remount.
+// Never silently bind a running FileCore instance to a different card.
+static FIL hd_file;
+static bool hd_sd_read(uint32_t pos,uint8_t *dst,unsigned n){
+    UINT got=0;
+    adf_beat();
+    return !busy && pos<=f_size(&hd_file) && n<=f_size(&hd_file)-pos
+        && (f_tell(&hd_file)==pos || f_lseek(&hd_file,pos)==FR_OK)
+        && f_tell(&hd_file)==pos && f_read(&hd_file,dst,n,&got)==FR_OK && got==n;
+}
+#if defined(A3000_SD_PROMPT) || defined(HD_TEST_CID)
+static uint8_t hd_cid[16];
+static bool hd_same_card(void){
+    uint8_t now[16];
+    return sd_read_identity(now) && !memcmp(now,hd_cid,sizeof now);
+}
+#include "hd_journal.inc"
+#endif
+bool hd_boot(void){
+    hd_attach(NULL,0);
+    bool rw=false;
+#if defined(A3000_SD_PROMPT) || defined(HD_TEST_CID)
+    rw=sd_read_identity(hd_cid) &&
+       f_open(&hd_file,"hd4.img",FA_READ|FA_WRITE)==FR_OK;
+#endif
+    if(!rw && f_open(&hd_file,"hd4.img",FA_READ)!=FR_OK)return false;
+    if(!hd_attach(hd_sd_read,f_size(&hd_file))){f_close(&hd_file);return false;}
+#if defined(A3000_SD_PROMPT) || defined(HD_TEST_CID)
+    hd_staging=false;
+    FILINFO info;
+    FRESULT status=f_stat(HD_LOG,&info);
+    if(status!=FR_NO_FILE && (status!=FR_OK || !rw || !hd_replay(hd_capacity(),true))){
+        hd_errors++;
+        hd_attach(NULL,0);
+        f_close(&hd_file);
+        return false;
+    }
+    if(status==FR_OK)hd_recoveries++;
+    if(rw && hd_same_card())hd_set_writer(hd_sd_write);
+#endif
+    return true;
+}

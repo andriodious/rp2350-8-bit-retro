@@ -95,5 +95,8 @@ static const api_cmd_t s_cmds[]={
     {"sd",NULL,true,sd_arc},{"keys",NULL,true,keys_arc},
     {"pointer",NULL,true,pointer_arc},{"sound",NULL,true,sound_arc},{"ambient",NULL,true,ambient_arc},
     {"keyboard/discovery",NULL,false,discovery_arc},
+#if PRESTO_MOUSE_ROUTER
+    {"mouse",NULL,true,cmd_mouse},
+#endif
     {"bluetooth",NULL,true,bt_arc},{"boot",NULL,true,reset_arc}
 };

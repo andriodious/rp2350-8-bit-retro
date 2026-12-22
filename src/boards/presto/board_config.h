@@ -8,7 +8,16 @@
 
 #define BOARD_NAME "presto"
 // Reserved at the top of PSRAM; excluded from every machine allocator below.
-#if BOOT_STATUS_TRIAL
+// Leave the title list at the top of PSRAM. The 8-bit mouse builds
+// reserve a separate cold pool between that list and the status rows.
+#if PRESTO_MOUSE_POOL
+#define BOARD_MOUSE_BYTES (18u * 1024u)
+#else
+#define BOARD_MOUSE_BYTES 0u
+#endif
+#if PRESTO_MOUSE_POOL && (MACHINE_C64 || MACHINE_SPECTRUM || !BOOT_STATUS_TRIAL)
+#define BOARD_STATUS_BYTES (512u * 1024u + BOARD_MOUSE_BYTES)
+#elif BOOT_STATUS_TRIAL
 #define BOARD_STATUS_BYTES (512u * 1024u)
 #else
 #define BOARD_STATUS_BYTES 0u

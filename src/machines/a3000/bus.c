@@ -11,6 +11,22 @@ Bus *active;
 #include "pl_live.h"
 #include "pl_guest.inc"
 #endif
+// A zero final count disables the shortcut. The ROM is immutable after
+// reset. Other keyboard layouts continue to use the word-by-word scan.
+#ifdef __ARM_ARCH_8M_MAIN__
+__attribute__((noinline,section(".flashdata.init_scan")))
+#endif
+static void init_scan(Bus *b,volatile u32 *rom){
+    unsigned keys=0;
+    for(unsigned i=0;i<128;i++){
+        u32 row=rom[(KEY_TABLE-HIGH)/4-i];
+        while(row!=~0u){
+            if((row&255)>=128 || ++keys>255)return;
+            row=0xff000000u|(row>>8);
+        }
+        b->scan_keys[i+1]=keys;
+    }
+}
 void reset_bus(Bus *b,Arm *c,volatile u32 *ram,volatile u32 *rom,u32 size){
 #ifdef A3000_LIVE_LOG
     pl_shadow_finish(false,NULL);
@@ -96,6 +112,7 @@ void reset_bus(Bus *b,Arm *c,volatile u32 *ram,volatile u32 *rom,u32 size){
         rom[0x24b08/4]==0xe1a02512 && rom[0x24b0c/4]==0xe1b05fa2 && rom[0x24b10/4]==0x1a000005 &&
         rom[0x24b14/4]==0xe1843423 && rom[0x24b18/4]==0xeafffff3 && rom[0x24b1c/4]==0xe2811001 &&
         rom[0x24b20/4]==0xe3310080 && rom[0x24b24/4]==0x1affffef;
+    if(b->key_ok)init_scan(b,rom);
     // Check every ROM instruction on the buffered OS_BGet path and its vector literal.
     b->bget_ok=b->wimp && rom[0xa1c4/4]==0x7d8 &&
         rom[0x3290/4]==0xe92d4000 && rom[0x3294/4]==0xe3a0a00a &&
@@ -261,9 +278,11 @@ void bus_put(Arm *c,u32 a,u32 val,volatile u32 *ptr,bool byte){
 #include "poll.inc"
 // Group only complete idle intervals. Stop at the first boundary where
 // a device can change state. Use the normal 64-step path for queued input.
+// Head and tail are monotonic queue indices. XOR is zero exactly when empty.
+// Only the zero/nonzero result matters for signed mouse deltas.
 static __attribute__((noinline)) unsigned idle_chunk(Bus *b,unsigned budget){
     if(budget<128 || b->loop>=2048 || b->unmapped>128 || !b->live ||
-       b->head!=b->tail || b->poll || b->dx || b->dy ||
+       ((b->head^b->tail) | b->poll | (unsigned)b->dx | (unsigned)b->dy) ||
        (b->ioc[16]&b->ioc[24]) || (b->ioc[32]&b->ioc[40]) ||
        (b->ioc[48]&b->ioc[56]))return 64;
     unsigned limit=budget&~63u;
@@ -343,7 +362,11 @@ static inline __attribute__((always_inline)) void advance_slices(Arm *c,u32 budg
                 }else execute_v3(c,chunk);
             }
             budget-=chunk;
-            b->ticks+=chunk;service_input(b,chunk);sound_step(b,chunk);
+            b->ticks+=chunk;
+            // With no delayed byte, queued key, poll or motion, service_input is a no-op.
+            if(__builtin_expect(b->delay | (b->head^b->tail) | b->poll | (unsigned)b->dx | (unsigned)b->dy,0))
+                service_input(b,chunk);
+            sound_step(b,chunk);
             for(unsigned i=0;i<2;i++)if(b->running&(1u<<i)){
                 unsigned dt=chunk/4;
                 if(b->timer[i]<=dt){
@@ -377,9 +400,9 @@ void advance(Arm *c,u32 budget){
     advance_slices(c,budget,false);
 }
 int diagnostic(Bus *b,Arm *c,volatile u32 *ram){
-    static u32 d[256];
-    memcpy(d,diag_rom,sizeof diag_rom);
-    reset_bus(b,c,ram,d,sizeof d);
+    // The bus uses the same pointer type for RAM and ROM. bus_ptr only
+    // exposes ROM on reads, so the boot diagnostic can run in place.
+    reset_bus(b,c,ram,(volatile u32 *)diag_rom,sizeof diag_rom);
     advance(c,128);
     int ok=b->high==HIGH+64&&!b->overlay&&b->shift==13&&b->camwrites==1&&
         b->memwrites==2&&b->vidwrites==1&&b->ioc[24]==32&&c->exceptions==1&&

@@ -726,3 +726,11 @@ void machine_controller(unsigned port,uint16_t x,uint16_t y,unsigned directions,
     via_update_peripheral_b(bbc_get_sysvia(s_bbc),mask,fire?0:mask);
 }
 #endif
+
+#if PRESTO_MOUSE_ROUTER
+#include "mouse_input.h"
+extern void beeb_amx_input(struct via_struct*,MouseSample,bool);
+void machine_mouse(MouseSample s,bool active){
+    if(s_bbc)beeb_amx_input(bbc_get_uservia(s_bbc),s,active);
+}
+#endif

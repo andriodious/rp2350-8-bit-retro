@@ -94,7 +94,7 @@ static __attribute__((noinline)) unsigned alu_run(AluBlock *block,volatile u32 *
 // A short chain can cross a pair load, an aligned LDR/STR or a conditional
 // B. Stop before any unverified mapping or taken branch. Never run past a
 // store, which can invalidate the very next instruction via a RAM alias.
-static __attribute__((noinline)) unsigned alu_load(Arm *c,volatile u32 *v,u32 *p,
+static SMALL_RUN unsigned alu_load(Arm *c,volatile u32 *v,u32 *p,
                                                    u32 *pc,unsigned slots){
     unsigned left=(4096-(*pc&4095))/4,used=0;
     if((*p&3) || slots<=ALU_MIN || left<=ALU_MIN)return 0;

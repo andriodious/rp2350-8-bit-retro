@@ -23,6 +23,30 @@ static BOOT_ONLY void elite_boot_wait(unsigned count){
         if(!(count%5)){service();boot_connections();}
     }
 }
+// With drive 4 present the first icon is the hard disc. Only open the
+// adjacent floppy for a verified Elite application, with or without a plugin.
+// Leave the original floppy-only desktop sequence unchanged.
+static BOOT_ONLY bool open_boot_floppy(bool hard_disc){
+    if(hard_disc && (!elite_crc || strcasecmp(mounted,"Elite.adf") ||
+                     !elite_icon(112,240,0x379f4c4bu)))return false;
+    line(216,"OPENING DRIVE 0",7);
+    for(unsigned stage=0;stage<3;stage++){
+        if(hard_disc && stage==0){
+            machine.dx=2*(112-pointer_x(&machine));
+            machine.dy=4*(pointer_y(&machine)-238)+2; // Preserve the desktop half-pixel phase.
+        }else{
+            if(hard_disc && stage==1 &&
+               (pointer_x(&machine)<92 || pointer_x(&machine)>133 ||
+                pointer_y(&machine)<235 || pointer_y(&machine)>244 ||
+                !elite_icon(112,240,0x379f4c4bu)))return false;
+            trial(&machine,stage);
+        }
+        for(unsigned i=0;i<TEST_STEPS;i+=4000){
+            advance(&cpu,4000);service();boot_connections();
+        }
+    }
+    return true;
+}
 static BOOT_ONLY void boot_elite(void){
     if(!elite_crc || strcasecmp(mounted,"Elite.adf") ||
        !elite_icon(48,24,0x5ab5b25du))return;

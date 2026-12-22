@@ -50,7 +50,10 @@ int beeb_nula_request_output(struct render_struct* r){
  if(finish_scaler)finish_scaler();
  beeb_nula_diag_stage(2,0);
  if(!nula_fb_prepare(&fb,&ops) || !nula_fb_activate(&fb,&ops)){
-  nula_fb_release(&fb,&ops,classic);failed=true;
+  uint32_t (*packed)[61]=fb.packed;
+  nula_fb_release(&fb,&ops,classic);
+  fb.packed=packed;
+  failed=true;
   puts("#nula: RGB output unavailable; no SRAM fallback");return 0;
  }
  beeb_nula_diag_stage(3,0);
@@ -85,6 +88,20 @@ bool beeb_nula_output_row(uint32_t row,uint32_t* pixels){
  if(!enabled)return false;
  if(row<512){
   beeb_nula_diag_stage(5,row);
+  /* A complete row with the current palette can go straight to the
+   * packed cache. Partial spans and palette changes still use span().
+   * If encoding fails, expand this row once and publish RGB instead. */
+  if(pending_row<0 && palette_version==render_nula_test_version(renderer)){
+   const uint8_t* tags=render_nula_test_tags(renderer);
+   if(!nula_fb_write_packed(&fb,row>>1,pixels,tags,line.palette)){
+    nula_begin_row(&line);
+    nula_draw_tagged(&line,pixels,tags,80);
+    nula_fb_write_row(&fb,row>>1,line.row);
+   }
+   beeb_nula_diag_stage(6,row);
+   beeb_nula_diag_stage(7,row);
+   return true;
+  }
   span(renderer,(int32_t)row,pixels,80);
   beeb_nula_diag_stage(6,row);
   if(row_palette_changed || !nula_fb_write_packed(&fb,row>>1,pixels,render_nula_test_tags(renderer),line.palette))
@@ -103,6 +120,7 @@ bool beeb_nula_menu(bool active){
 }
 
 void beeb_nula_reset(void){
+ failed=false; /* Retry only across guest resets, never on every palette write. */
  if(!enabled)return;
  beebjit_wire_sync();
  pending_row=-1;

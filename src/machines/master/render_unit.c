@@ -139,6 +139,19 @@ static void panel_emit(struct render *r, uint32_t first, uint32_t count, int32_t
         const render_px *s = px + g * 32;
         uint32_t *o = out + g * 3;
 #define C(i) ((uint32_t)code[s[i]])
+        // A solid fill can still have different logical colour indices
+        // within one ULA byte. Reuse the six output nibbles only when
+        // all four eight-pixel groups contain identical source codes.
+        typedef uint32_t pixel_word __attribute__((may_alias));
+        const pixel_word *q = (const pixel_word *)s;
+        if (q[0] == q[2] && q[1] == q[3] && q[0] == q[4] &&
+            q[1] == q[5] && q[0] == q[6] && q[1] == q[7]) {
+            uint32_t six = C(0) | C(1) << 4 | C(2) << 8 | C(4) << 12 | C(5) << 16 | C(6) << 20;
+            o[0] = six | (six << 24);
+            o[1] = (six >> 8) | (six << 16);
+            o[2] = (six >> 16) | (six << 8);
+            continue;
+        }
         o[0] = C(0) | C(1) << 4 | C(2) << 8 | C(4) << 12 | C(5) << 16 | C(6) << 20 | C(8) << 24 | C(9) << 28;
         o[1] = C(10) | C(12) << 4 | C(13) << 8 | C(14) << 12 | C(16) << 16 | C(17) << 20 | C(18) << 24 | C(20) << 28;
         o[2] = C(21) | C(22) << 4 | C(24) << 8 | C(25) << 12 | C(26) << 16 | C(28) << 20 | C(29) << 24 | C(30) << 28;

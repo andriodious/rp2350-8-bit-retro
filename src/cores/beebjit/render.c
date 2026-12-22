@@ -1758,6 +1758,9 @@ render_render_bitmap_run(struct render_struct* p_render,
     if (p_render->is_clock_2MHz) {
       const struct render_character_2MHz* p_values =
           &p_render->p_render_table_2MHz->values[0];
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 4
+#endif
       for (i = 0; i < count; ++i) {
         p_dst[i] = p_values[p_data[i]].host_pixels[0];
       }
@@ -1766,6 +1769,9 @@ render_render_bitmap_run(struct render_struct* p_render,
     } else {
       const struct render_character_1MHz* p_values =
           &p_render->p_render_table_1MHz->values[0];
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 4
+#endif
       for (i = 0; i < count; ++i) {
         const struct render_character_1MHz* p_value = &p_values[p_data[i]];
         uint32_t w0 = p_value->first.host_pixels[0];

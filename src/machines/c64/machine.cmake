@@ -21,6 +21,19 @@ if(C64_FULL_1581)
     include(${TOP_DIR}/experiments/c64-1581/firmware/build.cmake)
 endif()
 
+set(C64_CPU_SOURCE "${FRANK}/CPUC64.cpp")
+if(PRESTO_MOUSE AND BT_KEYBOARD_CLASSIC AND BT_KEYBOARD_DISCOVERY)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${C64_CPU_SOURCE}")
+    file(READ "${C64_CPU_SOURCE}" cpu_source)
+    set(sid_read "return the_sid->ReadRegister(adr & 0x1f);")
+    string(FIND "${cpu_source}" "${sid_read}" sid_index)
+    if(sid_index EQUAL -1)
+        message(FATAL_ERROR "FRANK SID read hook changed")
+    endif()
+    string(REPLACE "${sid_read}" "{ unsigned r=adr&31; auto value=the_sid->ReadRegister(r); return (r==25||r==26)?c64_mouse_pot(r,the_cia1->PAOut(),value):value; }" cpu_source "${cpu_source}")
+    set(C64_CPU_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/mouse/CPUC64.cpp")
+    file(WRITE "${C64_CPU_SOURCE}" "extern \"C\" unsigned char c64_mouse_pot(unsigned,unsigned,unsigned);\n${cpu_source}")
+endif()
 option(C64_SRAM_VIDEO "Convert completed VIC lines from SRAM" OFF)
 option(C64_SRAM_CHIPS "Keep small C64 startup objects on chip" OFF)
 set(C64_VIC_SOURCE "${FRANK}/VIC.cpp")
@@ -49,7 +62,7 @@ endif()
 add_executable(presto_c64 main.cpp display.cpp memory.cpp disk_file.c t64.c crt.cpp
     ${FRANK}/rp2350/C64_rp2350.cpp ${FRANK}/rp2350/Prefs_rp2350.cpp
     ${FRANK}/rp2350/ROM_data.cpp ${FRANK}/rp2350/SID_rp2350.cpp
-    ${FRANK}/rp2350/Tape_stub.cpp ${FRANK}/CPUC64.cpp ${C64_VIC_SOURCE}
+    ${FRANK}/rp2350/Tape_stub.cpp ${C64_CPU_SOURCE} ${C64_VIC_SOURCE}
     ${FRANK}/CIA.cpp ${FRANK}/IEC.cpp ${FRANK}/Cartridge.cpp ${FRANK}/REU.cpp
     ${FRANK}/1541d64.cpp ${FRANK}/1541gcr.cpp ${FRANK}/CPU1541.cpp ${FRANK}/VIA.cpp)
 # Relative sources above are relative to the top-level source directory.

@@ -50,9 +50,9 @@ static union {
 } screen_store;
 #define fb screen_store.pixels
 #ifdef A3000_LIVE_LOG
-#define DIAG_VERSION "R50a-local"
+#define DIAG_VERSION "R52a-HD2"
 #else
-#define DIAG_VERSION "R50a-local-SD"
+#define DIAG_VERSION "R52a-HD2-SD"
 #endif
 PollPoint *arc_poll_buffer(void){return screen_store.run.points;}
 static const uint16_t *rows[481];
@@ -117,6 +117,9 @@ desktop_signature(const uint8_t *ram){
 
 static void service(void){
     tud_task();
+#if PRESTO_USB_LAB
+    if(live)return;
+#endif
     while(tud_cdc_available())(void)tud_cdc_read_char();
 }
 static unsigned next_log,boot_us,proof,paced_us;
@@ -256,9 +259,11 @@ static unsigned hist_next,hist_count;
 void arc_profile(api_req_t *r){
     api_reply(r,200,"{\"version\":\"" DIAG_VERSION "\",\"mhz\":%u,\"disc_crc\":\"%08x\","
         "\"faults\":%u,\"elite_clips\":%u,\"disc_errors\":%u,\"drop\":%u,\"stall\":%u,\"dma_late\":%u,"
+        "\"hd4\":{\"mounted\":%s,\"recovered\":%u,\"writable\":%s,\"reads\":%u,\"writes\":%u,\"errors\":%u},"
         "\"columns\":[\"host_us\",\"steps\",\"disc_reads\",\"mode13\"],\"samples\":[",
         clock_get_hz(clk_sys)/1000000u,disc_crc,machine.unmapped,machine.elite_clips,drive_errors,
-        drops,stalls,atomic_load(&audio_late));
+        drops,stalls,atomic_load(&audio_late),hd_capacity()?"true":"false",hd_recoveries,hd_writable()?"true":"false",
+        hd_reads,hd_writes,hd_errors);
     if(!r->json || !r->out)return;
     size_t pos=strlen(r->out);
     for(unsigned i=0;i<hist_count;i++){
@@ -272,6 +277,9 @@ void arc_profile(api_req_t *r){
     memcpy(r->out+pos,"]}",3);
 }
 
+#if PRESTO_USB_LAB
+#include "usb_lab.inc"
+#endif
 static void log_usb(const char *state,unsigned crc,unsigned sd,unsigned screen){
     unsigned now=time_us_32();
     if((int32_t)(now-next_log)<0)return;
@@ -339,6 +347,7 @@ void start_desktop(uint8_t *ram,size_t bytes,unsigned *crc_out,unsigned *sd_out,
     for(unsigned i=0;i<RAM_SIZE;i+=4096){memset(ram+i,0,4096);service();}
     line(216,"CHECKING ADF...",7);
     boot_floppy();
+    bool hard_disc=hd_boot();
     line(99,"",7);
     reset_bus(&machine,&cpu,(u32*)ram,(u32*)rom,size);
     boot_connections();
@@ -369,18 +378,12 @@ void start_desktop(uint8_t *ram,size_t bytes,unsigned *crc_out,unsigned *sd_out,
     if(!match){line(216,"DESKTOP CHECK FAILED",4);wait_here("TRACE_STOP",crc,sd,screen);}
     machine.live=1;
     if(adf){
-        line(216,"OPENING DRIVE 0",7);
         unsigned begin=machine.ticks;
         apps_start=time_us_32();
-        for(unsigned stage=0;stage<3;stage++){
-            trial(&machine,stage);
-            for(unsigned i=0;i<TEST_STEPS;i+=4000){
-                advance(&cpu,4000);service();boot_connections();
-            }
-        }
+        bool opened=open_boot_floppy(hard_disc);
         drive_us=time_us_32()-apps_start;
         drive_steps=machine.ticks-begin;
-        boot_elite();
+        if(opened)boot_elite();
         launch_steps=machine.ticks-begin-drive_steps;
         apps_us=time_us_32()-apps_start;
     }
@@ -460,6 +463,9 @@ int main(void){
             ht_beat0++;
 #endif
             serviced=now;service();net_poll();radio_poll();
+#if PRESTO_USB_LAB
+            lab_poll();
+#endif
             log_usb("LIVE",crc,sd,screen);
             now=time_us_32();
         }

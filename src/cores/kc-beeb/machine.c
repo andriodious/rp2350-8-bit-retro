@@ -42,6 +42,12 @@
 
 #include "machine.h"
 #include "via.c"
+#if PRESTO_MOUSE_ROUTER
+void master_mouse_edges(struct via *v,unsigned edges) {
+    if(edges&16){via_set_cb1(v,1);via_set_cb1(v,0);via_set_cb1(v,1);}
+    if(edges&8){via_set_cb2(v,1);via_set_cb2(v,0);via_set_cb2(v,1);}
+}
+#endif
 
 #define INLINE static inline __attribute__((always_inline))
 
@@ -1453,6 +1459,10 @@ static void machine_cpu_sync_write(struct cpu6502 *cpu);
 #define CPU6502_IO_WR(cpu, addr, v) machine_io_wr(cpu, addr, v)
 #define CPU6502_CODE_ATTR MACHINE_CODE_ATTR
 #define CPU6502_CMOS_ONLY 1   // the Master's 65C12
+// Both machine sync paths append the line level to bit 0 whenever
+// they update irq_line, so the history already covers an asserted line.
+#define CPU6502_IRQ_RECENT(c) ((c)->irq_hist & 0x1f)
+#define CPU6502_FIXED_RAM(c) (((struct machine *)(c)->m)->ram)
 #include "cpu6502.c"
 
 // Out of line: it runs at events, not per instruction, and the core's

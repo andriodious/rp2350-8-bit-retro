@@ -50,6 +50,9 @@
 #ifndef CPU6502_TRACE
 #define CPU6502_TRACE(cpu) ((void)0)
 #endif
+#ifndef CPU6502_IRQ_RECENT
+#define CPU6502_IRQ_RECENT(c) ((c)->irq_line || ((c)->irq_hist & 0x1f))
+#endif
 #ifndef CPU6502_TRACE_IRQ
 #define CPU6502_TRACE_IRQ(cpu, nmi) ((void)0)
 #endif
@@ -76,6 +79,14 @@ INLINE void cycle(struct cpu6502 *cpu)
 
 INLINE uint8_t rd(struct cpu6502 *cpu, uint16_t addr)
 {
+#ifdef CPU6502_FIXED_RAM
+    // Both Master views map the bottom 12 KiB to the same RAM. Only
+    // specialise statically bounded accesses, without a runtime branch.
+    if (__builtin_constant_p(addr < 0x3000) && addr < 0x3000) {
+        cycle(cpu);
+        return CPU6502_FIXED_RAM(cpu)[addr];
+    }
+#endif
     uint8_t *p = cpu->rd_tab[addr >> 8];
     if (__builtin_expect(p != 0, 1)) {
         cycle(cpu);
@@ -90,6 +101,20 @@ INLINE uint8_t rd(struct cpu6502 *cpu, uint16_t addr)
 // after each storing instruction, so the fetches since then see this byte.
 INLINE void wr_cycle(struct cpu6502 *cpu, uint16_t addr, uint8_t v, int data)
 {
+#ifdef CPU6502_FIXED_RAM
+    if (__builtin_constant_p(addr < 0x3000) && addr < 0x3000) {
+        cycle(cpu);
+        // The CRTC can fetch low RAM too. Preserve the normal write order.
+        if (addr >= cpu->wlo && addr <= cpu->whi) {
+            CPU6502_SYNC_WRITE(cpu);
+        }
+        CPU6502_FIXED_RAM(cpu)[addr] = v;
+        if (data) {
+            cpu->last_wr = cpu->cyc;
+        }
+        return;
+    }
+#endif
     uint8_t *p = cpu->wr_tab[addr >> 8];
     if (__builtin_expect(p != 0, 1)) {
         cycle(cpu);
@@ -704,7 +729,7 @@ uint64_t CPU6502_FN(cpu6502_run)(struct cpu6502 *cpu_in, uint64_t until)
     cpu6502_set_sync_due(cpu, cpu->sync_due);
     for (;;) {
         // One test per instruction: the end of the run or the sync point.
-        if ((int32_t)(cpu->cyc - cpu->stop) >= 0) {
+        if (__builtin_expect((int32_t)(cpu->cyc - cpu->stop) >= 0, 0)) {
             if ((int32_t)(cpu->cyc - end) >= 0) {
                 break;
             }
@@ -717,7 +742,10 @@ uint64_t CPU6502_FN(cpu6502_run)(struct cpu6502 *cpu_in, uint64_t until)
         // high or was within the last five cycles of the history (bit 4
         // after a two-cycle stretch), and take_interrupt brings it up to
         // date before deciding.
-        if ((cpu->nmi_pending || ((cpu->irq_line || (cpu->irq_hist & 0x1f)) && !cpu->i_poll)) && take_interrupt(cpu)) {
+        // Test both sources together before consulting the IRQ mask.
+        // A pending NMI must still be polled even when IRQs are masked.
+        if (__builtin_expect(cpu->nmi_pending | CPU6502_IRQ_RECENT(cpu), 0) &&
+            (cpu->nmi_pending || !cpu->i_poll) && take_interrupt(cpu)) {
             continue;
         }
 

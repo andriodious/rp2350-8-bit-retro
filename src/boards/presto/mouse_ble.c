@@ -2,7 +2,18 @@
 // A3000 Bluetooth LE central. The caller validates the discovery selection.
 // Keep all state transitions on the existing BTstack polling core.
 #include "mouse_ble.h"
+#if MACHINE_A3000
 #include "arc_bt_memory.h"
+#define BLE_MAP (board_psram() + ARC_BLE_OFFSET)
+#elif PRESTO_MOUSE_POOL
+#include "mouse_pool.h"
+#define BLE_MAP (mouse_pool()+MOUSE_HID_SIZE+MOUSE_SCAN_SIZE)
+#define ARC_BLE_BYTES MOUSE_MAP_SIZE
+#else
+enum { ARC_BLE_BYTES=4096 };
+static uint8_t report_map_buffer[ARC_BLE_BYTES];
+#define BLE_MAP report_map_buffer
+#endif
 #include "btstack_tlv.h"
 #include "mouse_bond_store.h"
 #include "pico/time.h"
@@ -315,7 +326,7 @@ void mouse_ble_init(void) {
     sm_set_authentication_requirements(SM_AUTHREQ_BONDING);
 #endif
     gatt_client_init();
-    hids_client_init(board_psram() + ARC_BLE_OFFSET, ARC_BLE_BYTES);
+    hids_client_init(BLE_MAP, ARC_BLE_BYTES);
     hci_reg.callback = hci_event;
     hci_add_event_handler(&hci_reg);
     sm_reg.callback = security_event;

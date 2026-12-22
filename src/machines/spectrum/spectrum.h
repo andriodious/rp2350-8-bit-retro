@@ -35,3 +35,7 @@ const char *spectrum_tape_state(void);
 const char *spectrum_tape_error(void);
 uint32_t spectrum_tape_block(void);
 uint32_t spectrum_tape_blocks(void);
+
+bool spectrum_is_128(void);
+unsigned spectrum_paging(void);
+void spectrum_frame_slice(unsigned index);

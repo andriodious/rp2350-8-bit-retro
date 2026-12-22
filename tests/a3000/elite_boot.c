@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Standalone RISC OS 3.11 startup with the original ADF or a local save overlay.
 #include <assert.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -28,6 +29,10 @@ static uint8_t guest(unsigned a){
     int pp=machine.map[a>>sh];assert(pp>=0);
     return ((uint8_t*)ram)[(((unsigned)pp<<sh)|(a&((1u<<sh)-1)))&(RAM_SIZE-1)];
 }
+static FILE *hd;
+static bool read_hd(uint32_t offset,uint8_t *buf,unsigned n){
+    return !fseek(hd,offset,SEEK_SET) && fread(buf,1,n,hd)==n;
+}
 int main(int argc,char **argv){
     assert(argc==3 || argc==4);
     FILE *f=fopen(argv[1],"rb");assert(f&&fread(rom,1,sizeof rom,f)==ROM_SIZE);fclose(f);
@@ -41,10 +46,27 @@ int main(int argc,char **argv){
     u32 before=crc(first,sizeof first);
     assert(crc(first+4096,0x47c00)==0xcf2e49e1u);
     reset_bus(&machine,&cpu,ram,rom,ROM_SIZE);assert(argc==4?mount_floppy_rw(first):mount_floppy(first));
+    const char *path=getenv("A3000_HD4");
+    if(path && *path){
+        hd=fopen(path,"rb");assert(hd && !fseek(hd,0,SEEK_END));
+        assert(hd_attach(read_hd,ftell(hd)));
+    }
     clock_set(1797508800u);clock_poll(&machine);
     for(unsigned i=0;i<START_STEPS;i+=4000)advance(&cpu,4000);
     machine.live=1;
-    for(unsigned i=0;i<3;i++){trial(&machine,i);for(int j=0;j<1000;j++)advance(&cpu,4000);}
+    unsigned initial=machine.tail,reads=hd_reads;
+    if(hd){
+        assert(reads && hd_capacity());
+        assert(!open_boot_floppy(true)); // no valid Elite signature
+        elite_crc=0x156d7bd6u;
+        strcpy(mounted,"Other.adf");assert(!open_boot_floppy(true));
+        strcpy(mounted,"eLiTe.AdF");
+        ram[240*80+14]^=1;assert(!open_boot_floppy(true));ram[240*80+14]^=1;
+        assert(machine.tail==initial && !drive_reads && hd_reads==reads);
+    }
+    assert(open_boot_floppy(hd!=NULL));
+    assert(machine.tail==initial+2 && drive_reads && hd_reads==reads);
+    elite_crc=0;
     unsigned tail=machine.tail;
     boot_elite();assert(machine.tail==tail);
     elite_crc=0x156d7bd6u;
@@ -63,5 +85,7 @@ int main(int argc,char **argv){
     assert(h==0x4f1a1293 && !guest(0x654b8) && !guest(0x65910));
     assert(guest(0x651d8)==128 && guest(0x651d9)==2);
     assert(!jameson_reads && crc(first,sizeof first)==before);
+    assert(!hd_errors && !hd_writes);
+    if(hd){assert(hd_capacity());fclose(hd);printf("HD4 attached, %u reads, no writes or errors. ",hd_reads);}
     printf("Elite %08x reached title, no commander load or writes\n",before);
 }

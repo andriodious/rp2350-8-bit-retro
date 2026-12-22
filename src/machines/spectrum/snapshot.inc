@@ -9,6 +9,11 @@ static bool z80_unpack(const uint8_t *src,uint32_t size,uint8_t *dst,uint32_t co
  }
  return o==count;
 }
+// The same mode number can identify different models in v2 and v3.
+// Only call after validating the extended header length.
+static bool banked_z80(const uint8_t *p){
+ return !word(p+6) && p[34]==(word(p+30)==23?3:4);
+}
 static bool z80_pages(const uint8_t *p,uint32_t n,bool write){
  uint16_t pc=word(p+6);uint32_t off=30;uint8_t flags=p[12]==255?1:p[12];
  if(pc){
@@ -21,23 +26,30 @@ static bool z80_pages(const uint8_t *p,uint32_t n,bool write){
  if(n<32)return false;
  uint32_t ext=word(p+30);if((ext!=23&&ext!=54&&ext!=55)||ext>n-32)return false;
  uint8_t mode=p[34];
- // Accept 48K, inactive Interface 1, or inactive MGT. Reject paged peripherals/16K/128K.
- if((mode!=0&&mode!=1&&!(ext>=54&&mode==3))||p[36]||(p[37]&128)||(ext>=54&&(p[59]||p[60])))return false;
+ bool banked=banked_z80(p);
+ if((!banked&&mode!=0&&mode!=1&&!(ext>=54&&mode==3))||p[36]||(p[37]&128)||(ext>=54&&(p[59]||p[60])))return false;
  off=32+ext;unsigned seen=0;
  while(off<n){if(n-off<3)return false;uint32_t len=word(p+off);uint8_t page=p[off+2];off+=3;
   bool raw=len==65535;if(raw)len=16384;if(len>n-off)return false;
-  int bank=page==8?0:page==4?1:page==5?2:-1;
+  int bank=banked?(page>=3&&page<=10?page-3:-1):page==8?0:page==4?1:page==5?2:-1;
   if(bank<0||(seen&(1u<<bank)))return false;
   seen|=1u<<bank;
-  uint8_t *dst=write?address_space+16384*(bank+1):NULL;
+  uint8_t *dst=write?zx.ram[bank]:NULL;
   if(raw){if(dst)memcpy(dst,p+off,len);}else if(!z80_unpack(p+off,len,dst,16384))return false;
   off+=len;
  }
- return seen==7;
+ return seen==(banked?255u:7u);
 }
 bool spectrum_load_z80(const uint8_t *p,uint32_t n){
  if(!p||n<30||(p[29]&3)>2||!z80_pages(p,n,false))return false;
- memset(&tape,0,sizeof tape);autoload_us=0;zx_reset(&zx);web_joystick=controller_joystick=0;z80_pages(p,n,true);
+ memset(&tape,0,sizeof tape);autoload_us=0;bool banked=banked_z80(p);
+ reset_model(banked);
+ z80_pages(p,n,true);
+ if(banked){
+  _zx_update_memory_map_zx128(&zx,p[35]);
+  for(unsigned r=0;r<16;r++)ay38910_set_register(&zx.ay,r,p[39+r]);
+  ay38910_set_addr_latch(&zx.ay,p[38]);
+ }
  z80_t *c=&zx.cpu;
  c->a=p[0];c->f=p[1];c->bc=word(p+2);c->hl=word(p+4);c->sp=word(p+8);
  c->i=p[10];uint8_t flags=p[12]==255?1:p[12];c->r=(p[11]&127)|((flags&1)<<7);
@@ -49,8 +61,12 @@ bool spectrum_load_z80(const uint8_t *p,uint32_t n){
 bool spectrum_load_image(const char *name,const uint8_t *p,uint32_t n){
  const char *ext=name?strrchr(name,'.'):NULL;media_error=NULL;
  if(!ext){media_error="Expected .sna, .z80, .tap or .tzx";return false;}
- if(!strcasecmp(ext,".sna"))return spectrum_load_sna(p,n);
- if(!strcasecmp(ext,".z80")){bool ok=spectrum_load_z80(p,n);if(!ok)media_error="Invalid or unsupported Z80 snapshot (48K only)";return ok;}
+ if(!strcasecmp(ext,".sna")){
+  bool ok=spectrum_load_sna(p,n);
+  if(!ok)media_error="Invalid or unsupported SNA snapshot (48K or standard 128K)";
+  return ok;
+ }
+ if(!strcasecmp(ext,".z80")){bool ok=spectrum_load_z80(p,n);if(!ok)media_error="Invalid or unsupported Z80 snapshot (48K or standard 128K)";return ok;}
  bool tzx=!strcasecmp(ext,".tzx");
  if(!tzx&&strcasecmp(ext,".tap")){media_error="Expected .sna, .z80, .tap or .tzx";return false;}
  uint32_t blocks;

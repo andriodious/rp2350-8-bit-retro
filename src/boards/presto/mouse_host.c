@@ -412,3 +412,7 @@ void mouse_host_json(char *out,size_t size){
         le_selected?"BLE":"Classic",!ready?"starting":s.connected?"connected":s.connecting?"connecting":"idle",s.address,
         s.remembered?"true":"false",enabled?"true":"false",reports,error,invalid,dropped,storage,session);
 }
+
+#if PRESTO_MOUSE_ROUTER
+#include "mouse_router.inc"
+#endif

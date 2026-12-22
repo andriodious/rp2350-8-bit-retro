@@ -73,6 +73,9 @@ uint32_t c64_sid_state_size(void){return 1476;}
 bool c64_sid_state_in_sram(void){return true;}
 
 static void reset_audio(void){
+#ifdef GAP_BLEND
+ last_signal=blend_from=blend_left=0;in_gap=false;
+#endif
  memset(ring,0,sizeof ring);memset(buffers,0,sizeof buffers);head=tail=0;
 #ifndef AUDIO_NO_COUNTERS
  produced=blocks=underruns=0;
@@ -188,9 +191,38 @@ static void test_ring(void){
   fill(out);for(unsigned i=0;i<B;i++)check_word(out[i],expected_level(b*B+i,1,true,false));
  }
  assert(head==tail);CHECK_COUNTERS(underruns==0);fill(out);CHECK_COUNTERS(underruns==B);
- for(unsigned i=0;i<B;i++)check_word(out[i],512);
+ unsigned first=0;
+#ifdef GAP_BLEND
+ first=GAP_BLEND-1;
+#endif
+ for(unsigned i=first;i<B;i++)check_word(out[i],512);
  assert(audio_ring_size()==N*sizeof(int16_t));
 }
+
+#ifdef GAP_BLEND
+static void test_starvation(void){
+ uint32_t out[B];
+ for(int sign=-1;sign<=1;sign+=2)for(unsigned gap=1;gap<=B;gap++){
+  reset_audio();audio_set(1,100);output_gain=RAMP_SAMPLES;quiet_samples=0;
+  for(unsigned i=0;i<2*B-gap;i++)sid_add_sample(sign*30000,sign*30000);
+  fill(out);int prev=out[B-1]&65535;
+  assert(prev==(sign>0?1023:0));
+  fill(out);
+  for(unsigned i=B-gap;i<B;i++){
+   int v=out[i]&65535;check_word(out[i],v);
+   assert(abs(v-prev)<=16);prev=v;
+  }
+  if(gap>=GAP_BLEND)assert(prev==512);
+  for(unsigned i=0;i<B;i++)sid_add_sample(-sign*30000,-sign*30000);
+  fill(out);
+  for(unsigned i=0;i<B;i++){
+   int v=out[i]&65535;assert(abs(v-prev)<=32);prev=v;
+   if(i>=GAP_BLEND-1)assert(v==(sign>0?0:1023));
+  }
+  assert(head==tail && underruns==gap);
+ }
+}
+#endif
 
 static void test_init_and_irq(void){
  reset_audio();audio_init();assert(initialized&&pwm_enabled&&irq_handler==irq_audio&&busy[2]);
@@ -316,6 +348,9 @@ static void test_clock_fraction(void){
 #endif
 int main(void){
  test_pcm();test_ring();test_init_and_irq();
+#ifdef GAP_BLEND
+ test_starvation();
+#endif
 #if HAS_AUDIO_CLOCK_FRACTION
  test_clock_fraction();
 #endif

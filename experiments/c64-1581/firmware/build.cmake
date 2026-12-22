@@ -1,5 +1,6 @@
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${TOP_DIR}/experiments/c64-1581/firmware/prepare.py
+    ${TOP_DIR}/experiments/c64-1581/firmware/presto-core.patch
     ${TOP_DIR}/experiments/c64-1581/firmware/lib.rs
     ${TOP_DIR}/experiments/c64-1581/portable/profile.rs
     ${TOP_DIR}/experiments/c64-1581/portable/serial_wait.rs

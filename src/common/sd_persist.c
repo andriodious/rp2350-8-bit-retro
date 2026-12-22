@@ -12,6 +12,9 @@ static uint64_t quiet_since, retry_at;
 static unsigned commits;
 static bool failed;
 static uint32_t hash(const uint8_t *p,uint32_t n){uint32_t h=2166136261u;while(n--)h=(h^*p++)*16777619u;return h;}
+#if PRESTO_USB_LAB
+bool lab_sd_pending(void){return name[0] && (failed || saved_writes!=machine_drive_writes());}
+#endif
 void sd_persist_detach(void){name[0]=0;failed=false;commits=0;}
 void sd_persist_attach(const char *n,const uint8_t *p,uint32_t size){
     sd_persist_detach();

@@ -7,6 +7,7 @@ set(PICO_PLATFORM rp2350)
 list(APPEND PICO_BOARD_HEADER_DIRS ${BOARD_DIR})
 include(${ROOT}/pico_sdk_import.cmake)
 project(a3000 C CXX ASM)
+include(../../common/usb_lab.cmake)
 pico_sdk_init()
 set(WEB ${COMMON}/api/web/index.html)
 add_custom_command(OUTPUT web.c arc_targets.inc keyboard.inc a3000.html
@@ -46,11 +47,15 @@ if(A3000_PILOTLOG)
 endif()
 pico_enable_stdio_uart(a3000 0)
 pico_set_program_name(a3000 "8bitretro Acorn A3000")
+option(A3000_PRECISE_PWM "Trial 4256-count PWM with 266 MHz system clock" OFF)
+if(A3000_PRECISE_PWM)
+    set_source_files_properties(audio.c PROPERTIES COMPILE_DEFINITIONS A3000_PRECISE_PWM=1)
+endif()
 option(A3000_TEST_266 "Experimental 266 MHz A3000 build" OFF)
 if(A3000_TEST_266)
     target_compile_definitions(a3000 PRIVATE A3000_TEST_266=1)
 endif()
-target_compile_definitions(a3000 PRIVATE MACHINE_A3000=1 A3000_SD_PROMPT=1 WEBDIAG=1 ARC_LCD=1 BOOT_STATUS_TRIAL=1 AUDIO_OUT=1 DISKS=1 BT_MOUSE_BLE=1 BT_MOUSE_CLASSIC=1 BT_KEYBOARD_CLASSIC=1 BT_KEYBOARD_DISCOVERY=1 NIMBUS_TEST=1 PICO_STACK_SIZE=4096 PRESTO_NULA_DISPLAY_EXPERIMENT=1)
+target_compile_definitions(a3000 PRIVATE MACHINE_A3000=1 A3000_SD_PROMPT=1 WEBDIAG=1 ARC_LCD=1 BOOT_STATUS_TRIAL=1 AUDIO_OUT=1 DISKS=1 PRESTO_MOUSE_ROUTER=1 BT_MOUSE_BLE=1 BT_MOUSE_CLASSIC=1 BT_KEYBOARD_CLASSIC=1 BT_KEYBOARD_DISCOVERY=1 NIMBUS_TEST=1 PICO_STACK_SIZE=4096 PRESTO_NULA_DISPLAY_EXPERIMENT=1)
 # Match common.cmake. The shared HTTP and SD handlers check for NULL.
 target_compile_definitions(a3000 PRIVATE PICO_MALLOC_PANIC=0)
 target_compile_options(a3000 PRIVATE -Os)
@@ -64,12 +69,26 @@ string(REPLACE "EXCLUDE_FILE(*libgcc.a:" "EXCLUDE_FILE(*arm2.c.o* *bus.c.o* *mai
 string(REPLACE "*(EXCLUDE_FILE(*arm2.c.o*" "*arm2.c.o(.text.alu_compile* .text.invalidate .text.set_status .text.link_edges)\n        *bus.c.o(.text.reset_bus .text.diagnostic)\n        *main.c.o(.text.panel_text .text.prepare_boot_logo .text.log_usb .text.boot_text .text.boot_connections .text.line .text.arc_gesture .text.arc_profile .text.board_sd_load_disc .text.insert_sd .text.insert_media* .text.wait_here .text.aim .text.arc_present .text.web_key .text.web_pointer .text.api_touch_keys .text.release_web .text.pressed)\n        *audio.c.o(.text.audio_start)\n        *(EXCLUDE_FILE(*arm2.c.o*" layout "${layout}")
 # The bus.c.o wildcard also matches cybt_shared_bus.c.o. Keep the
 # Bluetooth image, diagnostic ROM, boot font and status strings in flash, preserving live code placement.
-string(REPLACE ".rodata : {" ".rodata : {\n        *(.rodata.cyw43_btfw_43439)\n        *main.c.o(.rodata.glyphs .rodata.alphabet .rodata.*str1.*)\n        *bus.c.o(.rodata.diag_rom)" layout "${layout}")
+string(REPLACE ".rodata : {" ".rodata : {\n        *(.rodata.cyw43_btfw_43439)\n        *main.c.o(.rodata.colours.* .rodata.glyphs .rodata.alphabet .rodata.*str1.*)\n        *bus.c.o(.rodata.diag_rom .rodata.code.* .rodata.path.*)" layout "${layout}")
+# The only user of libgcc's soft double conversion object is fpow_1
+# in flash. Leave the runtime integer division and IRQ helpers in SRAM.
+string(REPLACE "*arm2.c.o(.text.alu_compile*" "*libgcc.a:_arm_addsubdf3.o(.text)\n        *arm2.c.o(.text.alu_compile*" layout "${layout}")
+# Keep infrequent short division and the indexed, sample and vertex
+# recognisers in flash. The three execution loops stay in SRAM.
 # Pay for the edge walkers with cold exception, startup and RISC OS
 # helpers. Keep the decoder, mixer, renderer and interrupt paths in SRAM.
 string(REPLACE ".text.invalidate .text.set_status"
-    ".text.invalidate .text.invalidate.* .text.rom_cache_init .text.elite_edge .text.supervisor_span .text.enter_get .text.leave_get .text.buffered_get .text.desktop_swi .text.clip_entry_run .text.set_status"
+    ".text.invalidate .text.invalidate.* .text.short_divide .text.indexed_decode .text.sample_decode .text.vertex_decode .text.rom_cache_init .text.elite_edge .text.supervisor_span .text.enter_get .text.leave_get .text.buffered_get .text.desktop_swi .text.clip_entry_run .text.set_status"
     layout "${layout}")
+# Keep the oscillator, keyboard scan and sprite loops in SRAM. The two
+# infrequent Elite operations and their opcode signatures can use XIP.
+# The ROM search, file and guest-save helpers already run from flash.
+string(REPLACE ".text.clip_entry_run .text.set_status"
+    ".text.clip_entry_run .text.search_ptr .text.clear_strips* .text.gradient_divide* .rodata.pattern.* .rodata.entry.* .text.set_status"
+    layout "${layout}")
+# The SDK Bluetooth transport also ends in bus.c.o. Keep ordinary SDK
+# code with the rest of the radio stack. Explicit SRAM sections are unaffected.
+string(REPLACE "*main.c.o(.text.panel_text" "*cybt_shared_bus.c.o(.text*)\n        *main.c.o(.text.panel_text" layout "${layout}")
 # Avoid accidentally copying lwIP mdns_domain.c.o with the main.c.o wildcard.
 string(REPLACE "*main.c.o(.text.panel_text" "*mdns_domain.c.o(.text*)\n        *main.c.o(.text.panel_text" layout "${layout}")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld" "${layout}")

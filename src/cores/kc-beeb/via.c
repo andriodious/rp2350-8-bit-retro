@@ -130,7 +130,7 @@ VIA_API uint8_t via_read(struct via *via, uint8_t reg)
     uint8_t v;
     switch (reg & 0xf) {
     case VIA_ORB:
-        via_clear(via, VIA_INT_CB1 | VIA_INT_CB2);
+        via_clear(via, VIA_INT_CB1 | ((via->pcr & 0xa0)==0x20 ? 0 : VIA_INT_CB2));
         v = (via->orb & via->ddrb);
         v |= ((via->acr & 0x02) ? via->irb : via_port_b(via)) & ~via->ddrb;
         if (via->acr & 0x80) {
@@ -176,7 +176,7 @@ VIA_API void via_write(struct via *via, uint8_t reg, uint8_t val)
     switch (reg & 0xf) {
     case VIA_ORB:
         via->orb = val;
-        via_clear(via, VIA_INT_CB1 | VIA_INT_CB2);
+        via_clear(via, VIA_INT_CB1 | ((via->pcr & 0xa0)==0x20 ? 0 : VIA_INT_CB2));
         via_port_changed(via, 1);
         break;
     case VIA_ORA:

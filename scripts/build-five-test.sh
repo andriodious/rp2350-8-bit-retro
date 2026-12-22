@@ -5,7 +5,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 out=${1:-build-five-test}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-export A3000_CMAKE_ARGS="-DA3000_TEST_266=ON -DA3000_HANG_TRAP=ON -DA3000_PILOTLOG=ON -DA3000_LIVE_LOG=ON"
+export A3000_CMAKE_ARGS="-DA3000_TEST_266=ON -DA3000_PRECISE_PWM=ON -DA3000_HANG_TRAP=ON -DA3000_PILOTLOG=ON -DA3000_LIVE_LOG=ON"
 export SOURCE_DATE_EPOCH=1797648600
 # R50a carries the SDK binary-info date of 21 December 2026.
 export A3000_SOURCE_DATE_EPOCH=1797854400

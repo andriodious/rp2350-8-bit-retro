@@ -53,6 +53,20 @@ extern const uint8_t disc_image[];
 extern const uint32_t disc_image_size;
 
 static struct machine s_machine;
+#if PRESTO_MOUSE_ROUTER
+#include "mouse_ports.h"
+extern void master_mouse_edges(struct via *,unsigned);
+static Amx amx;
+static uint64_t next_edge;
+static void master_mouse_pins(struct via *v){
+    v->peripheral_b=(v->peripheral_b&0x1c)|(amx.pins&0xe3);
+}
+void machine_mouse(MouseSample s,bool active){
+    if(!active&&!amx.live)return;
+    amx_add(&amx,s,active);
+    master_mouse_pins(&s_machine.usrvia);
+}
+#endif
 static struct vstream s_stream;
 
 // ---- Memory: PSRAM at 0x11000000, handed out from the bottom ----
@@ -462,6 +476,17 @@ static void run(void)
             target = m->cpu.cycles + (uint64_t)room;
         }
         uint64_t b0 = time_us_64();
+#if PRESTO_MOUSE_ROUTER
+        if(amx.x||amx.y){
+            if(next_edge<=m->cpu.cycles||next_edge>m->cpu.cycles+1000){
+                unsigned edges=amx_step(&amx,m->usrvia.ifr,m->usrvia.pcr);
+                master_mouse_pins(&m->usrvia);
+                master_mouse_edges(&m->usrvia,edges);
+                next_edge=m->cpu.cycles+1000;
+            }
+            if(target>next_edge)target=next_edge;
+        }
+#endif
         machine_run(m, target);
         busy += time_us_64() - b0;
         __sev();

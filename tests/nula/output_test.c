@@ -28,9 +28,9 @@ int main(int argc,char** argv){
  assert(!allocations && !switches);
  if(argc>1){
   fail_alloc=1;assert(!beeb_nula_request_output(&r));
-  assert(!enabled && !render_nula_indexed_active(&r));assert(allocations==1 && !switches);
+  assert(!enabled && !render_nula_indexed_active(&r));assert(allocations==2 && !switches);
   for(unsigned i=0;i<100;i++)assert(!beeb_nula_request_output(&r));
-  assert(allocations==1);puts("PASS: PSRAM failure is latched, no allocation loop or SRAM fallback");return 0;
+  assert(allocations==2);beeb_nula_reset();fail_alloc=0;assert(beeb_nula_request_output(&r));puts("PASS: PSRAM failure is latched, no allocation loop or SRAM fallback");return 0;
  }
  assert(beeb_nula_request_output(&r));assert(enabled && display_rgb && allocations==1);
  assert(fences==1 && scaler_waits==1);
@@ -49,13 +49,33 @@ int main(int argc,char** argv){
  for(unsigned x=0;x<80;x++)pixels[x]=0x11111111u;
  assert(beeb_nula_output_row(4,pixels));assert(fb.packed_valid[2]);
  uint32_t decoded[240];assert(nula_fb_read_row(&fb,2,decoded));
- for(unsigned x=0;x<240;x++)assert(nula_fb_pin_order(decoded[x])==line.row[x]);
+ for(unsigned x=0;x<240;x++)assert(nula_fb_pin_order(decoded[x])==((uint32_t)to565(r.palette[1])*0x10001u));
  nula_capture_palette_barrier(&r,6,pixels,40);
  render_set_palette(&r,1,0xffff0000u);
  assert(beeb_nula_output_row(6,pixels));assert(!fb.packed_valid[3]);
  assert(!nula_fb_read_row(&fb,3,decoded));
  for(unsigned x=0;x<240;x++)assert(nula_fb_pin_order(decoded[x])==line.row[x]);
  assert(decoded[0]!=decoded[239]);
+ /* Exercise transitions between direct packing and RGB fallback. The
+  * expanded RGB buffer is deliberately stale after a packed success. */
+ uint32_t seed=0x1234;
+ for(unsigned test=0;test<4096;test++){
+  for(unsigned k=0;k<80;k++){
+   seed=1664525u*seed+1013904223u;
+   pixels[k]=(test&1)?seed:((seed&0x000f000fu)*0x1111u);
+   r.nula_row_tags[k]=(test&1)?(seed>>24)%5:1;
+  }
+  unsigned row=test%256;
+  struct nula_scanline reference=line;
+  nula_begin_row(&reference);
+  nula_draw_tagged(&reference,pixels,r.nula_row_tags,80);
+  assert(beeb_nula_output_row(row*2,pixels));
+  int packed=nula_fb_read_row(&fb,row,decoded);
+  assert(packed==!(test&1));
+  for(unsigned x=0;x<240;x++)assert(nula_fb_pin_order(decoded[x])==reference.row[x]);
+ }
+ memset(r.nula_row_tags,1,80);
+ puts("PASS: 4096 alternating packed and RGB rows");
  /* Return to the original source pattern for the reset assertions below. */
  for(unsigned x=0;x<80;x++)pixels[x]=0x76543210u;
  for(unsigned menu=0;menu<1000;menu++){

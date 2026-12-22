@@ -1,4 +1,5 @@
-static const u32 diag_rom[]={
+// Preserve the diagnostic bus's 1 KiB wrap and zero-fill unused words in flash.
+static const u32 diag_rom[256]={
 0xe59ff018u,
 0xeafffffeu,
 0xeafffffeu,

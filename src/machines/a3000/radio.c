@@ -44,6 +44,11 @@ void machine_controller(unsigned port,uint16_t x,uint16_t y,unsigned directions,
     if(active->dx<128&&active->dx> -128)active->dx+=dx;
     if(active->dy<128&&active->dy> -128)active->dy+=dy;
 }
+#if PRESTO_MOUSE_ROUTER
+#define poll_sample mouse_read
+#else
+#define poll_sample mouse_take
+#endif
 static void poll_mouse(void){
     static bool release_pending;
     MouseSample s;
@@ -52,14 +57,14 @@ static void poll_mouse(void){
     // A paused guest cannot drain the IOC queue. Discard overlay gestures
     // immediately, but deliver any owed release once there is space.
     if(paused){
-        (void)mouse_take(&s,false);
+        (void)poll_sample(&s,false);
         release_pending=held_mouse!=0;
     }
     if(active->tail-active->head>125)return;
     if(release_pending){
         s=(MouseSample){0};
         release_pending=false;
-    }else if(paused||!mouse_take(&s,true))return;
+    }else if(paused||!poll_sample(&s,true))return;
     // USB HID button order is left, right, middle. Acorn uses Select, Menu, Adjust.
     unsigned mask=(s.buttons&1)|((s.buttons&4)>>1)|((s.buttons&2)<<1);
     for(unsigned i=0;i<3;i++){

@@ -339,7 +339,14 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
 <p id="btConnection" role="status"></p>
 <p id="btStorage" role="status"></p>
 <pre id="btValues"></pre><p id="btError" role="status"></p></section>
-<section id="classicMousePanel" hidden><h2>Bluetooth mouse</h2>
+<section id="classicMousePanel" hidden><h2>Mouse</h2>
+<p id="mouseMapping"></p>
+<div class="row"><button id="mouseLock">Use my mouse</button>
+<label>Speed <select id="mouseSpeed"><option value="50">½×</option><option selected value="100">1×</option><option value="150">1½×</option><option value="200">2×</option></select></label>
+<label><input type="checkbox" id="mouseInvert"> Invert Y</label></div>
+<p id="mouseHelp" role="status">Move or click inside the pad. Use capture for continuous movement. Esc releases the pointer. Speed and inversion apply to both mice until reboot.</p>
+<div id="mouseSurface" style="border:1px dashed currentColor;border-radius:8px;height:128px;display:grid;place-items:center;touch-action:none;user-select:none;cursor:crosshair">Mouse pad</div>
+<h2>Bluetooth mouse</h2>
 <p>Put the mouse into pairing mode, scan, then choose its name or address and Connect. Disconnect it from other computers first.</p>
 <div class="row bluetooth-actions">
 <span><button id="mouseScan" onclick="pairingCommand('mouse','scan')">Scan for mice</button>
@@ -791,6 +798,60 @@ async function api(path, body, method = 'POST') {
   finally {clearTimeout(timer);recordWebRequest(path,method,started,r?.status ?? null,outcome);}
 }
 
+// Relative pointer transport. Serialize edges, coalesce motion and expire held
+// buttons in firmware even if a client vanishes without sending release.
+(()=>{
+ const pad=$('mouseSurface'),btn=$('mouseLock'),help=$('mouseHelp');
+ const queue=[];
+ let held=0,active=false,busy=false,last=0,epoch=0;
+ const locked=()=>document.pointerLockElement===pad;
+ function stop(){
+   if(locked())document.exitPointerLock();
+   queue.length=0;
+   if(active)queue.push('release');
+   held=0;active=false;
+ }
+ function sample(x,y,b){
+   if(switchingTo)return;
+   if(queue.length>=12){stop();return;}
+   active=true;epoch=machineEpoch;held=b&7;
+   let v=queue.at(-1);
+   if(!v||v.b!==held){v={x:0,y:0,b:held};queue.push(v);}
+   const bound=n=>Math.max(-4095,Math.min(4095,n));
+   v.x=bound(v.x+Math.round(x||0));v.y=bound(v.y+Math.round(y||0));
+ }
+ async function pump(){
+   if(busy)return;
+   if(epoch!==machineEpoch||switchingTo){if(active)stop();queue.length=0;return;}
+   if(!queue.length&&(held||locked())&&performance.now()-last>200)sample(0,0,held);
+   if(!queue.length)return;
+   busy=true;last=performance.now();
+   const v=queue.shift();
+   try{await api('/api/mouse',typeof v==='string'?v:[v.x,v.y,v.b].join(' '));}
+   catch(e){stop();help.textContent='Mouse input interrupted. Move on the pad to retry.';}
+   finally{busy=false;}
+ }
+ setInterval(pump,32);
+ const configure=()=>{epoch=machineEpoch;queue.push('scale '+$('mouseSpeed').value+' '+Number($('mouseInvert').checked));};
+ $('mouseSpeed').onchange=$('mouseInvert').onchange=configure;
+ const fallback=()=>{help.textContent='Capture unavailable. Move and click on the pad instead.';};
+ btn.onclick=async()=>{
+   if(locked()){stop();return;}
+   try{await pad.requestPointerLock();}catch(e){fallback();}
+ };
+ document.addEventListener('pointerlockerror',fallback);
+ document.addEventListener('pointerlockchange',()=>{
+   btn.textContent=locked()?'Release mouse':'Use my mouse';
+   if(!locked())stop();
+ });
+ pad.oncontextmenu=e=>e.preventDefault();
+ pad.onmousedown=pad.onmouseup=e=>{e.preventDefault();sample(0,0,e.buttons);};
+ pad.onmousemove=e=>sample(e.movementX,e.movementY,e.buttons);
+ pad.onmouseleave=()=>{if(!locked()&&active&&held)sample(0,0,0);};
+ pad.onpointercancel=stop;
+ addEventListener('blur',stop);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+})();
 let profileLines=[], profileSequence=null, profileUptime=0;
 function showProfile(s) {
   const p=s.c64_profile;
@@ -1145,6 +1206,7 @@ function show(s,pairingAtRequest=pairingRevision) {
   }else clearResults(j);
   if(!s.keyboard_discovery){clearResults(pickers.keyboard);clearResults(pickers.mouse);}
   $('classicMousePanel').hidden=!s.bluetooth_mouse;
+  $('mouseMapping').textContent=({master:'AMX mouse · User port',beeb:'AMX mouse · User port',c64:'1351 mouse · Port 1',spectrum:'Kempston joystick · Left button fires',a3000:'RISC OS · Select, Menu and Adjust'})[s.machine]||'';
   if(s.bluetooth_mouse?.state==='connected')$('mouseError').textContent='';
   renderPickers();
   if(s.keyboard_discovery)keyboardRefresh();

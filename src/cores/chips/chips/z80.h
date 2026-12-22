@@ -1058,7 +1058,11 @@ uint64_t z80_prefetch(z80_t* cpu, uint16_t new_pc) {
 #define _mwrite(ab,d)   _sadx(ab,d,Z80_MREQ|Z80_WR)
 #define _ioread(ab)     _sax(ab,Z80_IORQ|Z80_RD)
 #define _iowrite(ab,d)  _sadx(ab,d,Z80_IORQ|Z80_WR)
+#ifdef Z80_INT_ONLY
+#define _wait() ((void)0)
+#else
 #define _wait()         {if(pins&Z80_WAIT)goto step_to;}
+#endif
 #define _cc_nz          (!(cpu->f&Z80_ZF))
 #define _cc_z           (cpu->f&Z80_ZF)
 #define _cc_nc          (!(cpu->f&Z80_CF))
@@ -2810,9 +2814,16 @@ step_to: {
     // track NMI 0 => 1 edge and current INT pin state, this will track the
     // relevant interrupt status up to the last instruction cycle and will
     // be checked in the first M1 cycle (during _fetch)
+#ifdef Z80_INT_ONLY
+#ifndef Z80_DEFER_PINS
+        cpu->pins = pins;
+#endif
+        cpu->int_bits = pins & Z80_INT;
+#else
         const uint64_t rising_nmi = (pins ^ cpu->pins) & pins; // NMI 0 => 1
         cpu->pins = pins;
         cpu->int_bits = ((cpu->int_bits | rising_nmi) & Z80_NMI) | (pins & Z80_INT);
+#endif
     }
     return pins;
 }

@@ -167,6 +167,9 @@ void btstack_cyw43_deinit(async_context_t *context) {
 #if BT_MOUSE_CLASSIC && MACHINE_A3000
 #include "arc_bt_memory.h"
 #define descriptor (*(uint8_t (*)[ARC_HID_BYTES])(board_psram()+ARC_HID_OFFSET))
+#elif PRESTO_MOUSE_POOL
+#include "mouse_pool.h"
+#define descriptor (*(uint8_t (*)[MOUSE_HID_SIZE])mouse_pool())
 #elif BT_MOUSE_CLASSIC
 static uint8_t descriptor[3072];
 #else

@@ -124,7 +124,9 @@ void audio_frame(uint64_t ticks, bool mute) {
 // The SN76489, as sound.c's (see the notes there)
 
 static uint16_t s_counter[4], s_period[4];
-static uint8_t s_output[4], s_volume[4];
+static uint8_t s_output[4];
+// Resolve the logarithmic volume on register writes, outside the 250 kHz loop.
+static uint16_t s_level[4];
 static uint16_t s_noise_rng;
 static uint8_t s_noise_type, s_noise_frequency, s_latched;
 static uint16_t s_volume_out[16];           // a channel's level, 0 .. 8191
@@ -140,7 +142,6 @@ static int32_t s_lp_y1, s_lp_y2;            // the filter's state, levels << 16
 
 static void sn_reset(void) {
     for (int i = 0; i < 4; i++) {
-        s_volume[i] = 0;
         s_period[i] = 0;
         s_counter[i] = 0;
         s_output[i] = 0;
@@ -154,6 +155,7 @@ static void sn_reset(void) {
         s_volume_out[i] = (uint16_t) lroundf(8191.0f * powf(10.0f, -0.1f * i));
     }
     s_volume_out[15] = 0;
+    for (int i = 0; i < 4; i++) s_level[i] = s_volume_out[0];
 }
 
 static void __not_in_flash_func(sn_write)(uint8_t value) {
@@ -164,7 +166,7 @@ static void __not_in_flash_func(sn_write)(uint8_t value) {
     uint8_t channel = ((command >> 5) & 0x03);
     int32_t new_period = -1;
     if (command & 0x10) {
-        s_volume[channel] = (value & 0x0f);
+        s_level[channel] = s_volume_out[value & 0x0f];
     } else if (channel == 3) {
         s_noise_frequency = (value & 0x03);
         new_period = (s_noise_frequency == 0) ? 0x10 :
@@ -188,6 +190,9 @@ static void __not_in_flash_func(sn_write)(uint8_t value) {
 // one SN tick: the sum of the four channels' levels
 static inline uint32_t __not_in_flash_func(sn_tick)(void) {
     uint32_t sum = 0;
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 4
+#endif
     for (int c = 0; c < 4; c++) {
         uint16_t counter = (uint16_t) ((s_counter[c] - 1) & 0x3ff);
         uint8_t output = s_output[c];
@@ -207,7 +212,7 @@ static inline uint32_t __not_in_flash_func(sn_tick)(void) {
         }
         s_counter[c] = counter;
         if (c == 3) output = (s_noise_rng & 1);
-        if (output) sum += s_volume_out[s_volume[c]];
+        if (output) sum += s_level[c];
     }
     return sum;
 }

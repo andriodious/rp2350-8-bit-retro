@@ -22,6 +22,7 @@ struct nula_framebuffer {
  uint32_t (*pixels)[NULA_FB_WORDS];
  const uint16_t* rows[NULA_LCD_ROWS+1];
  int active;
+ int striped;
  /* Borrowed classic SRAM rows. Menus preserve/restore these before RGB resume.
   * Only 112 of each 244 bytes are used; never touch the row end marker. */
  uint32_t (*packed)[61];

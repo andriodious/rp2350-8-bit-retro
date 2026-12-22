@@ -86,6 +86,7 @@ static int transfer(Arm*c,u32 addr,u32 dest,u32 len){
  if(addr>819200||len>819200-addr)return 0;
  drive_reads++;return !len||media_read(c,dest,addr,len);
 }
+#include "harddisc.inc"
 #include "adf_transfer.inc"
 static void disconnect_writer(void){writable=NULL;commander_seq=0;commander_begin(false);}
 int drive_call(Arm*c){
@@ -96,11 +97,19 @@ int drive_call(Arm*c){
  fprintf(stderr,"%x ",r[15]);for(int j=0;j<8;j++)fprintf(stderr,"%x ",r[j]);fprintf(stderr,"%x\n",r[14]);
 #endif
 
- if(r[15]==0x038e673c){active->virtual_floppy=1;r[3]=1;return 0;}
+ if(r[15]==0x038e673c){active->virtual_floppy=1;r[3]=hd_reader?0x101:1;return 0;}
  unsigned err=0;
+#ifdef HD_TRACE
+ fprintf(stderr,"%x %x %x %x %x %x %x %x\n",r[15],r[0],r[1],r[2],r[3],r[4],r[5],r[6]);
+#endif
+ bool hd=hd_reader && (r[2]>>29)==4;
  if(r[15]==0x038e62b4){
  switch(r[0]){
- case 0: if(!disc || !media_read(c,r[5],4,32)||!transfer(c,r[2],r[3],r[4]))err=0xd3;break;
+ case 0: if(hd){
+     if(!hd_read(c,r[5],0xdc0,32)||!hd_read(c,r[3],r[2]&0x1fffffff,r[4]))err=0xd3;
+     break;
+ }
+ if(!disc || !media_read(c,r[5],4,32)||!transfer(c,r[2],r[3],r[4]))err=0xd3;break;
  case 1: // FileCore MiscOp PollChanged. Report changes until the caller catches up.
      r[3]=!disc?0x48:r[2]==generation?0x11:0x94;
      r[2]=generation;break;
@@ -110,11 +119,11 @@ int drive_call(Arm*c){
  switch(r[1]&15){
  case 0:r[2]+=r[4];r[4]=0;break;
  case 1:if(!adf_io(c,false))err=0xd3;break;
- case 2:if(!writable)err=0xc9;else if(!adf_io(c,true))err=0xd3;break;
+ case 2:if(hd?!hd_writable():!writable)err=0xc9;else if(!adf_io(c,true))err=0xd3;break;
  case 5:case 6:break;
  default:err=0xc9;break;
  }
  }
- if(err)drive_errors++;
+ if(err){drive_errors++;if(hd)hd_errors++;}
  u32 lr=r[14];r[0]=err;set_status(c,(lr&~VBIT)|(err?VBIT:0));c->r[15]=lr&PCMASK;return 1;
 }

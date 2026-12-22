@@ -24,6 +24,10 @@ typedef struct {
 #include "arc_bt_memory.h"
 _Static_assert(MAX_DEVICES*sizeof(scan_entry)<=ARC_SCAN_BYTES,"scan storage");
 #define devices (*(scan_entry (*)[MAX_DEVICES])(board_psram()+ARC_SCAN_OFFSET))
+#elif PRESTO_MOUSE_POOL
+#include "mouse_pool.h"
+_Static_assert(MAX_DEVICES*sizeof(scan_entry)<=MOUSE_SCAN_SIZE,"mouse scan buffer");
+#define devices (*(scan_entry (*)[MAX_DEVICES])(mouse_pool()+MOUSE_HID_SIZE))
 #else
 static scan_entry devices[MAX_DEVICES];
 #endif

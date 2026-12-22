@@ -234,7 +234,13 @@ static void nula_capture_row(void* p, uint32_t row, uint32_t* pixels) {
   packed_probe_input=pixels;
 #endif
   if(beeb_nula_output_row(row,pixels)) {
-    uint32_t decoded[240];nula_fb_read_row(&fb,row>>1,decoded);
+    uint32_t decoded[240];
+    if(nula_fb_read_row(&fb,row>>1,decoded)){
+      /* Packed output can bypass RGB expansion. Reconstruct the reference
+       * here so the host still checks every decoded pixel. */
+      nula_begin_row(&line);
+      nula_draw_tagged(&line,pixels,render_nula_test_tags(renderer),80);
+    }
     for(unsigned x=0;x<240;x++) {
       uint32_t v=nula_fb_pin_order(decoded[x]);
       assert(v==line.row[x]);

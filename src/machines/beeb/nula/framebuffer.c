@@ -33,18 +33,45 @@ uint32_t nula_fb_pin_order(uint32_t v){
  return ((v&0x00ff00ffu)<<8)|((v>>8)&0x00ff00ffu);
 #endif
 }
+/* The first LCD row for each guest row holds its actual PSRAM address.
+ * The DMA row list doubles as the allocation table for fragmented heaps. */
+static inline unsigned first_row(unsigned r){
+ return (r*NULA_LCD_ROWS+NULA_FB_ROWS-1)/NULA_FB_ROWS;
+}
+static inline uint32_t* pixels_at(struct nula_framebuffer* f,unsigned r){
+ return (uint32_t*)(uintptr_t)f->rows[first_row(r)];
+}
+enum { STRIP_ROWS=4 };
+static void free_strips(struct nula_framebuffer* f,const struct nula_fb_ops* o,unsigned end){
+ for(unsigned r=0;r<end;r+=STRIP_ROWS)o->free_psram(o->ctx,pixels_at(f,r));
+}
 int nula_fb_prepare(struct nula_framebuffer* f,const struct nula_fb_ops* o){
  if(f->pixels)return 1;
  f->cache_lock=o->cache_lock;f->cache_unlock=o->cache_unlock;
- /* No SRAM fallback. A bounded reclamation attempt protects against a broken
-  * reclaim callback repeatedly claiming success without freeing anything. */
- for(unsigned attempt=0;attempt<=160;attempt++){
-  f->pixels=o->try_psram(o->ctx,NULA_FB_ROWS*NULA_FB_WORDS*sizeof(uint32_t));
-  if(f->pixels)break;
-  if(attempt==160 || !o->reclaim_clean || !o->reclaim_clean(o->ctx))return 0;
+ const size_t bytes=sizeof *f->pixels;
+ f->pixels=o->try_psram(o->ctx,NULA_FB_ROWS*bytes);
+ if(f->pixels){
+  memset(f->pixels,0,NULA_FB_ROWS*bytes);
+  for(unsigned y=0;y<NULA_LCD_ROWS;y++)f->rows[y]=(const uint16_t*)f->pixels[y*NULA_FB_ROWS/NULA_LCD_ROWS];
+ }else{
+  unsigned budget=160;
+  for(unsigned r=0;r<NULA_FB_ROWS;r+=STRIP_ROWS){
+   uint32_t (*block)[NULA_FB_WORDS];
+   while(!(block=o->try_psram(o->ctx,STRIP_ROWS*bytes))){
+    if(!budget || !o->reclaim_clean || !o->reclaim_clean(o->ctx)){
+     free_strips(f,o,r);
+     memset(f->rows,0,sizeof f->rows);
+     return 0;
+    }
+    --budget;
+   }
+   memset(block,0,STRIP_ROWS*bytes);
+   for(unsigned y=first_row(r);y<first_row(r+STRIP_ROWS);y++)
+    f->rows[y]=(const uint16_t*)block[y*NULA_FB_ROWS/NULA_LCD_ROWS-r];
+  }
+  f->pixels=(uint32_t (*)[NULA_FB_WORDS])pixels_at(f,0);
+  f->striped=1;
  }
- memset(f->pixels,0,NULA_FB_ROWS*NULA_FB_WORDS*sizeof(uint32_t));
- for(unsigned y=0;y<NULA_LCD_ROWS;y++)f->rows[y]=(const uint16_t*)f->pixels[y*NULA_FB_ROWS/NULA_LCD_ROWS];
  f->rows[NULA_LCD_ROWS]=NULL;
  return 1;
 }
@@ -59,13 +86,14 @@ int nula_fb_suspend(struct nula_framebuffer* f,const struct nula_fb_ops* o,const
 }
 int nula_fb_release(struct nula_framebuffer* f,const struct nula_fb_ops* o,const uint16_t* const* classic){
  if(!nula_fb_suspend(f,o,classic))return 0;
- if(f->pixels)o->free_psram(o->ctx,f->pixels);
+ if(f->striped)free_strips(f,o,NULA_FB_ROWS);
+ else if(f->pixels)o->free_psram(o->ctx,f->pixels);
  memset(f,0,sizeof *f);return 1;
 }
 void nula_fb_write_row(struct nula_framebuffer* f,unsigned row,const uint32_t rgb565[240]){
  assert(f->pixels && row<NULA_FB_ROWS);
- for(unsigned x=0;x<240;x++)f->pixels[row][x]=nula_fb_pin_order(rgb565[x]);
- f->pixels[row][240]=0; /* RGB PIO consumes one padding word. */
+ for(unsigned x=0;x<240;x++)pixels_at(f,row)[x]=nula_fb_pin_order(rgb565[x]);
+ pixels_at(f,row)[240]=0; /* RGB PIO consumes one padding word. */
  if(f->packed)publish_packed(f,row,NULL);
  f->rgb_writes++;
 }
@@ -83,5 +111,5 @@ int nula_fb_read_row(struct nula_framebuffer* f,unsigned row,void* out){
  assert(f->pixels && row<NULA_FB_ROWS);
  struct triple_row packed;
  if(f->packed && snapshot_packed(f,row,&packed)){triple_row_decode(out,&packed);return 1;}
- memcpy(out,f->pixels[row],240*sizeof(uint32_t));return 0;
+ memcpy(out,pixels_at(f,row),240*sizeof(uint32_t));return 0;
 }

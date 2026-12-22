@@ -320,10 +320,16 @@ static uint32_t status_frame, status_updated_ms;
 
 // Root-directory titles use the existing machine-specific SD extension filter.
 // The last 60 KiB of the reserved area is separate from both status buffers.
+#ifndef BOARD_MOUSE_BYTES
+#define BOARD_MOUSE_BYTES 0u
+#endif
 #define TITLE_LIMIT 240
 #define TITLE_NAME_BYTES 256
 #define TITLE_PAGE_SIZE 5
-_Static_assert(2 * BANNER_ROWS * ROW_BYTES + TITLE_LIMIT * TITLE_NAME_BYTES <= BOARD_STATUS_BYTES,
+#if PRESTO_MOUSE_POOL
+_Static_assert(TITLE_LIMIT * TITLE_NAME_BYTES == 60u * 1024u, "mouse pool boundary");
+#endif
+_Static_assert(2 * BANNER_ROWS * ROW_BYTES + TITLE_LIMIT * TITLE_NAME_BYTES + BOARD_MOUSE_BYTES <= BOARD_STATUS_BYTES,
                "title list overlaps status buffers");
 static unsigned title_count, title_selected;
 static bool chooser, chooser_dirty, title_limit, fire_armed;

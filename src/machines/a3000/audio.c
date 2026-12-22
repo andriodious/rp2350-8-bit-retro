@@ -15,7 +15,14 @@ void audio_set(int on,int percent){
 #include "hardware/pwm.h"
 #endif
 // Keep the mixed signal at 16 bits until the final PWM conversion.
-enum { CAPACITY=2048, MASK=CAPACITY-1, CENTRE=1024, ONE=65536 };
+// At 266 MHz, 4 x 4256 clocks = one sample. Keep the original carrier
+// available for A/B listening tests with the same CPU and note scheduler.
+#ifdef A3000_PRECISE_PWM
+enum { PWM_PERIOD=4256 };
+#else
+enum { PWM_PERIOD=2048 };
+#endif
+enum { CAPACITY=2048, MASK=CAPACITY-1, CENTRE=PWM_PERIOD/2, ONE=65536 };
 static int16_t pcm[CAPACITY];
 static atomic_uint head,tail;
 // Producer-side snapshot. The depth diagnostic is only updated at hop
@@ -92,8 +99,15 @@ static unsigned gate(int out,bool sample,bool playing){
     atomic_store_explicit(&pwm_gain,gain,memory_order_relaxed);
     unsigned g=playing?gain:mute_gain;
     if(g!=RAMP_SAMPLES){
+#ifdef A3000_PRECISE_PWM
+        // Evaluate 3t^2 - 2t^3 with less rounding near zero, still in 32 bits.
+        _Static_assert(RAMP_SAMPLES==360,"smoothstep scale");
+        unsigned smooth=(g*g*(3*RAMP_SAMPLES-2*g)+500)/1000;
+        level=(level*smooth+23328)/46656;
+#else
         unsigned smooth=g*g*(3*RAMP_SAMPLES-2*g)/(RAMP_SAMPLES*RAMP_SAMPLES);
         level=level*smooth/RAMP_SAMPLES;
+#endif
     }
     last=level;return level;
 }
@@ -180,12 +194,17 @@ static unsigned audio_sample(int music){
         if(running){stalls++;running=false;}
         level=level*7/8;
     }
-    // 11-bit PWM, same 25% analogue gain and midpoint as v16.1.
+    // Preserve the analogue gain and midpoint at either PWM period.
     unsigned vol=atomic_load_explicit(&volume,memory_order_relaxed);
     int mix=level+music;
     if(mix>14080)mix=14080;
     if(mix< -14080)mix=-14080;
+#ifdef A3000_PRECISE_PWM
+    // 4256/2048 = 133/64. Round once, symmetrically about half duty.
+    int out=(mix*(int)vol*133+(mix<0?-51200:51200))/102400;
+#else
     int out=(mix*(int)vol+(mix<0?-800:800))/1600;
+#endif
     bool playing=!atomic_load_explicit(&muted,memory_order_relaxed) && vol;
     // Only the playback core writes this diagnostic counter.
     static unsigned audible;
@@ -258,11 +277,13 @@ bool audio_start(void){
         channels[i]=ch;
     }
     pwm_config cfg=pwm_get_default_config();
-    pwm_config_set_wrap(&cfg,2047);
+    pwm_config_set_wrap(&cfg,PWM_PERIOD-1);
     pwm_init(slice,&cfg,true);
     pwm_set_gpio_level(pin,0);
     gpio_set_function(pin,GPIO_FUNC_PWM);
+#ifndef A3000_PRECISE_PWM
     dma_timer_set_fraction(timer,1,divisor);
+#endif
     for(unsigned i=0;i<2;i++){
         unsigned ch=channels[i];
         dma_channel_config config=dma_channel_get_default_config(ch);
@@ -280,6 +301,12 @@ bool audio_start(void){
     irq_set_exclusive_handler(DMA_IRQ_1,refill_irq);
     irq_set_priority(DMA_IRQ_1,0x80);
     irq_set_enabled(DMA_IRQ_1,true);
+#ifdef A3000_PRECISE_PWM
+    // Phase the DMA requests away from the PWM wrap. The channels
+    // remain idle until both 64-sample buffers and the IRQ are ready.
+    pwm_set_counter(slice,CENTRE);
+    dma_timer_set_fraction(timer,1,divisor);
+#endif
     dma_channel_start(channels[0]);
     return true;
 }

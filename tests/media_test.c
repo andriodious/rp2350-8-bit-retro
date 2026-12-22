@@ -108,6 +108,23 @@ static void more_tzx(void){
 }
 
 static void web_joystick_test(void){
+#if PRESTO_MOUSE_ROUTER
+ spectrum_joystick(1,false);
+ spectrum_key(131,true);
+ machine_mouse((MouseSample){8,5,1},true);
+ assert(zx.joy_joymask==31);
+ machine_mouse((MouseSample){0},true);
+ assert(zx.joy_joymask==15);
+ machine_mouse((MouseSample){0},true);
+ assert(zx.joy_joymask==10);
+ spectrum_key(131,false);
+ machine_mouse((MouseSample){-3,0,1},true);
+ assert(zx.joy_joymask==26);
+ machine_mouse((MouseSample){0},false);
+ assert(zx.joy_joymask==8);
+ spectrum_joystick(0,false);
+ puts("PASS: Kempston mouse decay and independent key, fire and Nimbus releases");
+#endif
  const unsigned masks[]={8,4,2,1,16};
  for(unsigned i=0;i<5;i++){spectrum_key(129+i,true);assert(zx.joy_joymask==masks[i]);spectrum_key(129+i,false);assert(zx.joy_joymask==0);}
  spectrum_key(129,true);spectrum_key(132,true);spectrum_key(133,true);assert(zx.joy_joymask==25);

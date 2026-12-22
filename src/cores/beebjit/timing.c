@@ -7,7 +7,11 @@
 #include <inttypes.h>
 
 enum {
+#if PRESTO_MOUSE_ROUTER
+  k_timing_num_timers = 27,
+#else
   k_timing_num_timers = 26,
+#endif
 };
 
 struct timer_struct {

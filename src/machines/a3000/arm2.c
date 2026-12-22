@@ -497,6 +497,47 @@ static inline u32 clip_rect(u32 *r,u32 p){
 }
 #include "desktop_line.inc"
 #include "desktop_move.inc"
+
+// Fold complete rows only. The caller has already checked the scan code,
+// supervisor mode and event horizon. Always re-read the live bitmap and
+// handle any nonzero word, partial row or unmapped address normally.
+#if defined(__GNUC__) && !defined(__clang__) && defined(__ARM_ARCH_8M_MAIN__)
+__attribute__((noinline,optimize("Os")))
+#else
+__attribute__((noinline))
+#endif
+static unsigned quiet_scan(Bus *b,u32 *r,u32 *flags,u32 *pc,unsigned room){
+    if(!b->elite_media || !b->live || r[0]!=KEY_TABLE || b->shift!=15 || !b->scan_keys[128])return 0;
+    volatile u32 *map=line_ram(b,r[11]+76,16);
+    if(!map || (map[0]|map[1]|map[2]|map[3]))return 0;
+    unsigned start=r[1],pending=0,used=0;
+    if(*pc==0x03824aec){
+        // The first LDR has already retired. Its register is authoritative.
+        for(u32 w=r[3];w!=~0u;w=0xff000000u|(w>>8)){
+            if((w&255)>=128)return 0;
+            pending++;
+        }
+        start++;
+        used=5+12*pending;
+    }
+    // Six instructions per row including LDR, and twelve per unpressed
+    // key. Leave an exact fit to the original loop. It may exit with
+    // five slots left before the final CMN.
+    unsigned low=start,high=128,base=b->scan_keys[start];
+    while(low<high){
+        unsigned mid=(low+high+1)/2;
+        if(used+6*(mid-start)+12*(b->scan_keys[mid]-base)<room)low=mid;
+        else high=mid-1;
+    }
+    unsigned rows=low-start,keys=b->scan_keys[low]-base;
+    b->romreads+=rows;
+    b->ramreads+=keys+pending;b->logical+=keys+pending;
+    if(keys+pending)r[2]=r[5]=0;
+    r[3]=~0u;r[1]=low;
+    *flags=(*flags&0x0fffffffu)|CBIT|nz(low^128);
+    *pc=low==128?0x03824b28:0x03824ae8;
+    return used+6*rows+12*keys;
+}
 static __attribute__((noinline))
 unsigned clip_entry_run(Bus *b,u32 *r,u32 *flags,u32 *next_pc,unsigned slots){
     u32 p=*flags;
@@ -541,9 +582,37 @@ unsigned clip_entry_run(Bus *b,u32 *r,u32 *flags,u32 *next_pc,unsigned slots){
 }
 
 #include "desktop_search.inc"
+// RISC OS masked word copy. Preserve forward order even for aliased pages.
+// Only batch whole LDR/AND/EOR/STR/TEQ/BNE iterations within this slice.
+#ifdef __ARM_ARCH_8M_MAIN__
+__attribute__((section(".flashdata.mask_copy")))
+#endif
+static __attribute__((noinline))
+unsigned mask_copy(Bus *b,u32 *r,u32 psr,unsigned slots){
+    if(slots<6 || !(psr&3) || b->shift!=15 || b->overlay || b->reference ||
+       b->learning || b->poll_phase || r[6]<=r[5] || ((r[6]-r[5])&3))return 0;
+    unsigned n=(r[6]-r[5])/4;
+    if(n>slots/6)n=slots/6;
+    if(n>1024)n=1024;
+    volatile u32 *src=line_ram(b,r[4],4*n),*dst=line_ram(b,r[5],4*n);
+    if(!src || !dst)return 0;
+    unsigned off=(unsigned)(dst-b->ram)*4,last=off+4*n-1;
+    if((off>>12)!=(last>>12) || b->code_pages[off>>12] ||
+       last-b->reg[0]<81920+4*n-1 || last-b->reg[3]<256+4*n-1)return 0;
+    u32 val=0;
+    for(unsigned i=0;i<n;i++){
+        val=(src[i]&r[1])^r[2];
+        dst[i]=val;
+    }
+    r[9]=val;r[4]+=4*n;r[5]+=4*n;
+    b->logical+=2*n;b->ramreads+=n;b->ramwrites+=n;
+    return n*6;
+}
+
 #include "indexed.inc"
 #include "blit.inc"
 #include "edge.inc"
+#include "rle.inc"
 #include "unpack.inc"
 #include "bget.inc"
 // The indexed block can finish beyond this service slice. Use only
@@ -580,7 +649,18 @@ unsigned continue_indexed(Arm *c,unsigned slots){
     return n;
 }
 static __attribute__((noinline)) unsigned memory_run(Arm *c,volatile u32 *ins,u32 *flags,u32 *pc,unsigned slots){
-    // Both decoded forms use the direct memory handler on a guard miss.
+    if(*pc==0x0381ce40){
+        if(ins[0]!=0xe4949004 || ins[1]!=0xe0099001 || ins[2]!=0xe0299002 ||
+           ins[3]!=0xe4859004 || ins[4]!=0xe1350006 || ins[5]!=0x1afffff9)return 0;
+        unsigned n=mask_copy(active,c->r,*flags,slots);
+        if(n){
+            *flags=(*flags&~(NBIT|ZBIT))|nz(c->r[5]^c->r[6]);
+            if(c->r[5]==c->r[6])*pc+=24;
+            active->batched+=n-1;
+        }
+        return n;
+    }
+    // All decoded forms use the direct memory handler on a guard miss.
     if(*ins!=0xe5903004)return plot_bytes(c,ins,*flags,pc,slots);
     // LDR key,[node,#4]; CMP key,limit; MOVGT prev,node;
     // LDRGT node,[node]; BGT back. Both loads share a mapped page.
@@ -675,19 +755,21 @@ static __attribute__((noinline)) unsigned sample_run(Arm*c,u32 *psr,u32 *pc,unsi
 
 #if defined(__GNUC__) && !defined(__clang__)
 // Keep the common dispatch paths together in the M33 interpreter.
-__attribute__((optimize("no-reorder-blocks","ira-region=one","no-gcse")))
+// Avoid GCC tail merging here to reduce branches between opcode handlers.
+__attribute__((optimize("no-reorder-blocks","ira-region=one","no-gcse","no-tree-tail-merge")))
 #endif
 __attribute__((noinline))
 void execute(Arm *c,unsigned slots){
+    Bus *const bus=active;
     u32 *r=c->r,p=c->psr,pc=r[15],region=~0u;
     Decoded *block=cache[0].ops,*q=block;
     volatile u32 *source=0;
-    if(!active)stats=(Stats){0};
+    if(!bus)stats=(Stats){0};
     if(!slots)return;
     // Interrupt inputs can only be changed by the caller between slices.
-    if(!active&&c->pending){stats.slow=slots;execute_v3(c,slots);return;}
-    if(!active){reset_tags();memset(watched,0,sizeof watched);}
-    if(active && pc>=HIGH)active->loop=0;
+    if(!bus&&c->pending){stats.slow=slots;execute_v3(c,slots);return;}
+    if(!bus){reset_tags();memset(watched,0,sizeof watched);}
+    if(bus && pc>=HIGH)bus->loop=0;
     // Charge decoded fetches to RAM by default. Count consecutive ROM
     // fetches by the difference in remaining slots at entry and exit.
     // execute_v3 charges its own fetch, so exclude it from the total.
@@ -697,55 +779,55 @@ enter:
     pc=region+((unsigned)(q-block)<<2);
 lookup:
     if(!slots)goto done;
-    if(active && (pc<HIGH || (c->pending&~p&(IRQMASK|FIQMASK)))){
+    if(bus && (pc<HIGH || (c->pending&~p&(IRQMASK|FIQMASK)))){
         if(__builtin_expect(rom_start!=0,0)){
             rom_reads+=rom_start-slots;rom_start=0;
         }
         // Include the desktop loader and IRQ routines in the RAM decoder.
         // Recheck mapping and privilege on entry. Physical writes invalidate
         // decoded words via code_write, including writes to RAM aliases.
-        if(pc>=0x8000 && pc<0x02000000 && active->live &&
-            !active->overlay && !c->prefetched_pc && !c->pending){
+        if(pc>=0x8000 && pc<0x02000000 && bus->live &&
+            !bus->overlay && !c->prefetched_pc && !c->pending){
             unsigned off;
-            volatile u32 *base=active->direct_page[pc>>15];
+            volatile u32 *base=bus->direct_page[pc>>15];
             if(base){
-                off=(unsigned)(base-active->ram)*4+(pc&32767);
+                off=(unsigned)(base-bus->ram)*4+(pc&32767);
             }else{
-                unsigned sh=active->shift;
-                int pp=active->map[pc>>sh];
-                if(pp<0 || (!(p&3) && active->perms[pp]>=2 && !(active->control&4096)))goto fetch_slow;
+                unsigned sh=bus->shift;
+                int pp=bus->map[pc>>sh];
+                if(pp<0 || (!(p&3) && bus->perms[pp]>=2 && !(bus->control&4096)))goto fetch_slow;
                 off=(((unsigned)pp<<sh)|(pc&((1u<<sh)-1)))&(RAM_SIZE-1);
-                if(sh==15 && !active->perms[pp])active->direct_page[pc>>15]=active->ram+((pp&63)<<13);
+                if(sh==15 && !bus->perms[pp])bus->direct_page[pc>>15]=bus->ram+((pp&63)<<13);
             }
             {
                 u32 tag=pc&~127u;
-                if(off<active->code_end && off>=active->code_first && !(p&3)){
+                if(off<bus->code_end && off>=bus->code_first && !(p&3)){
                     unsigned used=dispatch_index(c,&pc,&p,slots,off);
                     if(used){
-                        if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+                        if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
                         slots-=used;goto lookup;
                     }
                 }
-                if(off==active->code_end && off){
+                if(off==bus->code_end && off){
                     unsigned used=texture_tail(c,&pc,&p,slots);
                     if(used){
-                        if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+                        if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
                         slots-=used;goto lookup;
                     }
                 }
-                if(off<active->column_end && active->column_end-off<=COLUMN_BYTES && !(p&1)){
-                    unsigned phase=COLUMN_OPS-(active->column_end-off)/4;
+                if(off<bus->column_end && bus->column_end-off<=COLUMN_BYTES && !(p&1)){
+                    unsigned phase=COLUMN_OPS-(bus->column_end-off)/4;
                     unsigned used=column_run(c,&p,&pc,phase,slots);
                     if(used){
-                        active->column_steps+=used;
-                        if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+                        bus->column_steps+=used;
+                        if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
                         slots-=used;goto lookup;
                     }
                 }
                 if(region!=tag){
                     region=tag;block=acquire(c,tag)->ops;
                 }
-                source=active->ram+((off&~127u)>>2);
+                source=bus->ram+((off&~127u)>>2);
                 if(__builtin_expect(block[WORDS].source!=source,0))
                     bind_ram((Region*)block,source,off>>7);
                 q=block+((pc&127)>>2);goto dispatch;
@@ -753,16 +835,16 @@ lookup:
         }
 fetch_slow:
         fetches--;r[15]=pc;c->psr=p;execute_v3(c,1);stats.slow++;
-        pc=r[15];p=c->psr;slots--;if(pc>=HIGH)active->loop=0;goto lookup;
+        pc=r[15];p=c->psr;slots--;if(pc>=HIGH)bus->loop=0;goto lookup;
     }
     if(!rom_start)rom_start=slots;
-    if(active&&!active->high){active->high=pc;active->overlay=0;}
+    if(bus&&!bus->high){bus->high=pc;bus->overlay=0;}
     // ROM wait for a byte updated by an interrupt. The two TEQP
     // instructions toggle IRQ masking. Only fold with neither line pending,
     // in supervisor mode, and never cross a device service boundary.
-    if(pc==0x038225e0 && slots>=5 && active && active->poll_ok && (p&3)==3 &&
-       (r[14]&3)==3 && !c->pending && !active->overlay && r[12]<0x01fffff6){
-        Bus*b=active;u32 a=r[12]+10,shift=b->shift;
+    if(pc==0x038225e0 && slots>=5 && bus && bus->poll_ok && (p&3)==3 &&
+       (r[14]&3)==3 && !c->pending && !bus->overlay && r[12]<0x01fffff6){
+        Bus*b=bus;u32 a=r[12]+10,shift=b->shift;
         int pp=b->map[a>>shift];
         if(pp>=0){
             u32 off=(((u32)pp<<shift)|(a&((1u<<shift)-1)))&(RAM_SIZE-1);
@@ -780,42 +862,57 @@ fetch_slow:
     }
     // RISC OS 3.11 keyboard table walk. Run complete iterations only.
     // No device reads or guest stores. IRQ state and input change at slice boundaries.
-    if((pc==0x03824ae8||pc==0x03824aec) && active && active->key_ok &&
-       slots>=6 && (p&3)==3 && !active->overlay && r[4]==0xff000000 &&
+    if((pc==0x03824ae8||pc==0x03824aec) && bus && bus->key_ok &&
+       slots>=6 && (p&3)==3 && !bus->overlay && r[4]==0xff000000 &&
        r[1]<128 && r[11]<0x01ffff80){
-        Bus *b=active;unsigned before=slots;
-        while(slots>=6){
+        // The table walk only reads RAM and ROM. For live Elite, fold
+        // complete iterations up to the next device event, just as for
+        // polygon edges. The outer loop still services every sound tick.
+        Bus *b=bus;
+        unsigned room=slots;
+        if(b->elite_media && b->live && !c->prefetched_pc)room+=geometry_window(c,b);
+        unsigned before=room;
+        if(room>=120 && !c->prefetched_pc)
+            room-=quiet_scan(b,r,&p,&pc,room);
+        while(room>=6 && r[1]<128){
             if(pc==0x03824ae8){
                 u32 addr=r[0]-4*r[1];
                 if(!scan_word(b,addr,&r[3]))break;
-                pc+=4;slots--;
+                pc+=4;room--;
             }
             if(r[3]==~0u){
                 r[1]++;p=(p&0x0fffffffu)|CBIT|nz(r[1]^128);
-                slots-=5;
+                room-=5;
                 if(r[1]==128){pc=0x03824b28;break;}
                 pc=0x03824ae8;
             }else{
-                if(slots<12)break;
+                if(room<12)break;
                 unsigned k=r[3]&255;u32 x;
                 if(!scan_word(b,r[11]+76+4*(k>>5),&x))break;
                 r[2]=x<<(k&31);r[5]=r[2]>>31;
                 p=(p&0x0fffffffu)|nz(r[5])|((r[2]>>1)&CBIT)|
                     (r[3]==0x7fffffff?VBIT:0);
-                if(r[5]){pc=0x03824b2c;slots-=10;break;}
-                r[3]=r[4]|(r[3]>>8);slots-=12;
+                if(r[5]){pc=0x03824b2c;room-=10;break;}
+                r[3]=r[4]|(r[3]>>8);room-=12;
             }
         }
-        b->key_steps+=before-slots;b->batched+=before-slots;
+        unsigned consumed=before-room;
+        b->key_steps+=consumed;b->batched+=consumed;
+        if(consumed>slots){
+            unsigned extra=consumed-slots;
+            b->ahead=extra;fetches+=extra;rom_start+=extra;
+            goto done;
+        }
+        slots-=consumed;
         if(!slots)goto done;
     }
-    if(pc==0x03871a64 && active && active->wimp){
-        slots-=wimp_scan(active,r,&p,&pc,slots);
+    if(pc==0x03871a64 && bus && bus->wimp){
+        slots-=wimp_scan(bus,r,&p,&pc,slots);
         if(!slots)goto done;
     }
     if((pc&~127u)!=region){
         unsigned page=pc>>12;
-        if(!active && (page>=PAGES || !c->page[page])){
+        if(!bus && (page>=PAGES || !c->page[page])){
             r[15]=pc;c->psr=p;
             execute_v3(c,1);stats.slow++;
             pc=r[15];p=c->psr;slots--;
@@ -868,12 +965,12 @@ jump:
     --slots;
     goto lookup;
 done:
-    if(active){
+    if(bus){
         // At slice end any open ROM run has consumed its whole budget.
         u32 ramsteps=fetches-rom_reads-rom_start;
-        active->slots+=fetches;active->romreads+=fetches-ramsteps;
-        active->ramreads+=ramsteps;active->logical+=ramsteps;
-        active->ram_steps+=ramsteps;
+        bus->slots+=fetches;bus->romreads+=fetches-ramsteps;
+        bus->ramreads+=ramsteps;bus->logical+=ramsteps;
+        bus->ram_steps+=ramsteps;
     }
     // The live M33 scheduler charges guest steps. Keep the optional
     // standalone cycle estimate in host and timing-instrumented builds.
@@ -887,7 +984,7 @@ done:
 media:{
     c->psr=p;r[15]=region+4*(q-block);
     extern int drive_call(Arm*);
-    active->learning=0;
+    bus->learning=0;
     if(drive_call(c)){pc=r[15];p=c->psr;goto jump;}
 }
 #endif
@@ -895,13 +992,13 @@ slow:
     c->psr=p;r[15]=region+((unsigned)(q-block)<<2);
     // Generic stores may cross pages or write individual bytes. Flush
     // conservatively even on a partial abort. Other slow ops do not write.
-    if(active){
+    if(bus){
         cached_step(c,q->arg);stats.slow++;
         pc=r[15];p=c->psr;goto jump;
     }
     u32 raw=source[q-block];
     execute_v3(c,1);stats.slow++;
-    if(!active && !(raw&(1u<<20)) && (((raw>>26)&3)==1 || ((raw>>25)&7)==4)){
+    if(!bus && !(raw&(1u<<20)) && (((raw>>26)&3)==1 || ((raw>>25)&7)==4)){
         for(unsigned j=0;j<LINES;j++){
             if(cache[j].ops[WORDS].tag!=~0u){
                 for(unsigned i=0;i<WORDS;i++)stats.invalidated+=!!cache[j].ops[i].handler;
@@ -921,9 +1018,9 @@ get_entry:{
     // The verified veneer starts and ends with ordinary stack
     // transfers. On a non-BGet SWI retain their decoded operands.
     if(slots<14 || p!=0x68000003 || !enter_get(c,source+(q-block))){
-        if(slots<8 || (p&3)!=3 || !desktop_swi(active,r,source+(q-block)))goto logical_block;
+        if(slots<8 || (p&3)!=3 || !desktop_swi(bus,r,source+(q-block)))goto logical_block;
         p=(p&(VBIT|0x0fffffffu))|nz(r[11]);
-        active->batched+=7;slots-=7;q+=7;goto next;
+        bus->batched+=7;slots-=7;q+=7;goto next;
     }
     slots-=14;p=0x80000003;pc=0x03803290;goto lookup;
 }
@@ -932,23 +1029,24 @@ swi_dispatch:{
     // The veneer and its table are writable. Recheck the sequence and
     // fetch the current target, without caching the selected service.
     if(slots<6 || (p&3)!=3 || (r[10]&3)!=3 || c->pending || r[11]>=256 ||
-       active->overlay || active->vid[56]!=0xe000007a)goto teqp_i;
+       bus->overlay || (bus->vid[56]!=0xe000007a &&
+       !(bus->vid[56]==0xe000007c && bus->elite_media && bus->live)))goto teqp_i;
     volatile u32 *v=source+(q-block);
     if(v[1]!=0xe35b0017 || v[2]!=0x135b0034 || v[3]!=0x13cee201 ||
        v[4]!=0xe35b0c01 || v[5]!=0x379ff10b)goto teqp_i;
-    volatile u32 *entry=supervisor_span(active,0x01f033fc+4*r[11],4);
+    volatile u32 *entry=supervisor_span(bus,0x01f033fc+4*r[11],4);
     if(!entry)goto teqp_i;
     if(r[11]!=23 && r[11]!=52)r[14]&=~VBIT;
     p=sub_psr(r[10]&~PCMASK,r[11],256);
-    pc=*entry&PCMASK;active->logical++;active->ramreads++;
-    active->batched+=5;slots-=6;goto lookup;
+    pc=*entry&PCMASK;bus->logical++;bus->ramreads++;
+    bus->batched+=5;slots-=6;goto lookup;
 }
 get_exit:{
     if(slots<8 || (p&3)!=3 || !leave_get(c,source+(q-block)))goto logical_block;
     slots-=8;p=r[14]&~PCMASK;pc=r[14]&PCMASK;goto lookup;
 }
 bget:{
-    if(slots<25 || p!=0x80000003 || c->pending || active->overlay ||
+    if(slots<25 || p!=0x80000003 || c->pending || bus->overlay ||
        !buffered_get(c))goto slow;
     slots-=25;pc=0x01f0338c;goto lookup;
 }
@@ -956,7 +1054,7 @@ unpack:{
     unsigned distance;
     unsigned used=slots>=8?unpack_bits(r,&p,source+(q-block),slots,&distance):0;
     if(!used){r[12]=1;goto next;}
-    active->unpack_steps+=used;
+    bus->unpack_steps+=used;
     slots-=used;pc=region+4*(q-block)+distance;goto lookup;
 }
 countdown:{
@@ -966,7 +1064,7 @@ countdown:{
     u32 last=a-n;
     D=last;p=arithmetic_flags(p,last+1,~1u,last,last!=~0u);
     u32 extra=n*2-1;
-    active->batched+=extra;
+    bus->batched+=extra;
     slots-=extra;pc=region+4*(q-block)+(last?0:8);goto jump;
 }
 ioc_byte:{
@@ -981,7 +1079,7 @@ ioc_byte:{
     goto next;
 }
 timer_poll:{
-    Bus*b=active;
+    Bus*b=bus;
     if(r[2]!=0x03200000||!(p&3)||b->touches<12)goto slow;
     // Short final slice of STRB / LDRB / TEQ. The latch is independent
     // of the stored byte. Retain the precise next PC even on a mismatch.
@@ -1015,6 +1113,15 @@ timer_poll:{
     unsigned extra=used-1;b->batched+=extra;slots-=extra;
     pc=region+4*(q-block)+((used==7&&!r[0])?28:0);goto jump;
 }
+teq_lsr:{
+    unsigned n=q->amount;
+    p=(p&(VBIT|0x0fffffffu))|nz(A^(B>>n))|(((B>>(n-1))&1)*CBIT);
+    goto next;
+}
+eors_const:
+    D=A^I;p=(p&0x3fffffff)|nz(D);
+    if(q->amount)p=(p&~CBIT)|((I>>2)&CBIT);
+    goto next;
 teqi:{
     p=(p&0x3fffffff)|nz(A^I);
     if(q->amount)p=(p&~CBIT)|((I>>2)&CBIT);
@@ -1056,16 +1163,16 @@ masked_words:{
         u32 from=r[10],to=r[4]+delta;
         if(((from|to)&3) || (from&4095)>4088 || to>=0x02000000 ||
            (to&~3u)==here+4*(used+6))break;
-        volatile u32 *data=indexed_read(active,from);
+        volatile u32 *data=indexed_read(bus,from);
         if(!data)break;
-        int pp=active->map[to>>active->shift];
-        if(pp<0 || (active->perms[pp] && (active->perms[pp]>=2 || !(active->control&4096))))break;
-        volatile u32 *dst=indexed_read(active,to);
+        int pp=bus->map[to>>bus->shift];
+        if(pp<0 || (bus->perms[pp] && (bus->perms[pp]>=2 || !(bus->control&4096))))break;
+        volatile u32 *dst=indexed_read(bus,to);
         if(!dst)break;
         r[7]=data[0];r[14]=data[1];r[10]=from+8;
         r[8]=*dst&r[14];r[7]=(r[7]&r[6])|r[8];
         bus_put(c,to,r[7],dst,false);
-        active->logical+=4;active->ramreads+=3;active->ramwrites++;
+        bus->logical+=4;bus->ramreads+=3;bus->ramwrites++;
         used+=6;ins+=6;
         if(!((here+4*used)&4095))break;
     }
@@ -1084,8 +1191,8 @@ broadcast:{
         for(unsigned i=6;i<=12;i++)r[i]=r[5];
         pc=here+28;slots-=7;
         if(slots>=2 && !(p&3) && (here&4095)<=4096-36 && src[7]==0xe8231fe0){
-            unsigned n=fill_run(active,r,src+7,slots);
-            active->fill_steps+=n;
+            unsigned n=fill_run(bus,r,src+7,slots);
+            bus->fill_steps+=n;
             pc+=4*n;slots-=n;
         }
         goto lookup;
@@ -1094,9 +1201,9 @@ broadcast:{
 }
 fill_blocks:{
     if(!(p&3) && slots>=2){
-        unsigned count=fill_run(active,r,source+(q-block),slots);
+        unsigned count=fill_run(bus,r,source+(q-block),slots);
         if(count){
-            active->fill_steps+=count;
+            bus->fill_steps+=count;
             slots-=count;pc=region+4*(q-block+count);goto lookup;
         }
     }
@@ -1108,32 +1215,49 @@ raster:{
     if(!n)goto add_asr;
     slots-=n-1;goto fast_jump;
 }
+elite_runs:{
+    pc=region+4*(q-block);
+    unsigned n=elite_rle(c,source+(q-block),&p,&pc,slots,RASTER_CYCLES);
+    if(!n)goto load_mapped_imm;
+    bus->batched+=n-1;
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
+    slots-=n-1;goto fast_jump;
+}
+strip_clear:{
+    pc=region+4*(q-block);
+    unsigned n=clear_strips(c,source+(q-block),&pc,&p,slots,RASTER_CYCLES);
+    if(!n)goto logical_block;
+    bus->batched+=n-1;
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
+    slots-=n-1;goto fast_jump;
+}
 span_start:{
     pc=region+4*(q-block);
     unsigned n=span_head(c,source+(q-block),&pc,&p,slots,RASTER_CYCLES);
     if(!n)goto logical_block;
-    active->batched+=n-1;
+    bus->batched+=n-1;
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
     slots-=n;goto lookup;
 }
 span_row:{
     pc=region+4*(q-block);
     unsigned n=span_rows(c,r,source+(q-block),&p,&pc,slots);
     if(!n)goto logical_block;
-    if(n>slots){active->ahead=n-slots;fetches+=n-slots;goto done;}
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
     slots-=n-1;goto fast_jump;
 }
 graphics_block:{
     pc=region+4*(q-block);
     unsigned n=graphics_run(c,source+(q-block),&p,&pc,slots);
     if(!n)goto logical_block;
-    if(n>slots){active->ahead=n-slots;fetches+=n-slots;goto done;}
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
     slots-=n-1;goto fast_jump;
 }
 vertex:{
     pc=region+4*(q-block);
     unsigned n=trace_run(c,source+(q-block),&p,&pc,slots);
     if(!n)goto logical_block;
-    if(n>slots){active->ahead=n-slots;fetches+=n-slots;goto done;}
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
     slots-=n-1;goto fast_jump;
 }
 edge:{
@@ -1152,7 +1276,7 @@ bounds_pair:{
        v[4]!=0xb1a04003 || v[5]!=0xe1510006 || v[6]!=0xc1a06001 ||
        v[7]!=0xe1530006 || v[8]!=0xc1a06003 || v[9]!=0xe8890050)goto logical_block;
     u32 addr=r[9];
-    volatile u32 *dst=write_span(active,addr,8);
+    volatile u32 *dst=write_span(bus,addr,8);
     if(!dst)goto logical_block;
     int32_t lo=dst[0],hi=dst[1],a=r[1],b=r[3];
     if(a<lo)lo=a;
@@ -1162,14 +1286,14 @@ bounds_pair:{
     r[4]=lo;r[6]=b>hi?b:hi;
     bus_put(c,addr,r[4],dst,false);
     bus_put(c,addr+4,r[6],dst+1,false);
-    active->logical+=4;active->ramreads+=2;active->ramwrites+=2;
+    bus->logical+=4;bus->ramreads+=2;bus->ramwrites+=2;
     slots-=10;pc=here+40;goto lookup;
 }
 pop_pc:{
     // LDMIA sp!,{pc} keeps the current PSR. Use the standard block
     // path on overlays, faults or addresses outside logical memory.
     u32 addr=r[13];
-    if(addr>=0x02000000 || active->overlay)goto slow;
+    if(addr>=0x02000000 || bus->overlay)goto slow;
     volatile u32 *v=mapped_word(c,addr,false);
     if(!v){pc=region+4*(q-block);c->psr=p;trap(c,16,pc+8);pc=r[15];p=c->psr;goto jump;}
     pc=*v&PCMASK;r[13]=addr+4;
@@ -1180,16 +1304,16 @@ pop_pc:{
 dotted_masks:{
     u32 a=r[10];
     if(a-HIGH>ROM_SIZE-8 || (a&3) || a==0x038e663c || a==0x038e6640)goto slow;
-    volatile u32 *mask=active->rom+((a-HIGH)>>2);
-    r[10]=mask[0];r[11]=mask[1];active->romreads+=2;
+    volatile u32 *mask=bus->rom+((a-HIGH)>>2);
+    r[10]=mask[0];r[11]=mask[1];bus->romreads+=2;
     goto next;
 }
 dotted_shift:r[14]|=r[11]>>31;goto next;
 dotted_test:
     if(slots>=7){
         pc=0x03819c10;
-        unsigned used=desktop_line(c,active,r,&p,&pc,slots);
-        if(used){active->batched+=used-1;slots-=used;goto lookup;}
+        unsigned used=desktop_line(c,bus,r,&p,&pc,slots);
+        if(used){bus->batched+=used-1;slots-=used;goto lookup;}
     }
     p=(p&0x3fffffff)|nz(r[8]&r[5]);goto next;
 dotted_rotate:{
@@ -1200,7 +1324,7 @@ dotted_rotate:{
 }
 search_loop:{
     pc=region+4*(q-block);
-    unsigned used=desktop_search(active,r,&p,&pc,slots);
+    unsigned used=desktop_search(bus,r,&p,&pc,slots);
     if(!used){
         if(pc==0x03834018 || pc==0x03867e60)goto direct;
         if(pc==0x03830be8)goto logical_block;
@@ -1213,23 +1337,23 @@ search_loop:{
         if(pc==0x03807fd4 || pc==0x03829ae0)goto direct;
         goto slow;
     }
-    active->batched+=used-1;slots-=used;goto lookup;
+    bus->batched+=used-1;slots-=used;goto lookup;
 }
 dotted_line:{
     pc=region+4*(q-block);
-    unsigned used=desktop_line(c,active,r,&p,&pc,slots);
+    unsigned used=desktop_line(c,bus,r,&p,&pc,slots);
     if(!used){
         if(pc==0x03819b94)goto logical_block;
         if(pc==0x03819bc0)goto load_imm;
         if(pc==0x03819be4)goto sub_flags;
         goto cmpi;
     }
-    active->batched+=used-1;slots-=used;goto lookup;
+    bus->batched+=used-1;slots-=used;goto lookup;
 }
 stack_word:{
     // Single-register ROM pushes and pops. On a mapped stack the
     // effective address is word aligned even when the saved SP is not.
-    Bus *b=active;
+    Bus *b=bus;
     u32 sp=r[13],addr=sp+(int8_t)q->s;
     if(addr>=0x02000000 || b->overlay)goto logical_block;
     volatile u32 *page=b->direct_page[addr>>15];
@@ -1247,15 +1371,15 @@ stack_word:{
 }
 desktop_relocate:{
     pc=region+4*(q-block);
-    unsigned used=desktop_move(active,r,&p,&pc,slots);
+    unsigned used=desktop_move(bus,r,&p,&pc,slots);
     if(!used)goto logical_block;
     cycles+=used/2-(pc!=region+4*(q-block)?2:0);
-    active->batched+=used-1;slots-=used;goto lookup;
+    bus->batched+=used-1;slots-=used;goto lookup;
 }
 logical_block:{
     // Translate one aligned logical span once. Keep unusual register
     // banking, partial aborts, overlays and page crossings in the interpreter.
-    Bus *b=active;
+    Bus *b=bus;
     u32 base=A,size=q->amount,addr=base+(int8_t)q->s;
     // Match multiple(): LDM/STM use aligned words even for a byte-end
     // pointer. Only the memory address is rounded, never the writeback.
@@ -1329,7 +1453,7 @@ memory_run_entry:{
     pc=region+4*(q-block);
     unsigned used=memory_run(c,source+(q-block),&p,&pc,slots);
     if(!used)goto direct;
-    if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+    if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
     slots-=used;goto lookup;
 }
 store_local:{
@@ -1357,7 +1481,7 @@ store_countdown:{
         bus_put(c,addr,D-(stores-1),ptr,false);
         D-=subs;
         if(subs)p=arithmetic_flags(p,D+1,~1u,D,D!=~0u);
-        active->ramwrites+=stores-1;active->logical+=stores-1;
+        bus->ramwrites+=stores-1;bus->logical+=stores-1;
         slots-=used;
         pc=here+(groups>=stores && (D&NBIT)?12:4*(used%3));goto lookup;
     }
@@ -1369,12 +1493,12 @@ poll_word:{
     volatile u32 *ins=source+(q-block);
     if(slots>=3 && !(p&3) && !(A&3) &&
        ins[1]==(0xe3500000u|((unsigned)q->d<<16)) && ins[2]==0x1afffffcu){
-        volatile u32 *v=indexed_read(active,A);
+        volatile u32 *v=indexed_read(bus,A);
         if(v){
             D=*v;
             unsigned used=D?slots:3,loads=(used+2)/3;
             p=(p&0x0fffffffu)|CBIT|nz(D);
-            active->ramreads+=loads;active->logical+=loads;
+            bus->ramreads+=loads;bus->logical+=loads;
             slots-=used;
             pc=region+4*((unsigned)(q-block)+(D?used%3:3));
             goto lookup;
@@ -1391,7 +1515,7 @@ scan_bytes:{
        v[5]==0x42844080 && v[6]==0xe2500001 && v[7]==0x5afffff7){
         // Empty cells and rejected map objects both reach the column
         // decrement. Never speculate through a visible object's handler.
-        unsigned limit=slots+geometry_window(c,active);
+        unsigned limit=slots+geometry_window(c,bus);
         if(limit<8){D=A+B;goto next;}
         unsigned used=0,reads=0;
         bool filter=(here&4095)<=4096-96 && v[16]==0xe35900f8 &&
@@ -1400,7 +1524,7 @@ scan_bytes:{
             v[22]==0xe3150001 && v[23]==0x1affffeb;
         do{
             u32 base=r[11]+r[4],a=base+(r[5]<<7);
-            volatile u32 *ptr=indexed_read(active,a);
+            volatile u32 *ptr=indexed_read(bus,a);
             if(!ptr)break;
             r[2]=base;r[9]=((volatile uint8_t*)ptr)[a&3];reads++;
             if(r[9]){
@@ -1417,9 +1541,9 @@ scan_bytes:{
             if(r[0]&NBIT){here+=32;break;}
         }while(limit-used>=8);
         if(used){
-            active->ramreads+=reads;active->logical+=reads;
+            bus->ramreads+=reads;bus->logical+=reads;
             pc=here;
-            if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+            if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
             slots-=used;goto lookup;
         }
     }
@@ -1435,15 +1559,15 @@ sample_bytes:{
 }
 column:{
     volatile u32 *v=source+(q-block);
-    unsigned off=(unsigned)(v-active->ram)*4;
+    unsigned off=(unsigned)(v-bus->ram)*4;
     // User and IRQ modes use the current bank. This block never changes
     // mode, and all helpers still require user-accessible logical spans.
-    if(!(p&1) && slots>=3 && (off+COLUMN_BYTES==active->column_end || column_decode(active,v,off))){
+    if(!(p&1) && slots>=3 && (off+COLUMN_BYTES==bus->column_end || column_decode(bus,v,off))){
         pc=region+4*(q-block);
         unsigned used=column_run(c,&p,&pc,0,slots);
         if(used){
-            active->column_steps+=used;
-            if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+            bus->column_steps+=used;
+            if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
             slots-=used;goto lookup;
         }
     }
@@ -1453,11 +1577,11 @@ direct:{
     if(addr>=0x03000000){
         // Ordinary ROM byte/word reads need no I/O decode. Keep stores,
         // overlays, drive interception and invalid addresses on the bus.
-        if(!(I&(1<<20)) || addr-HIGH>=ROM_SIZE || active->overlay ||
-           (addr&~3u)==0x038e6640 || active->size!=ROM_SIZE)goto slow;
-        volatile u32 *src=active->rom+((addr-HIGH)>>2);
+        if(!(I&(1<<20)) || addr-HIGH>=ROM_SIZE || bus->overlay ||
+           (addr&~3u)==0x038e6640 || bus->size!=ROM_SIZE)goto slow;
+        volatile u32 *src=bus->rom+((addr-HIGH)>>2);
         u32 value=I&(1<<22)?((volatile uint8_t*)src)[addr&3]:ror(*src,8*(addr&3));
-        active->romreads++;
+        bus->romreads++;
         if(!(I&(1<<24)) || (I&(1<<21)))A=(I&(1<<24))?addr:base+off;
         D=value;goto next;
     }
@@ -1481,7 +1605,7 @@ load_mapped_imm:{
     // Defer all exceptional cases before modifying either register.
     u32 addr=A;
     if(I&(1<<24))addr+=I&4095;
-    Bus *b=active;
+    Bus *b=bus;
     if(addr>=0x02000000 || b->overlay)goto direct;
     volatile u32 *page=b->direct_page[addr>>15];
     if(!page)goto direct;
@@ -1513,18 +1637,18 @@ basis:{
     unsigned n=basis_setup(c,source+(q-block),p,pc,slots);
     if(!n)goto lsl;
     pc+=4*n;
-    if(n>slots){active->ahead=n-slots;fetches+=n-slots;goto done;}
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
     slots-=n-1;goto fast_jump;
 }
 indexed:{
     if(slots>=INDEX_OPS && !(p&3)){
         volatile u32 *src=source+(q-block);
-        unsigned off=(unsigned)(src-active->ram)*4;
-        if((off>=active->code_first && off<active->code_end) || indexed_decode(active,src)){
+        unsigned off=(unsigned)(src-bus->ram)*4;
+        if((off>=bus->code_first && off<bus->code_end) || indexed_decode(bus,src)){
             pc=region+4*(unsigned)(q-block);
             unsigned used=dispatch_index(c,&pc,&p,slots,off);
             if(used){
-                if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+                if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
                 slots-=used;
                 goto lookup;
             }
@@ -1643,7 +1767,7 @@ short_div:{
         if(n)pc+=44;
     }
     if(!n)goto cmp;
-    if(n>slots){active->ahead=n-slots;fetches+=n-slots;goto done;}
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
     slots-=n-1;goto fast_jump;
 }
 slope:{
@@ -1652,8 +1776,8 @@ slope:{
     unsigned used=divide_run(v,r,&p,&pc,slots,c);
     if(!used)used=slope_run(v,r,&p,&pc,slots);
     if(used){
-        active->slope_steps+=used;
-        if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+        bus->slope_steps+=used;
+        if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
         slots-=used;goto lookup;
     }
 }
@@ -1665,7 +1789,7 @@ copy_bytes:{
     if(slots>=8 && (here&4095)<=4096-32 &&
        v[1]==0x43a0e000 && v[2]==0x55dce000 && v[3]==0xe7cbe000 &&
        v[4]==0xe28cc001 && v[5]==0xe2800001 && v[6]==0xe1500009 && v[7]==0x1afffff7){
-        Bus *b=active;
+        Bus *b=bus;
         do{
             u32 a=r[12],dst=r[11]+r[0];
             volatile u32 *out=write_span(b,dst&~3u,4);
@@ -1690,26 +1814,35 @@ copy_bytes:{
     goto cmp;
 }
 clip_entry:{
-    unsigned used=clip_entry_run(active,r,&p,&pc,slots);
+    unsigned used=clip_entry_run(bus,r,&p,&pc,slots);
     if(!used)goto logical_block;
-    active->batched+=used-1;slots-=used;goto lookup;
+    bus->batched+=used-1;slots-=used;goto lookup;
 }
 desktop_clip:{
     // Four signed clamps followed by CMP and CMPLT. Keep the flags of
     // the first comparison if the second is skipped. Never cross an IRQ slice.
     if(slots<10)goto cmp;
     p=clip_rect(r,p);
-    active->batched+=9;q+=9;slots-=9;goto next;
+    bus->batched+=9;q+=9;slots-=9;goto next;
 }
 key_load:
-    if((p&3)!=3 || active->overlay || !scan_word(active,r[0]-4*r[1],&r[3]))goto slow;
+    if((p&3)!=3 || bus->overlay || !scan_word(bus,r[0]-4*r[1],&r[3]))goto slow;
     pc=0x03824aec;
     goto jump;
+gradient:{
+    pc=region+4*(q-block);
+    unsigned n=gradient_divide(c,source+(q-block),&p,slots,RASTER_CYCLES);
+    if(!n)goto cmp;
+    pc+=44;bus->batched+=n-1;
+    if(n>slots){bus->ahead=n-slots;fetches+=n-slots;goto done;}
+    slots-=n-1;goto fast_jump;
+}
 edge_walk:{
     pc=region+4*(q-block);
     unsigned used=polygon_run(c,source+(q-block),q->amount,&pc,&p,slots,RASTER_CYCLES);
     if(!used)goto cmp;
-    active->batched+=used-1;
+    bus->batched+=used-1;
+    if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
     slots-=used-1;goto fast_jump;
 }
 span_width:{
@@ -1733,7 +1866,7 @@ clip_pair:{
     // For in-range points all four branches fall through. Revalidate
     // writable code and preserve flags from the last comparison.
     unsigned idx=q-block;
-    if(slots>=8 && region<HIGH && active && ((region+4*idx)&4095)<=4096-32){
+    if(slots>=8 && region<HIGH && bus && ((region+4*idx)&4095)<=4096-32){
         volatile u32 *v=source+idx;
         u32 a=r[1],b=r[3];
         if(I==255 && (a|b)<256 &&
@@ -1752,7 +1885,7 @@ sprite_origin:{
     pc=region+4*(q-block);
     unsigned used=sprite_origin(c,source+(q-block),&p,&pc,slots);
     if(!used)goto cmpi;
-    if(used>slots){active->ahead=used-slots;fetches+=used-slots;goto done;}
+    if(used>slots){bus->ahead=used-slots;fetches+=used-slots;goto done;}
     slots-=used;goto lookup;
 }
 cmpi:{u32 a=A,b=I;p=sub_psr(p,a,b);goto next;}
@@ -1797,10 +1930,10 @@ jump_table:{
     // or a shifted register. Leave unaligned loads to the interpreter.
     u32 address=A+((I&(1u<<25))?(B<<q->amount):(I&4095));
     if((p&3) || (address&3))goto slow;
-    volatile u32 *entry=indexed_read(active,address);
+    volatile u32 *entry=indexed_read(bus,address);
     if(!entry)goto slow;
     pc=*entry&PCMASK;
-    active->logical++;active->ramreads++;
+    bus->logical++;bus->ramreads++;
     goto jump;
 }
 eor_lsr_reg:{
@@ -1815,14 +1948,14 @@ wimp_skip:{
     // A short slice must still stop at the original branch target.
     if(slots<3 || c->pending)goto branch;
     p=sub_psr(p,r[6],1);r[6]--;
-    cycles+=r[6]?4:2;active->scansteps+=3;slots-=3;
+    cycles+=r[6]?4:2;bus->scansteps+=3;slots-=3;
     pc=r[6]?0x03871a64:0x03871aa0;goto lookup;
 }
 wimp_empty:{
     // RISC OS 3.11 has scanned all 128 task slots without selecting
     // a runnable task. Yield only on a second short, empty pass in
     // the same centisecond. Never infer idleness from a busy task.
-    Bus *b=active;
+    Bus *b=bus;
     if(b->desktop_idle && b->live && !b->reference && !b->overlay &&
        b->vid[56]==0xe000007a && (p&(IRQMASK|FIQMASK|3))==3 &&
        !r[6] && (p&ZBIT) && !c->pending && !c->prefetched_pc &&
@@ -1856,7 +1989,7 @@ fast_jump:
     // page the physical offset is linear, even for larger mappings.
     // Check both tag and backing pointer before reusing a hinted line.
     // Leave ROM polls, texture entry points and misses to normal lookup.
-    if(region<HIGH && slots>1 && active && !c->pending && !c->prefetched_pc){
+    if(region<HIGH && slots>1 && bus && !c->pending && !c->prefetched_pc){
         u32 tag=pc&~127u;
         if(tag!=region){
             volatile u32 *next_source;
@@ -1865,14 +1998,14 @@ fast_jump:
             }else{
                 // Cross a page only through a live unrestricted translation.
                 // Match the physical backing as well as the virtual tag.
-                if(tag<0x8000 || tag>=0x02000000 || !active->live || active->overlay)goto jump;
-                volatile u32 *page=active->direct_page[tag>>15];
+                if(tag<0x8000 || tag>=0x02000000 || !bus->live || bus->overlay)goto jump;
+                volatile u32 *page=bus->direct_page[tag>>15];
                 if(!page)goto jump;
                 next_source=page+((tag&32767)>>2);
             }
-            unsigned off=4*(unsigned)(next_source-active->ram)+(pc&127);
-            if((off>=active->code_first && off<=active->code_end) ||
-               (active->column_end-off<=COLUMN_BYTES))goto jump;
+            unsigned off=4*(unsigned)(next_source-bus->ram)+(pc&127);
+            if((off>=bus->code_first && off<=bus->code_end) ||
+               (bus->column_end-off<=COLUMN_BYTES))goto jump;
             unsigned hit=recent[(tag>>7)&511];
             Decoded *target=cache[hit].ops;
             if(target[WORDS].tag!=tag || target[WORDS].source!=next_source)goto jump;
@@ -1886,6 +2019,79 @@ return_psr:{
     pc=value&PCMASK;c->psr=p;restore(c,value);p=c->psr;
     goto jump;
 }
+// Verified ROM groups only. A short slice executes the initial opcode alone.
+unpack_real:{
+    // BASIC five-byte real. CMP clears V on this path. Final MOVS
+    // rotates a one into bit 31, setting N and C irrespective of TEQ.
+    u32 addr=r[0]&~3u;
+    if(slots<17 || r[9]>=128 || addr>=0x02000000 ||
+       (addr&4095)>4088 || bus->overlay)goto cmpi;
+    volatile u32 *page=bus->direct_page[addr>>15];
+    if(!page)goto cmpi;
+    volatile u32 *v=page+((addr&32767)>>2);
+    // The two conditional shifts compose for a 3-byte offset.
+    u32 a=v[0],b=v[1],shift=(r[0]&3)*8;
+    bus->logical+=2;bus->ramreads+=2;
+    r[2]=r[0]<<31;
+    a=(a>>shift)|(u32)(((uint64_t)b<<32)>>shift);
+    r[1]=(b>>shift)&255;r[3]=a&NBIT;
+    r[0]=a|(r[1]?NBIT:0);r[9]=NBIT;
+    p=(p&0x0fffffffu)|NBIT|CBIT;
+    slots-=15;q+=15;goto next;
+}
+lookup_value:{
+    u32 addr=(r[8]+((r[11]&254u)<<3))&~3u;
+    if(slots<4 || addr>=0x02000000 || (addr&4095)>4080 || bus->overlay)goto andi;
+    volatile u32 *page=bus->direct_page[addr>>15];
+    if(!page)goto andi;
+    volatile u32 *v=page+((addr&32767)>>2);
+    r[0]=v[0];r[1]=v[1];r[4]=v[2];r[9]=v[3];
+    bus->logical+=4;bus->ramreads+=4;
+    p=sub_psr(p,r[4],r[11]);slots-=3;q+=3;goto next;
+}
+// Fold the ROM whitespace check and character classification. On a space
+// the branch returns to this instruction. Execute that case normally.
+classify_byte:{
+    u32 addr=r[11],table=region+4*(q-block)+20+4*0xd6;
+    if(slots<6 || addr>=0x02000000 || bus->overlay ||
+       table-HIGH>ROM_SIZE-1024 || 0x038e6640u-table<1024)goto direct;
+    volatile u32 *page=bus->direct_page[addr>>15];
+    if(!page)goto direct;
+    u32 byte=((volatile unsigned char*)page)[addr&32767];
+    if(byte==32)goto direct;
+    r[11]=addr+1;r[4]=table;
+    r[10]=bus->rom[((table-HIGH)>>2)+byte];
+    bus->logical++;bus->ramreads++;bus->romreads++;
+    p=sub_psr(p,r[10],256);
+    slots-=5;q+=5;goto next;
+}
+token_byte:{
+    u32 addr=A,base=region+4*(q-block)+12;
+    if(slots<3 || addr>=0x02000000 || bus->overlay || bus->size!=ROM_SIZE ||
+       base-HIGH>ROM_SIZE-1024 || 0x038e6640u-base<1024)goto direct;
+    volatile u32 *page=bus->direct_page[addr>>15];
+    if(!page)goto direct;
+    u32 byte=((volatile unsigned char*)page)[addr&32767];
+    A=addr+1;r[10]=byte;
+    r[4]=bus->rom[((base-HIGH)>>2)+byte];
+    bus->logical++;bus->ramreads++;bus->romreads++;
+    pc=(base+4+r[4])&PCMASK;slots-=2;goto jump;
+}
+table_load:{
+    u32 addr=((region+4*(q-block)+8)&PCMASK)+(B<<2);
+    if(addr-HIGH>=ROM_SIZE || bus->overlay || bus->size!=ROM_SIZE ||
+       addr==0x038e6640)goto slow;
+    D=bus->rom[(addr-HIGH)>>2];
+    bus->romreads++;
+    goto next;
+}
+table_branch:
+    pc=(I+(B<<q->amount))&PCMASK;goto jump;
+offset_branch:
+    pc=(A+(B<<q->amount))&PCMASK;goto jump;
+movs_const:
+    D=I;p=(p&(q->amount?0x1fffffffu:0x3fffffffu))|nz(I)|
+          (q->amount?((I>>2)&CBIT):0);goto next;
 add_pc:cycles+=2;pc=(A+I)&PCMASK;goto jump;
 movpc:cycles+=2;pc=B&PCMASK;goto fast_jump;
 ldr:{
@@ -1946,19 +2152,21 @@ decode:{
     if((op&0x0e000000)==0x0a000000){
         q->handler=(op&(1<<24))?&&bl:&&branch;
         q->arg=(region+idx*4+8+(op<<2))&PCMASK;
-        if(active && region>=HIGH && !(op&(1u<<24)) && (q->arg&~127u)==region &&
+        if(region<0x01f03380)goto decoded;
+        if(bus && region>=HIGH && !(op&(1u<<24)) && (q->arg&~127u)==region &&
            region!=0x03822580 && region!=0x03824a80 && region!=0x03871a00){
             q->amount=(q->arg&127)>>2;q->handler=&&rom_local;
         }
-        if(region==0x03871a80 && idx==0 && active && active->wimp)
+        if(region==0x03871a80 && idx==0 && bus && bus->wimp)
             q->handler=&&wimp_skip;
-        if(region==0x03871a80 && idx==8 && op==0xeafffc9d && active && active->wimp)
+        if(region==0x03871a80 && idx==8 && op==0xeafffc9d && bus && bus->wimp)
             q->handler=&&wimp_empty;
         goto overrides;
     }else if((op&0x0ffffff0)==0x01a0f000 && rm!=15){
         q->handler=&&movpc;
+        if(region<0x01f03380)goto decoded;
         goto overrides;
-    }else if(active && key>=0x40){
+    }else if(bus && key>=0x40){
         // The device decoder replaces standalone load/store handlers.
         // Avoid unpacking a register list or computing offsets twice.
         goto device_decode;
@@ -2024,7 +2232,7 @@ decode:{
     }
     // Route data accesses
     // through MEMC/IOC and recheck interrupts after each slow operation.
-    if(active){
+    if(bus){
 device_decode:
         // Specialise only within the matching ARM instruction class.
         switch(key>>5){
@@ -2077,17 +2285,21 @@ device_decode:
             if(region<HIGH && (op==0xe093a148 || op==0xe093a14a))q->handler=&&graphics_block;
             if(region<HIGH && op==0xe1a0080b)q->handler=&&basis;
             if(region<HIGH && op==0xe1a08c24)q->handler=&&indexed;
-            if(region<HIGH && (op==0xe15b0003 || op==0xe1510000))q->handler=&&short_div;
-            if(region<HIGH && (op==0xe1570006 || op==0xe1560007))q->handler=&&slope;
-            if(op==0xe1510003 && active->elite_media && region<HIGH){
-                switch((region+4*idx)&4095){
-                case 0x4a0:q->amount=X_MAJOR;q->handler=&&edge_walk;break;
-                case 0x560:q->amount=Y_MAJOR;q->handler=&&edge_walk;break;
-                case 0xd7c:q->amount=CLIP_X_MAJOR;q->handler=&&edge_walk;break;
-                case 0xe9c:q->amount=CLIP_Y_MAJOR;q->handler=&&edge_walk;break;
+            if(key==0x15 && region<HIGH){
+                if(op==0xe15b0003 || op==0xe1510000)q->handler=&&short_div;
+                if(op==0xe1570006 || op==0xe1560007)q->handler=&&slope;
+                if(op==0xe157000a && region+4*idx==0x4bdb4 && bus->elite_media)
+                    q->handler=&&gradient;
+                if(op==0xe1510003 && bus->elite_media){
+                    switch((region+4*idx)&4095){
+                    case 0x4a0:q->amount=X_MAJOR;q->handler=&&edge_walk;break;
+                    case 0x560:q->amount=Y_MAJOR;q->handler=&&edge_walk;break;
+                    case 0xd7c:q->amount=CLIP_X_MAJOR;q->handler=&&edge_walk;break;
+                    case 0xe9c:q->amount=CLIP_Y_MAJOR;q->handler=&&edge_walk;break;
+                    }
                 }
+                if(op==0xe1500007)q->handler=&&span_width;
             }
-            if(region<HIGH && op==0xe1500007)q->handler=&&span_width;
             if(region<HIGH && op==0xe1a06005)q->handler=&&broadcast;
             if((op&0x0ffffff0)==0x01b0f000 && rm!=15)q->handler=&&return_psr;
             if(region<HIGH && idx+3<WORDS && (op&0xffff0ff0u)==0xe1b00000u &&
@@ -2153,7 +2365,7 @@ device_decode:
                 q->arg=op;q->handler=&&load_byte_lsr;
             }
             // Re-enter the keyboard scan after its indexed LDR at a slice edge.
-            if(op==0xe7103101 && region+idx*4==0x03824ae8 && active->key_ok){
+            if(op==0xe7103101 && region+idx*4==0x03824ae8 && bus->key_ok){
                 q->arg=op;q->handler=&&key_load;
             }
             if((key==0x68||key==0x6c)&&!(op&0x70)&&rm!=15&&rn!=15&&rd!=15)q->handler=&&direct;
@@ -2214,9 +2426,12 @@ device_decode:
                 q->handler=&&stack_word;
             if(region<HIGH && q->handler==&&logical_block && (op&0x0fffffff)==0x08bd8000)
                 q->handler=&&pop_pc;
-            if(op==0xe8bb0081 && region<HIGH && active->elite_media &&
-               ((region+idx*4)&4095)<=4096-112 && q->handler==&&logical_block)
-                q->handler=&&span_start;
+            if((op==0xe8a01ffc || op==0xe8bb0081) && region<HIGH &&
+               bus->elite_media && q->handler==&&logical_block){
+                unsigned here=region+idx*4;
+                if(op==0xe8a01ffc && here==0x245e0)q->handler=&&strip_clear;
+                if(op==0xe8bb0081 && (here&4095)<=4096-112)q->handler=&&span_start;
+            }
             if(region<HIGH && op==0xe8be1800 && q->handler==&&logical_block)q->handler=&&span_row;
             if(region<HIGH && op==0xe8231fe0)q->handler=&&fill_blocks;
             if(region<HIGH && q->handler==&&logical_block && (op==0xe8ac0e00 || op==0xe89b0060 || op==0xe8bc0215 || op==0xe899003d || op==0xe8bc01ff || op==0xe89c0003 || op==0xe8935f00 || op==0xe89e003f || op==0xe891000e || op==0xe89601c0 || op==0xe89c0018 || op==0xe8ba0027))
@@ -2234,7 +2449,13 @@ device_decode:
         }
         // Preserve ARM2 single-store prefetch semantics on writable code.
         if(q->handler==&&slow || q->handler==&&direct || q->handler==&&timer_poll || q->handler==&&tst_rotated)q->arg=op;
-        if((key==0x49 || key==0x4d || key==0x5d) && q->handler==&&direct)q->handler=&&load_mapped_imm;
+        if((key==0x49 || key==0x4d || key==0x5d) && q->handler==&&direct){
+            q->handler=&&load_mapped_imm;
+            if(op==0xe4949004 && region==0x0381ce00 && idx==16 && bus->elite_media)
+                q->handler=&&memory_run_entry;
+            if(op==0xe4d86001 && bus->elite_media &&
+               (region+idx*4==0x37d84 || region+idx*4==0x37d08))q->handler=&&elite_runs;
+        }
         if(key==0x59 && q->handler==&&direct)q->handler=&&load_imm;
         if(key==0x58 && q->handler==&&direct)q->handler=&&store_imm;
     }
@@ -2242,10 +2463,63 @@ overrides:
     // The firmware recognisers below live in ROM except for the three
     // RISC OS transfer veneers. Bypass them for ordinary guest RAM.
     if(region<HIGH){
-        if(active && op==0xe3a0c001)q->handler=&&unpack;
+        if(bus && op==0xe3a0c001)q->handler=&&unpack;
         if(region<0x01f03380)goto decoded;
     }
-    if((region&~0x7ffu)==0x03819800 && active && active->line_ok){
+    // Only immutable ROM, with all opcodes verified inside one cache line.
+    if(bus && region-HIGH<ROM_SIZE && bus->size==ROM_SIZE){
+        // LDR Rd,[PC,Rm,LSL #2] and ADD PC,PC,Rm (no flag restore).
+        if((op&0x0fff0ff0)==0x079f0100 && rm!=15 && rd!=15){
+            q->arg=op;q->handler=&&table_load;
+        }else if((op&0x0ff0f070)==0x0080f000 && rm!=15){
+            q->arg=region+idx*4+8;
+            q->handler=rn==15?&&table_branch:&&offset_branch;
+        }else if(key==0x23 && rd!=15 && rn!=15){
+            q->amount=(op>>8)&15;q->arg=ror(op&255,2*q->amount);
+            q->handler=&&eors_const;
+        }else if(key==0x3b && rd!=15){
+            q->amount=(op>>8)&15;q->arg=ror(op&255,2*q->amount);
+            q->handler=&&movs_const;
+        }
+        if(key==0x13 && (op&0x70)==32 && rn!=15 && rd!=15 && rm!=15 && ((op>>7)&31)){
+            q->amount=(op>>7)&31;q->handler=&&teq_lsr;
+        }
+        if(idx<=15 && op==0xe3590080u &&
+           source[idx+1]==0x2a00001eu &&
+           source[idx+2]==0xe3c03003u &&
+           source[idx+3]==0xe1b02f80u &&
+           source[idx+4]==0xe8930003u &&
+           source[idx+5]==0x21a00820u &&
+           source[idx+6]==0x21800801u &&
+           source[idx+7]==0x21a01821u &&
+           source[idx+8]==0x41a00420u &&
+           source[idx+9]==0x41800c01u &&
+           source[idx+10]==0x41a01421u &&
+           source[idx+11]==0xe2003102u &&
+           source[idx+12]==0xe21110ffu &&
+           source[idx+13]==0x03300000u &&
+           source[idx+14]==0x13800102u &&
+           source[idx+15]==0xe3b09102u &&
+           source[idx+16]==0xe1a0f00eu){
+            q->arg=128;q->handler=&&unpack_real;
+        }
+        if(idx<=28 && op==0xe20b10feu &&
+           source[idx+1]==0xe0881181u &&
+           source[idx+2]==0xe8910213u &&
+           source[idx+3]==0xe154000bu){
+            q->arg=254;q->handler=&&lookup_value;
+        }
+        if(idx<=26 && op==0xe4dba001u && source[idx+1]==0xe35a0020u &&
+           source[idx+2]==0x0afffffcu && source[idx+3]==0xe28f4fd6u &&
+           source[idx+4]==0xe794a10au && source[idx+5]==0xe35a0c01u){
+            q->arg=op;q->handler=&&classify_byte;
+        }
+        if(idx<=29 && (op==0xe4dba001u || op==0xe4dca001u) &&
+           source[idx+1]==0xe79f410au && source[idx+2]==0xe08ff004u){
+            q->arg=op;q->handler=&&token_byte;
+        }
+    }
+    if((region&~0x7ffu)==0x03819800 && bus && bus->line_ok){
         switch(region+idx*4){
         case 0x03819bc0:case 0x03819be4:case 0x03819bec:case 0x03819bf4:
         case 0x03819b94:q->handler=&&dotted_line;break;
@@ -2255,19 +2529,19 @@ overrides:
         case 0x03819c18:q->handler=&&dotted_rotate;break;
         }
     }
-    if((region==0x039a3e00 || region==0x039a3d00) && active &&
-       active->size==ROM_SIZE && q->handler==&&logical_block){
-        const volatile u32 *v=active->rom+((region-HIGH)>>2)+idx;
+    if((region==0x039a3e00 || region==0x039a3d00) && bus &&
+       bus->size==ROM_SIZE && q->handler==&&logical_block){
+        const volatile u32 *v=bus->rom+((region-HIGH)>>2)+idx;
         if((region==0x039a3e00 && idx==26 && op==0xe8b0100e &&
             v[1]==0xe8a5100e && v[2]==0xe1500006 && v[3]==0xbafffffb) ||
            (region==0x039a3d00 && idx==31 && op==0xe931001d &&
             v[1]==0xe928001d && v[2]==0xe1510007 && v[3]==0xcafffffb))
             q->handler=&&desktop_relocate;
     }
-    if(region==0x03972180 && idx==17 && active && active->draw_ok && active->desktop_idle){
+    if(region==0x03972180 && idx==17 && bus && bus->draw_ok && bus->desktop_idle){
         q->arg=op;q->handler=&&search_loop;
     }
-    if(region>=HIGH && active && active->search_ok && active->desktop_idle){
+    if(region>=HIGH && bus && bus->search_ok && bus->desktop_idle){
         switch(region+idx*4){
         case 0x03830be8:
             if(op==0xe92d4000 && source[27]==0xe28ce050 && source[28]==0xe79e9101 &&
@@ -2314,7 +2588,7 @@ overrides:
             q->arg=op;q->handler=&&search_loop;break;
         }
     }
-    if(region==0x0386d880 && idx==1 && active && active->wimp &&
+    if(region==0x0386d880 && idx==1 && bus && bus->wimp &&
        op==0xe92d403c && source[2]==0xe59ce8a8 && source[3]==0xe35e0001 &&
        source[4]==0x98bd803c && source[5]==0xe28ce02c && source[6]==0xe89e003c &&
        source[7]==0xe1560002 && source[8]==0xb1a06002 && source[9]==0xe1570003 &&
@@ -2322,14 +2596,14 @@ overrides:
        source[13]==0xe1590005 && source[14]==0xc1a09005 && source[15]==0xe1560008 &&
        source[16]==0xb1570009 && source[17]==0xa8bd803c)
         q->handler=&&clip_entry;
-    if(region==0x0386d880 && idx==7 && active && active->wimp &&
+    if(region==0x0386d880 && idx==7 && bus && bus->wimp &&
        op==0xe1560002 && source[8]==0xb1a06002 && source[9]==0xe1570003 &&
        source[10]==0xb1a07003 && source[11]==0xe1580004 && source[12]==0xc1a08004 &&
        source[13]==0xe1590005 && source[14]==0xc1a09005 && source[15]==0xe1560008 &&
        source[16]==0xb1570009)q->handler=&&desktop_clip;
-    if(active && active->bget_ok){
+    if(bus && bus->bget_ok){
         u32 here=region+idx*4;
-        if(here==0x01f033e0 && op==0xe33af000 && active->desktop_idle){
+        if(here==0x01f033e0 && op==0xe33af000 && (bus->desktop_idle || bus->elite_media)){
             q->arg=0;q->handler=&&swi_dispatch;
         }
         if(here==0x03803290){q->arg=op;q->handler=&&bget;}
@@ -2337,7 +2611,7 @@ overrides:
         if(here==0x01f03390 && op==0xe8bd0800 && q->handler==&&logical_block){q->arg=op;q->handler=&&get_exit;}
     }
 #ifdef DISKS
-    if(active&&active->wimp&&((region+idx*4)==0x038e673c||(region+idx*4)==0x038e628c||(region+idx*4)==0x038e62b4)){
+    if(bus&&bus->wimp&&((region+idx*4)==0x038e673c||(region+idx*4)==0x038e628c||(region+idx*4)==0x038e62b4)){
         q->arg=op;q->handler=&&media;
     }
 #endif

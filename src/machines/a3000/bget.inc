@@ -90,10 +90,11 @@ static __attribute__((noinline)) bool leave_get(Arm*c,volatile u32 *v){
     return true;
 }
 
-// The first eight SWI instructions are shared by many desktop calls.
+// Desktop and Elite mode 13 share the first eight SWI instructions.
 // Check the writable veneer on each entry. A zero service branches away.
 static __attribute__((noinline)) bool desktop_swi(Bus *b,u32 *r,volatile u32 *v){
-    if(b->vid[56]!=0xe000007a || !b->live || b->overlay || b->learning ||
+    if((b->vid[56]!=0xe000007a && !(b->elite_media && b->vid[56]==0xe000007c)) ||
+       !b->live || b->overlay || b->learning ||
        b->poll_phase || b->reference || b->shift!=15)return false;
     if(v[0]!=0xe92d1c00 || v[1]!=0xe3cec3ff || v[2]!=0xe51cb004 || v[3]!=0xe3cbb4ff ||
        v[4]!=0xe92d0800 || v[5]!=0xe3dbb802 || v[6]!=0x0a63ff49 || v[7]!=0xe38ea003)return false;

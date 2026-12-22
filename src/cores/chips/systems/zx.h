@@ -232,6 +232,7 @@ void zx_init(zx_t* sys, const zx_desc_t* desc) {
 
     memset(sys, 0, sizeof(zx_t));
 #ifdef ZX_EXTERNAL_MEMORY
+    sys->type = desc->type;
     ZX_EXTERNAL_MEMORY(sys);
 #endif
     sys->valid = true;
@@ -298,6 +299,9 @@ void zx_reset(zx_t* sys) {
         ay38910_reset(&sys->ay);
     }
     sys->memory_paging_disabled = false;
+    sys->last_mem_config = 0;
+    sys->tick_count = 0;
+    sys->int_counter = 0;
     sys->kbd_joymask = 0;
     sys->joy_joymask = 0;
     sys->last_fe_out = 0;
@@ -471,11 +475,45 @@ static __attribute__((noinline)) void _zx_audio_sample(zx_t *sys) {
 }
 #endif
 
-ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins) {
+#if defined(Z80_INT_ONLY) && (defined(ZX_48K_ONLY) || defined(ZX_BANKED_PRESTO)) && defined(ZX_AUDIO_COLD_SAMPLE) && defined(ZX_NO_DEBUG) && !defined(SPECTRUM_TICK_PROFILE) && !defined(ZX_NO_BATCH)
+#define ZX_BATCH_48
+static const uint16_t idle_steps[Z80_M1_T4+1] = {
+#include "zx_idle.inc"
+};
+// Each span ends at a sample, scanline, INT release or caller boundary.
+static inline unsigned zx_span(zx_t *sys, uint64_t pins, unsigned left) {
+    if (sys->beeper.counter <= 0) return 1; // Initial sample is due on tick one.
+    unsigned n = (sys->beeper.counter + BEEPER_FIXEDPOINT_SCALE-1)/BEEPER_FIXEDPOINT_SCALE;
+    if ((unsigned)sys->scanline_counter < n) n = sys->scanline_counter;
+    if ((pins & Z80_INT) && (unsigned)(sys->int_counter+1) < n) n = sys->int_counter+1;
+    return n < left ? n : left;
+}
+// A span cannot cross a sample. Catch up to the instant before each
+// AY port access, then finish the remaining half-clock ticks at span end.
+static __attribute__((noinline)) void zx_ay_advance(zx_t *sys,unsigned ticks){
+    unsigned count = (ticks + 1 - (sys->tick_count & 1)) / 2;
+    sys->tick_count += ticks;
+    while(count--) ay38910_tick(&sys->ay);
+}
+#define ZX_SPAN_ARGS , unsigned elapsed, bool last, unsigned *ay_done
+#else
+#define ZX_SPAN_ARGS
+#endif
+ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins ZX_SPAN_ARGS) {
     ZX_PROFILE(0);
     pins = z80_tick(&sys->cpu, pins);
     ZX_PROFILE(1);
 
+#ifdef ZX_BATCH_48
+    if (last) {
+        // No NMI edge detector in this path. Publish the raw CPU pins
+        // before any observer (scanline, audio, return to caller) can run.
+        sys->cpu.pins = pins;
+        // Account for earlier cycles before processing the final tick normally.
+        sys->scanline_counter -= elapsed;
+        if (pins & Z80_INT) sys->int_counter -= elapsed;
+        sys->beeper.counter -= elapsed * BEEPER_FIXEDPOINT_SCALE;
+#endif
     // video decoding and vblank interrupt
     if (--sys->scanline_counter <= 0) {
         sys->scanline_counter += sys->scanline_period;
@@ -495,6 +533,9 @@ ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins) {
         }
     }
 
+#ifdef ZX_BATCH_48
+    }
+#endif
     ZX_PROFILE(2);
     if (pins & Z80_MREQ) {
         // a memory request
@@ -541,7 +582,15 @@ ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins) {
                 const uint8_t data = Z80_GET_DATA(pins);
                 sys->border_color = data & 7;
                 sys->last_fe_out = data;
+#ifdef ZX_BATCH_48
+                // A port write observes the sample clock before this cycle.
+                int delta = last ? 0 : elapsed * BEEPER_FIXEDPOINT_SCALE;
+                sys->beeper.counter -= delta;
+#endif
                 beeper_set(&sys->beeper, 0 != (data & (1<<4)));
+#ifdef ZX_BATCH_48
+                sys->beeper.counter += delta;
+#endif
             }
         }
         else if (((pins & (Z80_WR|Z80_A15|Z80_A1)) == Z80_WR) && ZX_IS_128(sys)) {
@@ -551,6 +600,10 @@ ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins) {
             _zx_update_memory_map_zx128(sys, Z80_GET_DATA(pins));
         }
         else if (((pins & (Z80_A15|Z80_A1)) == Z80_A15) && ZX_IS_128(sys)) {
+#ifdef ZX_BATCH_48
+            zx_ay_advance(sys,elapsed-*ay_done);
+            *ay_done=elapsed;
+#endif
             // AY-3-8912 access (1*............0.)
             if (pins & Z80_A14) { pins |= AY38910_BC1; }
             if (pins & Z80_WR) { pins |= AY38910_BDIR; }
@@ -562,12 +615,19 @@ ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins) {
         }
     }
 
+#ifdef ZX_BATCH_48
+    if (last) {
+#endif
     ZX_PROFILE(3);
     // tick the AY at half frequency, use the buffered chip select
     // pin mask so that the AY doesn't miss any IO requests
+#ifdef ZX_BATCH_48
+    if (ZX_IS_128(sys)) zx_ay_advance(sys,elapsed+1-*ay_done);
+#else
     if (ZX_IS_128(sys) && (++sys->tick_count & 1)) {
         ay38910_tick(&sys->ay);
     }
+#endif
 
 #ifdef ZX_AUDIO_COLD_SAMPLE
     if ((sys->beeper.counter -= BEEPER_FIXEDPOINT_SCALE) <= 0) {
@@ -587,10 +647,14 @@ ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins) {
         }
     }
 #endif
+#ifdef ZX_BATCH_48
+    }
+#endif
     ZX_PROFILE(4);
     return pins;
 }
 
+#undef ZX_SPAN_ARGS
 static uint32_t zx_exec_ticks(zx_t* sys, uint32_t num_ticks) {
     CHIPS_ASSERT(sys && sys->valid);
     uint64_t pins = sys->pins;
@@ -599,9 +663,51 @@ static uint32_t zx_exec_ticks(zx_t* sys, uint32_t num_ticks) {
 #endif
     {
         // run without debug hook
+#ifdef ZX_BATCH_48
+        unsigned left = num_ticks;
+        while (left) {
+            unsigned ay_done=0;
+            unsigned span = zx_span(sys,pins,left);
+            for (unsigned i=0; i<span; ++i) {
+                // Fuse ordinary opcode fetch T2-T4 only when the following
+                // tick also fits before or on the next observable boundary.
+                // The bus read already completed in T1. T3 refreshes IR,
+                // T4 clears control lines. Neither touches memory or ports.
+                z80_t *cpu = &sys->cpu;
+                if (cpu->step == Z80_M1_T2 && span-i >= 4) {
+                    cpu->opcode = Z80_GET_DATA(pins);
+                    pins &= ~(Z80_CTRL_PIN_MASK | Z80_RETI);
+                    pins = _z80_refresh(cpu,pins) & ~Z80_CTRL_PIN_MASK;
+                    cpu->addr = cpu->hl;
+                    cpu->step = cpu->opcode;
+                    cpu->int_bits = pins & Z80_INT;
+                    i += 3;
+                }
+                // Unconditional transitions may end with a mapped memory read.
+                // Always leave one normal tick to consume the data, service
+                // device events and publish the final pins. No writes or I/O.
+                // The top two bits select no read, PC++, SP++ or effective address.
+                unsigned idle = idle_steps[cpu->step];
+                unsigned count = (idle >> 11) & 7;
+                if (idle && count < span-i) {
+                    if (idle >> 14) {
+                        uint16_t addr = (idle >> 14) == 1 ? cpu->pc++ :
+                                        (idle >> 14) == 2 ? cpu->sp++ : cpu->addr;
+                        pins = _z80_set_ab_db(pins,addr,ZX_MEM_RD(sys,addr));
+                    }
+                    cpu->step = idle & 2047;
+                    cpu->int_bits = pins & Z80_INT;
+                    i += count;
+                }
+                pins = _zx_tick(sys,pins,i,i+1==span,&ay_done);
+            }
+            left -= span;
+        }
+#else
         for (uint32_t tick = 0; tick < num_ticks; tick++) {
             pins = _zx_tick(sys, pins);
         }
+#endif
     }
     #ifndef ZX_NO_DEBUG
     else {

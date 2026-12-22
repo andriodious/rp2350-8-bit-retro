@@ -726,11 +726,11 @@ via_read_ORB_internal(struct via_struct* p_via, int do_avoid_side_effects) {
   uint8_t port_val;
   uint8_t ret;
 
-  /* Independent interrupt not supported yet. */
-  assert((p_via->PCR & 0xA0) != 0x20);
+  /* Independent CB2 inputs require explicit IFR acknowledgement. */
+  int independent_cb2 = ((p_via->PCR & 0xA0) == 0x20);
 
   if (!do_avoid_side_effects) {
-    via_clear_interrupt(p_via, (k_int_CB1 | k_int_CB2));
+    via_clear_interrupt(p_via, k_int_CB1 | (independent_cb2 ? 0 : k_int_CB2));
   }
 
   /* A read of VIA port B mixes input and output as indicated by DDRB. */
@@ -935,14 +935,14 @@ via_read_T2CH_with_countdown(struct via_struct* p_via,
 
 static void
 via_write_ORB(struct via_struct* p_via, uint8_t val) {
-  /* Independent interrupt not supported yet. */
-  assert((p_via->PCR & 0xA0) != 0x20);
+  /* Independent CB2 inputs require explicit IFR acknowledgement. */
+  int independent_cb2 = ((p_via->PCR & 0xA0) == 0x20);
   /* Handshake mode not supported yet. */
   assert((p_via->PCR & 0xE0) != 0x80);
   /* Pulse output not supported yet. */
   assert((p_via->PCR & 0xE0) != 0xA0);
   p_via->ORB = val;
-  via_clear_interrupt(p_via, (k_int_CB1 | k_int_CB2));
+  via_clear_interrupt(p_via, k_int_CB1 | (independent_cb2 ? 0 : k_int_CB2));
   via_update_port_b(p_via);
 }
 
@@ -1587,3 +1587,29 @@ void via_set_registers(struct via_struct* p_via,
 void via_update_peripheral_b(struct via_struct* p_via,uint8_t mask,uint8_t value) {
   p_via->peripheral_b=(p_via->peripheral_b & ~mask) | (value & mask);
 }
+
+#if PRESTO_MOUSE_ROUTER
+#include "mouse_ports.h"
+static Amx amx;
+static int amx_timer=-1;
+static void amx_tick(void *object){
+    struct via_struct *v=object;
+    timing_stop_timer(v->p_timing,amx_timer);
+    unsigned edges=amx_step(&amx,v->IFR,v->PCR);
+    via_update_peripheral_b(v,0xe3,amx.pins);
+    if(edges&16){via_set_CB1(v,1);via_set_CB1(v,0);via_set_CB1(v,1);}
+    if(edges&8){via_set_CB2(v,1);via_set_CB2(v,0);via_set_CB2(v,1);}
+    if(amx.x||amx.y)timing_start_timer_with_value(v->p_timing,amx_timer,1000);
+}
+void beeb_amx_input(struct via_struct *v,MouseSample s,bool active){
+    if(!active&&!amx.live)return;
+    amx_add(&amx,s,active);
+    via_update_peripheral_b(v,0xe3,amx.pins);
+    if(amx_timer<0 && (amx.x||amx.y))
+        amx_timer=timing_register_timer(v->p_timing,"amx",amx_tick,v);
+    if(amx_timer<0)return;
+    if(timing_timer_is_running(v->p_timing,amx_timer)){
+        if(!active)timing_stop_timer(v->p_timing,amx_timer);
+    }else if(amx.x||amx.y)timing_start_timer_with_value(v->p_timing,amx_timer,1000);
+}
+#endif

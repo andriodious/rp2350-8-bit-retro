@@ -40,15 +40,25 @@ void controller_menu_capture(bool capture){
  controller_bluetooth_keyboard(menu_keys);
 }
 void machine_key_raw(int code,bool down);
+#define NORMAL_KEYS(k) (keyboard[k]||controller_keys[k]||bluetooth_keys[k])
+#if PRESTO_USB_LAB
+#include "usb_lab_input.inc"
+#define OWNED(k) (NORMAL_KEYS(k)||lab_bit(lab.matrix,k))
+#else
+#define OWNED(k) NORMAL_KEYS(k)
+#endif
 void machine_key(int code,bool down) {
     if(code<0||code>255)return;
     if(keyboard_capture){keyboard_capture[code]|=down;return;}
-    bool was=keyboard[code]||controller_keys[code]||bluetooth_keys[code];keyboard[code]=down;
-    bool now=keyboard[code]||controller_keys[code]||bluetooth_keys[code];
+    bool was=OWNED(code);keyboard[code]=down;
+    bool now=OWNED(code);
     if(was!=now)machine_key_raw(code,now);
 }
 void controller_reset(void) {
-    for(int i=0;i<256;i++)if(keyboard[i]||controller_keys[i]||bluetooth_keys[i])machine_key_raw(i,false);
+#if PRESTO_USB_LAB
+    lab_release();
+#endif
+    for(int i=0;i<256;i++)if(OWNED(i))machine_key_raw(i,false);
     memset(keyboard,0,sizeof keyboard);memset(controller_keys,0,sizeof controller_keys);memset(bluetooth_keys,0,sizeof bluetooth_keys);
 }
 int16_t controller_normalize(int32_t v,int32_t lo,int32_t hi) {
@@ -77,6 +87,9 @@ static int deadzone(int value) {
     return value<0?-scaled:scaled;
 }
 void controller_frame(void) {
+#if PRESTO_USB_LAB
+    lab_tick();
+#endif
     bool desired[256]={0};bool enabled=online&&cfg[0];
     unsigned directions=0;int x=0,y=0;bool fire=false;
     if(enabled) {
@@ -111,11 +124,19 @@ void controller_frame(void) {
     if(!directions && !any_button)menu_release=false;
     if(menu_capture || menu_release){memset(desired,0,sizeof desired);enabled=false;}
     for(int k=0;k<256;k++)if(desired[k]!=controller_keys[k]) {
-        bool before=keyboard[k]||controller_keys[k]||bluetooth_keys[k];controller_keys[k]=desired[k];
-        bool after=keyboard[k]||controller_keys[k]||bluetooth_keys[k];
+        bool before=OWNED(k);controller_keys[k]=desired[k];
+        bool after=OWNED(k);
         if(before!=after)machine_key_raw(k,after);
     }
     unsigned next_port=enabled&&cfg[0]==1?(unsigned)cfg[1]:0;
+#if PRESTO_USB_LAB
+    if(lab_joy() && !menu_capture && !menu_release){
+        if(!next_port)next_port=cfg[1]==2?2:1;
+        if(lab.x){x=lab.x;directions=(directions&~12u)|(x< -8192?4:x>8192?8:0);}
+        if(lab.y){y=lab.y;directions=(directions&~3u)|(y< -8192?1:y>8192?2:0);}
+        fire|=lab.fire;
+    }
+#endif
     if(joystick_port && joystick_port!=next_port)
         machine_controller(joystick_port,32768,32768,0,false);
 #if MACHINE_A3000
@@ -168,7 +189,7 @@ void controller_bluetooth_keyboard(const uint8_t usages[32]){
  }
  keyboard_capture=NULL;
  for(unsigned i=0;i<256;i++)if(desired[i]!=bluetooth_keys[i]){
-  bool before=keyboard[i]||controller_keys[i]||bluetooth_keys[i];bluetooth_keys[i]=desired[i];
-  bool after=keyboard[i]||controller_keys[i]||bluetooth_keys[i];if(before!=after)machine_key_raw(i,after);
+  bool before=OWNED(i);bluetooth_keys[i]=desired[i];
+  bool after=OWNED(i);if(before!=after)machine_key_raw(i,after);
  }
 }

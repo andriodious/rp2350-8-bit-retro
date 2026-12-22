@@ -302,7 +302,7 @@ static void startup_mouse_tests(void){
  mouse_status="NOT CONFIGURED";
 #else
  // The real boot_banner_show() leaves its first frame in the staging buffer.
- verify_devices((uint32_t *)drive0_staging(),"UNAVAILABLE",7,false);
+ verify_devices((uint32_t *)drive0_staging(),BT_MOUSE_CLASSIC?"NOT CONFIGURED":"UNAVAILABLE",7,false);
 #endif
  puts("Startup JOYSTICK, KEYBOARD, MOUSE and WEB rows: PASS");
 }
@@ -319,7 +319,10 @@ static void paused_mouse_tests(void){
  verify_devices(staged,"CONNECTED",2,true);
  mouse_status="NOT CONFIGURED";
 #else
- verify_devices(staged,"UNAVAILABLE",7,true);
+ verify_devices(staged,BT_MOUSE_CLASSIC?"CONNECTED":"UNAVAILABLE",BT_MOUSE_CLASSIC?2:7,true);
+#if BT_MOUSE_CLASSIC
+ mouse_status="NOT CONFIGURED";
+#endif
  for(unsigned y=106;y<147;y++)assert(!memcmp(display[y*2],staged+y*BOARD_DISPLAY_ROW_WORDS,ROW_BYTES));
 #endif
  status_close();
@@ -728,6 +731,7 @@ unsigned char rgb[3]={c&4?255:0,c&2?255:0,c&1?255:0};fwrite(rgb,1,3,f);}fclose(f
  free(runtime_rows);puts("button, buffer bounds, row encoding and restore: PASS");
 }
 ''')
-    for index,machine in enumerate(['MASTER','BEEB','C64','SPECTRUM','A3000']):
-        subprocess.run(['cc','-std=c11','-fsanitize=address,undefined','-g',f'-DMACHINE_{machine}=1',f'-DGRID_INDEX={index}',f'-DBT_MOUSE_CLASSIC={int(index==4)}',f'-DBT_MOUSE_BLE={int(index==4)}','-I',tmp,str(d/'test.c'),'-o',str(d/'test')],check=True)
+    for mice in [False,True]:
+      for index,machine in enumerate(['MASTER','BEEB','C64','SPECTRUM','A3000']):
+        subprocess.run(['cc','-std=c11','-fsanitize=address,undefined','-g',f'-DMACHINE_{machine}=1',f'-DGRID_INDEX={index}',f'-DBT_MOUSE_CLASSIC={int(index==4 or mice)}',f'-DBT_MOUSE_BLE={int(index==4 or mice)}','-I',tmp,str(d/'test.c'),'-o',str(d/'test')],check=True)
         print(machine,flush=True);subprocess.run([str(d/'test')],check=True)

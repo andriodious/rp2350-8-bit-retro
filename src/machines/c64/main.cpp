@@ -178,8 +178,12 @@ static uint16_t pin_palette[16];
 static bool submit_lines;
 void __not_in_flash_func(c64_finish_line)(unsigned y,const uint8_t *src){
     if(!submit_lines || y>=272)return;
+#if C64_PACKED_PIXELS
+    c64_convert_vic_row(src,pixels[y],pin_palette);
+#else
     for(unsigned g=0;g<96;g++)
-        c64_convert_four<C64_PACKED_PIXELS>(src+g*4,pixels[y]+g*5,pin_palette);
+        c64_convert_four<false>(src+g*4,pixels[y]+g*5,pin_palette);
+#endif
 }
 #else
 static void convert_frame(){
@@ -241,7 +245,20 @@ extern "C" void MACHINE_KEY_IMPL(int code,bool down){
     if(code<0 || code>=256)return;
     pressed[code]=down;rebuild_keys();
 }
-extern "C" void c64_keyboard_poll(uint8_t *k,uint8_t *r,uint8_t *j){memcpy(k,keys,8);memcpy(r,reverse_keys,8);*j=controller_joy[0];}
+#if PRESTO_MOUSE_ROUTER
+extern "C" {
+#include "mouse_ports.h"
+static Pots mouse_port;
+void machine_mouse(MouseSample s,bool active){pots_update(&mouse_port,s,active);}
+unsigned char c64_mouse_pot(unsigned reg,unsigned mux,unsigned fallback){
+    return pots_read(&mouse_port,reg,mux,fallback);
+}
+}
+#define MOUSE_MASK pots_switches(&mouse_port)
+#else
+#define MOUSE_MASK 255
+#endif
+extern "C" void c64_keyboard_poll(uint8_t *k,uint8_t *r,uint8_t *j){memcpy(k,keys,8);memcpy(r,reverse_keys,8);*j=controller_joy[0]&MOUSE_MASK;}
 extern "C" uint8_t input_get_joystick2(){return joystick & controller_joy[1];}
 extern "C" void machine_key_sdl(uint32_t s,bool down){
     static const uint8_t letters[]={10,28,20,18,14,21,26,29,33,34,37,42,36,39,38,41,62,17,13,22,30,31,9,23,25,12};

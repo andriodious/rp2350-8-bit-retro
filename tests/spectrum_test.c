@@ -43,6 +43,29 @@ int main(int argc,char **argv){
  for(int bank=0;bank<3;bank++)assert(zx.ram[bank][16383]==0x42);
  // Snapshot reload releases keys, resumes the saved PC, and renders deterministically.
  spectrum_load_sna(image,sizeof image);assert(!zx.physical_keys[2]&&!zx.physical_keys[3]);
+ // Tape transport must release only the automatic LOAD keys.
+ uint8_t tap[]={2,0,0,0},store[sizeof tap];
+ spectrum_media_storage(store,sizeof store);
+ assert(spectrum_load_image("keys.tap",tap,sizeof tap));
+ spectrum_key(30,true); // Enter, same row as automatic L
+ autoload_us=1;
+ spectrum_exec(1);
+ assert(zx.physical_keys[6]==1);
+ // Read Enter + L through the emulated keyboard port.
+ zx.ram[1][0]=0xdb;zx.ram[1][1]=0xfe;zx.ram[1][2]=0x76;
+ zx.cpu.a=0xbf;zx.pins=z80_prefetch(&zx.cpu,0x8000);
+ spectrum_exec(20);assert((zx.cpu.a&31)==28);
+ spectrum_key(31,true);
+ assert(spectrum_tape_command("stop"));
+ assert(!autoload_us && zx.physical_keys[6]==3);
+ spectrum_key(31,false);
+ assert(spectrum_tape_command("play") && tape.playing);
+ assert(zx.physical_keys[6]==1);
+ assert(spectrum_tape_command("rewind") && !tape.playing);
+ assert(zx.physical_keys[6]==1);
+ spectrum_key(30,false);
+ assert(!zx.physical_keys[6]);
+ puts("PASS: TAP autoload, combined port read and held keys across transport");
  printf("PASS: SNA validation/registers, 40 keys, keyboard port, deterministic Elite frames, %u audio samples; frame hash %08x; state %zu bytes\n",samples,first,sizeof zx);
  return 0;
 }

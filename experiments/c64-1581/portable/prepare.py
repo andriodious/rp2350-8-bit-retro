@@ -54,6 +54,20 @@ for name in modules:
         mapped = mapped.replace('#[inline]', '#[inline(never)]')
         mapped = mapped.replace('fn read(', 'fn read_mapped(').replace('fn write(', 'fn write_mapped(')
         fast = """
+    // Only plain memory may be sampled as a contiguous instruction.
+    // Mapped reads, open bus and wrapping PCs keep per-cycle dispatch.
+    #[inline(always)]
+    fn plain_fetch(&mut self, pc: u16) -> Option<(u8, u8, u8)> {
+        let (mem, i): (&[u8], usize) = match pc {
+            0x8000..=0xfffd => (self.rom, (pc - 0x8000) as usize),
+            0..=0x1ffd => (self.ram, pc as usize),
+            _ => return None,
+        };
+        Some((mem[i], mem[i+1], mem[i+2]))
+    }
+    #[inline(always)]
+    fn latch_fetch(&mut self, byte: u8) { *self.cpu_last_data = byte; }
+
     #[inline(always)]
     fn read(&mut self, addr: u16) -> u8 {
         let v = if addr < 0x2000 {
@@ -85,6 +99,17 @@ for name in modules:
         # Only the built-in controller has a constant PB6 during a CPU slice.
         text = text.replace('pub(crate) trait BoardFdc {', 'pub(crate) trait BoardFdc {\n    const IDLE_PB_SAFE: bool = false;')
         text = text.replace("impl BoardFdc for BuiltIn<'_> {", "impl BoardFdc for BuiltIn<'_> {\n    const IDLE_PB_SAFE: bool = true;")
+        # Avoid constructing and dropping an empty Drain on every drive
+        # instruction. Process all alarms first and preserve event order.
+        drain = """        for (level, rclk) in bus.cia.irq_events.drain(..) {
+            int.set_irq(0, level, rclk);
+        }"""
+        assert text.count(drain) == 1
+        text = text.replace(drain, """        if !bus.cia.irq_events.is_empty() {
+            for (level, rclk) in bus.cia.irq_events.drain(..) {
+                int.set_irq(0, level, rclk);
+            }
+        }""")
         text = text.replace('fn run_slice<F: BoardFdc>(', 'fn run_slice_impl<F: BoardFdc, const OPT: bool>(')
         text = text.replace('        drive_6510core_execute(core, &mut bus, int);',
                             '        if OPT && matches!(core.reg_pc, 0x06e4 | 0x06e7) && skip_data_wait(core, int, stop_clk, &mut bus) { continue; }\n        drive_6510core_execute(core, &mut bus, int);')
@@ -106,7 +131,43 @@ for name in modules:
         text += '\n#[cfg(feature="delay-loop")]\n' + (Path(__file__).with_name('delay_loop.rs')).read_text()
         text += (Path(__file__).with_name('idle_wait.rs')).read_text()
         text += '\n#[cfg(feature="idle-validation")]\n' + (Path(__file__).with_name('idle_validation.rs')).read_text()
+        # Most instructions are outside the uploaded IEC code page.
+        # Keep all low-memory checks together off the ROM dispatch path.
+        start = text.index('        if OPT && matches!(core.reg_pc, 0x06e4')
+        end = text.index('        drive_6510core_execute(core, &mut bus, int);', start)
+        block = text[start:end]
+        serial = block.index('        #[cfg(feature="serial-wait")]')
+        delay = block.index('        #[cfg(feature="delay-loop")]')
+        text = (text[:start] + '        if OPT && core.reg_pc >> 8 == 6 {\n'
+                + block[:delay] + block[serial:] + '        } else {\n'
+                + '        #[cfg(feature="drive-profile")] crate::profile::mark(3);\n'
+                + block[delay:serial] + '        }\n' + text[end:])
+        # run_slice_impl drains the CIA immediately before dispatch.
+        # Keep the reference interpreter's full prologue for validation.
+        text = text.replace('drive_6510core_execute(core, &mut bus, int);',
+                            'drive_6510core_execute::<_, OPT>(core, &mut bus, int);')
     if name == 'drive_6510core':
+        text = text.replace('fn drive_6510core_execute<B: DriveCore6510Bus>',
+                            'fn drive_6510core_execute<B: DriveCore6510Bus, const DRAINED: bool>')
+        text = text.replace('drive_6510core_execute(&mut', 'drive_6510core_execute::<_, false>(&mut')
+        text = text.replace('pub trait DriveCore6510Bus {', '''pub trait DriveCore6510Bus {
+    fn plain_fetch(&mut self, _pc: u16) -> Option<(u8,u8,u8)> { None }
+    fn latch_fetch(&mut self, _byte: u8) {}''')
+        fetch = '    } else {\n        // Per-byte LOAD path.'
+        assert text.count(fetch) == 1
+        text = text.replace(fetch, '''    } else if let Some((op, lo, hi)) =
+        if DRAINED { ex.bus.plain_fetch(reg_pc0) } else { None }
+    {
+        let third = FETCH_TAB[op as usize] != 0;
+        p0 = op;
+        p1 = lo;
+        p2 = lo as u16 | if third { (hi as u16) << 8 } else { 0 };
+        ex.bus.latch_fetch(if third { hi } else { lo });
+        ex.clk_add(if third { 3 } else { 2 });
+''' + fetch)
+        marker = '    ex.process_alarms();'
+        assert text.index(marker) > text.index('fn drive_6510core_execute<')
+        text = text.replace(marker, '    if !DRAINED { ex.process_alarms(); }', 1)
         text = text.replace('pub struct DriveCore6510 {', 'pub struct DriveCore6510 {\n    pub instructions: u64,\n    pub serial_loops: u64,\n    pub serial_tail_instructions: u64,\n    pub idle_loops: u64,\n    pub idle_tail_instructions: u64,')
         text = text.replace('        DriveCore6510 {', '        DriveCore6510 {\n            instructions: 0,\n            serial_loops: 0,\n            serial_tail_instructions: 0,\n            idle_loops: 0,\n            idle_tail_instructions: 0,')
         text = text.replace('    let reg_pc0 = ex.core.reg_pc;', '    ex.core.instructions = ex.core.instructions.wrapping_add(1);\n    let reg_pc0 = ex.core.reg_pc;')

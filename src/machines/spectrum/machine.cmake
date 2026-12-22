@@ -3,6 +3,9 @@ if(NOT SPECTRUM_FETCH_RESULT EQUAL 0)
  message(FATAL_ERROR "Spectrum Elite dependency could not be prepared")
 endif()
 add_executable(presto_spectrum ${MACHINE_DIR}/main.c ${MACHINE_DIR}/spectrum.c ${MACHINE_DIR}/tape.c)
+add_custom_target(check_spectrum_idle
+    COMMAND python3 "${TOP_DIR}/scripts/spectrum-idle.py" VERBATIM)
+add_dependencies(presto_spectrum check_spectrum_idle)
 common_setup(presto_spectrum)
 board_setup(presto_spectrum)
 target_include_directories(presto_spectrum PRIVATE ${MACHINE_DIR} ${CORES_DIR}/chips)
@@ -12,6 +15,18 @@ set_target_properties(presto_spectrum PROPERTIES C_STANDARD 11)
 target_link_libraries(presto_spectrum PRIVATE pico_stdlib pico_multicore pico_flash hardware_watchdog)
 pico_enable_stdio_usb(presto_spectrum 1)
 pico_enable_stdio_uart(presto_spectrum 0)
+set(SPECTRUM_128_ROM "" CACHE FILEPATH "Optional 32768-byte 128K ROM, ROM0 followed by ROM1")
+if(SPECTRUM_128_ROM)
+ file(SIZE "${SPECTRUM_128_ROM}" rom_bytes)
+ if(NOT rom_bytes EQUAL 32768)
+  message(FATAL_ERROR "Expected two consecutive 16 KiB ROM banks")
+ endif()
+ target_compile_definitions(presto_spectrum PRIVATE SPECTRUM_ROM128=1)
+ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/spectrum_rom128.c
+  COMMAND python3 ${TOP_DIR}/src/machines/master/embed.py ${CMAKE_CURRENT_BINARY_DIR}/spectrum_rom128.c "spectrum_rom128=${SPECTRUM_128_ROM}"
+  DEPENDS "${SPECTRUM_128_ROM}" VERBATIM)
+ target_sources(presto_spectrum PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/spectrum_rom128.c)
+endif()
 set(ELITE ${TOP_DIR}/test-assets/elite48/ELITE.SNA)
 add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/spectrum_assets.c
  COMMAND python3 ${TOP_DIR}/src/machines/master/embed.py ${CMAKE_CURRENT_BINARY_DIR}/spectrum_assets.c spectrum_rom=${MACHINE_DIR}/opense.rom spectrum_elite=${ELITE}

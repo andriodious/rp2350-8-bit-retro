@@ -40,7 +40,11 @@ static void from_guest(Arm *c,uint8_t *dst,u32 a,u32 n){
 }
 static bool adf_io(Arm *c,bool write){
     u32 *r=c->r,at=r[2],n=r[4],addr=r[3];
-    if(!disc||at>819200||n>819200-at||(write&&!writable))return false;
+    bool hard=hd_reader && (at>>29)==4;
+    if(hard){
+        at&=0x1fffffff;
+        if((write&&!hd_writer)||at>hd_limit||n>hd_limit-at)return false;
+    }else if(!disc||at>819200||n>819200-at||(write&&!writable))return false;
     if(!n)return true;
     // A scatter vector is an array of aligned logical address/length pairs.
     // Cache checked spans so a read cannot rewrite its own pending descriptors.
@@ -68,20 +72,36 @@ static bool adf_io(Arm *c,bool write){
         if(!range_ok(c,a,len,!write))return false;
         spans[count].a=a;spans[count++].len=len;left-=len;
     }
-    uint8_t *dst=write?writable+at:NULL;
+    uint8_t *dst=write&&!hard?writable+at:NULL;
 #ifdef A3000_LIVE_LOG
-    if(write && shadow_active){
+    if(write && !hard && shadow_active){
         dst=pl_shadow_write(at,n);
         if(!dst)return false;
     }
 #endif
     for(unsigned i=0;i<count;i++){
         unsigned size=spans[i].len;
-        if(write){from_guest(c,dst,spans[i].a,size);dst+=size;}
-        else if(!media_read(c,spans[i].a,at,size))return false;
+        if(hard && write){
+            // All spans are validated. Do not touch the floppy or PilotLog shadow.
+            for(unsigned done=0;done<size;){
+                unsigned pos=at+done,chunk=512-(pos&511);
+                if(chunk>size-done)chunk=size-done;
+                from_guest(c,hd_buf,spans[i].a+done,chunk);
+                if(!hd_writer(pos,hd_buf,chunk,i+1==count && done+chunk==size)){
+                    hd_writer=NULL; // A failed transfer needs a fresh boot.
+                    return false;
+                }
+                done+=chunk;
+            }
+        }else if(write){from_guest(c,dst,spans[i].a,size);dst+=size;}
+        else if(!(hard?hd_read(c,spans[i].a,at,size):media_read(c,spans[i].a,at,size)))return false;
         at+=size;
     }
-    if(!write){
+    if(hard){
+        at|=0x80000000u;
+        if(write)hd_writes++;else hd_reads++;
+    }
+    else if(!write){
         drive_reads++;
         if(jameson_file && r[2]==0x5bc00 && n>=284)jameson_reads++;
     }

@@ -94,6 +94,8 @@ bool net_wifi_save(const char *ssid, const char *pass) {
     return mem_flash_write_sector(off, &c, sizeof(c));
 }
 
+#include "wifi_card.inc"
+
 static void restart_soon(void) {
 #if MACHINE_A3000
     if(!sd_persist_sync())return;
@@ -163,6 +165,7 @@ static void net_start_step(uint32_t n) {
 }
 static void net_start(bool boot_banner) {
     startup_diag_mark(6);
+    wifi_card_import();
     const cred_t *c = saved_cred();
     if (c) {
         snprintf(ssid_ram, sizeof(ssid_ram), "%s", c->ssid);
@@ -345,10 +348,22 @@ static void fetch_fail(const char *why) {
     fetch.state = F_ERROR;
 }
 
+#if MACHINE_C64
+void presto_media_loaded(void) {
+    if(fetch.state==F_ERROR){
+        fetch.state=F_IDLE;
+        fetch.error[0]=0;
+    }
+}
+#endif
+
 static bool is_disc_name(const char *name) {
     const char *dot = strrchr(name, '.');
 #if MACHINE_SPECTRUM
     return dot && (!strcasecmp(dot,".sna") || !strcasecmp(dot,".z80") || !strcasecmp(dot,".tap") || !strcasecmp(dot,".tzx"));
+#elif MACHINE_C64
+    return dot && (!strcasecmp(dot,".d64") || !strcasecmp(dot,".d81") ||
+                   !strcasecmp(dot,".t64") || !strcasecmp(dot,".p00") || !strcasecmp(dot,".crt"));
 #else
     return dot && (!strcasecmp(dot, ".ssd") || !strcasecmp(dot, ".dsd"));
 #endif
@@ -372,7 +387,7 @@ static void name_from(const char *s, size_t len, char *out, size_t out_size) {
         if (isalnum(c) || strchr(" ._-()", c)) out[o++] = (char) c;
     }
     out[o] = 0;
-#if !MACHINE_SPECTRUM
+#if !MACHINE_SPECTRUM && !MACHINE_C64
     if (!is_disc_name(out)) strcpy(out + o, ".ssd");
 #else
     // Preserve the extension; the loader reports unsupported types explicitly.
@@ -603,6 +618,12 @@ static const char *fetch_start(const char *url, bool save) {
 // The web server
 
 enum { C_HEAD, C_BODY, C_WAIT, C_SEND, C_DONE };
+#if PRESTO_USB_LAB
+#include "usb_lab.h"
+#endif
+#if PRESTO_WEB_LAB
+enum { R_LAB=100, R_LAB_FRAME, R_LAB_PREVIEW };
+#endif
 enum { R_404, R_PAGE, R_API, R_DISC, R_FETCH, R_APP, R_TOOBIG };
 
 typedef struct conn {
@@ -757,6 +778,18 @@ static void send_more(conn_t *c) {
             if (!n || tcp_write(pcb, c->out + c->out_sent, (u16_t) MIN(n, 0xffff), TCP_WRITE_FLAG_COPY | TCP_WRITE_FLAG_MORE) != ERR_OK) break;
             c->out_sent += MIN(n, 0xffff);
         }
+#if PRESTO_WEB_LAB
+        if((c->route==R_LAB_FRAME || c->route==R_LAB_PREVIEW) && c->out_sent==c->out_len && c->list_n<480){
+            // TCP_WRITE_FLAG_COPY above permits recycling the row after enqueue.
+            uint16_t *row=(uint16_t*)c->out;
+            unsigned step=c->route==R_LAB_PREVIEW?4:1;
+            lab_row(c->list_n,row);
+            if(step==4)for(unsigned x=0;x<120;x++)row[x]=row[x*4];
+            c->list_n+=step;
+            c->out_len=960/step;c->out_sent=0;
+            continue;
+        }
+#endif
         if (c->out_sent < c->out_len || !c->listing) break;
         list_refill(c);         // (all of that queued: the next chunk, while lwIP has room)
     }
@@ -892,7 +925,16 @@ void net_status_json(char *j, size_t size) {
 }
 
 // between frames: act on a request whose body has all arrived
+#if PRESTO_USB_LAB
+#include "lab_power.inc"
+#endif
+#if PRESTO_WEB_LAB
+#include "web_lab.inc"
+#endif
 static void act(conn_t *c) {
+#if PRESTO_WEB_LAB
+    if(c->route==R_LAB){lab_request(c);return;}
+#endif
     switch (c->route) {
         case R_API: {
             if (!strcmp(c->cmd->name, "discs")) {       // (the card's discs, however many: made as they go out)
@@ -917,6 +959,13 @@ static void act(conn_t *c) {
             char raw[96] = "";
             query_value(c->query, "name", raw, sizeof(raw));
             name_from(raw, strlen(raw), name, sizeof(name));
+#if MACHINE_C64
+            if(im[0]!='1' && !is_disc_name(name)){
+                upload_busy=false;
+                respond_error(c,400,"unsupported C64 media extension");
+                break;
+            }
+#endif
             snprintf(disc_in.name, sizeof(disc_in.name), "%s", name);
             disc_in.size = c->got;
             disc_in.save = v[0] == '1';
@@ -992,6 +1041,9 @@ static void route(conn_t *c) {
     } else if (!strcmp(target, "/api/fetch")) {
         if (c->post) c->route = R_FETCH;
     }
+#endif
+#if PRESTO_WEB_LAB
+    else if(c->post && !strcmp(target,"/api/lab"))c->route=R_LAB;
 #endif
     else if (!strcmp(target, "/api/app") && (c->post || del)) {
         if (c->post) c->route = R_APP;
@@ -1198,6 +1250,11 @@ void net_frame(void) {
         net_started = true;
         net_start(false);
     }
+#if PRESTO_USB_LAB
+    if(!wifi_on && restart_after_reply){
+        restart_soon();restart_after_reply=false;return;
+    }
+#endif
     if (!wifi_on) { net_poll(); return; }
     if (server_pending) { server_pending = false; start_server(); }
     last_poll_us -= 1000;   // (always poll here: in turbo core 0 seldom waits for core 1)
@@ -1216,6 +1273,9 @@ void net_frame(void) {
     }
     if (disc_in.pending) {
         disc_in.pending = false;
+#if MACHINE_C64
+        presto_media_loaded();
+#endif
         uint8_t *ram = drive0_staging();
         if (disc_in.import) {
             const char *why = "";
@@ -1236,7 +1296,9 @@ void net_frame(void) {
         } else {
             memmove(ram, ram + STAGE_OFFSET, disc_in.size);
             if (!drive0_insert(disc_in.name, disc_in.size, false)) {
-                #if MACHINE_SPECTRUM
+#if MACHINE_C64
+                snprintf(fetch.error,sizeof(fetch.error),"invalid or unsupported C64 image");
+#elif MACHINE_SPECTRUM
                 extern const char *spectrum_media_error(void);
                 snprintf(fetch.error,sizeof(fetch.error),"%s",spectrum_media_error());
 #else
@@ -1254,6 +1316,9 @@ void net_frame(void) {
     }
 #endif
     for (conn_t *c = conns, *next; c; c = next) {
+#if PRESTO_USB_LAB
+        if(restart_after_reply)break;
+#endif
         next = c->next;     // (acting may free it)
         if (c->state == C_WAIT) act(c);
 #if MACHINE_A3000

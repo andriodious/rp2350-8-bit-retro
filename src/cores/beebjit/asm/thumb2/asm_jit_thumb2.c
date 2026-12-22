@@ -1711,7 +1711,7 @@ t2_generate_stubs(void) {
   t2_stub_at(p_buf, K_T2_STUB_INTURBO, g_t2.p_stub_inturbo);
 #if BEEBJIT_HOT_MAP
   extern uint8_t beebjit_inturbo_dispatch[T2_DISPATCH_BYTES];
-  t2_mov32(p_buf, REG_JIT_SCRATCH, (uintptr_t)(beebjit_inturbo_dispatch + 80) | 1);
+  t2_mov32(p_buf, REG_JIT_SCRATCH, (uintptr_t)(beebjit_inturbo_dispatch + T2_DISPATCH_DYNAMIC) | 1);
   t2_bx(p_buf, REG_JIT_SCRATCH);
 #else
   t2_ldrb_reg(p_buf, REG_JIT_SCRATCH, REG_MEM, REG_INTURBO_PC);

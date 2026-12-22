@@ -104,7 +104,7 @@ static void binary_out(const void *data, uint32_t len) {
 }
 
 // the panel's rows as shown, RGB565, big-endian
-static void shot(const char *args) {
+static void shot(const char *args,unsigned step) {
     uint16_t *row = malloc(BOARD_DISPLAY_WIDTH * sizeof *row);
     if (!row) {
         puts("ERROR insufficient memory for screenshot");
@@ -113,12 +113,12 @@ static void shot(const char *args) {
     }
     unsigned hold_ms = 0;
     (void) sscanf(args, "%u", &hold_ms);
-    printf("SHOT %d %d\n", BOARD_DISPLAY_WIDTH, BOARD_DISPLAY_HEIGHT);
+    printf("SHOT %d %d\n", BOARD_DISPLAY_WIDTH/step, BOARD_DISPLAY_HEIGHT/step);
     fflush(stdout);
-    for (int y = 0; y < BOARD_DISPLAY_HEIGHT; y++) {
+    for (unsigned y = 0; y < BOARD_DISPLAY_HEIGHT; y+=step) {
         const uint16_t *src = board_display_row_rgb565(y, row);
-        for (int x = 0; x < BOARD_DISPLAY_WIDTH; x++) row[x] = __builtin_bswap16(src[x]);
-        binary_out(row, BOARD_DISPLAY_WIDTH * sizeof(uint16_t));
+        for (unsigned x = 0; x < BOARD_DISPLAY_WIDTH/step; x++) row[x] = __builtin_bswap16(src[x*step]);
+        binary_out(row, BOARD_DISPLAY_WIDTH/step * sizeof(uint16_t));
     }
     free(row);
     if (hold_ms > 10000) hold_ms = 10000;
@@ -146,7 +146,40 @@ static void text_call(const char *name, const char *args) {
     api_call(name, &r);
 }
 
+#if PRESTO_USB_LAB
+#include "usb_lab.h"
+static char lab_pending[20];
+int lab_stats(char *out,size_t size){
+    unsigned a,b,s;
+    machine_perf_get(&a,&b,&s);
+    return snprintf(out,size,"{\"v\":1,\"machine\":\"%s\",\"us\":%u,\"speed\":%u,\"core0\":%u,\"core1\":%u,\"turbo\":%s}",
+        machine_name(),(unsigned)time_us_32(),s,a,b,machine_turbo_get()?"true":"false");
+}
+void lab_row(unsigned y,uint16_t *row){
+    const uint16_t *src=board_display_row_rgb565(y,row);
+    for(unsigned x=0;x<480;x++)row[x]=__builtin_bswap16(src[x]);
+}
+#endif
 static void usb_command(char *cmd) {
+#if PRESTO_USB_LAB
+    if(is(cmd,"lab")){
+        const char *op=after(cmd,"lab");
+        if(!strcmp(op,"stats")){
+            char stats[160];
+            int n=lab_stats(stats,sizeof stats);
+            if(n>0 && (size_t)n<sizeof stats)printf("LAB %s\n",stats);
+            else puts("LAB ERR");
+        }else if(!strcmp(op,"shot"))shot("0",1);
+        else if(!strcmp(op,"preview"))shot("0",4);
+        else if(lab_is_power(op) && !lab_pending[0] && strlen(op)<sizeof lab_pending){
+            strcpy(lab_pending,op);
+            return;
+        }
+        else puts(lab_input(op)?"LAB OK":"LAB ERR");
+        fflush(stdout);
+        return;
+    }
+#endif
     if (is(cmd, "api")) {
         // "!api <name> [args]": the JSON reply, as over HTTP
         size_t size;
@@ -163,7 +196,7 @@ static void usb_command(char *cmd) {
         return;
     }
     if (is(cmd, "shot")) {
-        shot(after(cmd, "shot"));
+        shot(after(cmd, "shot"),1);
     } else if (is(cmd, "bootsel")) {
         printf("BOOTSEL\n");
         fflush(stdout);
@@ -222,6 +255,9 @@ static void usb_poll(void) {
     static char s_cmd[128];
     static int s_cmd_len = -1;  // -1 when not in a command
     static int s_key_state;     // 1 after 0x1a, 2 / 3 awaiting a scancode
+#if PRESTO_USB_LAB
+    static bool bad_lab;
+#endif
     int c;
     while ((c = getchar_timeout_us(0)) != PICO_ERROR_TIMEOUT) {
         if (s_key_state == 1) {
@@ -238,9 +274,19 @@ static void usb_poll(void) {
             if (c == '\n' || c == '\r') {
                 s_cmd[s_cmd_len] = 0;
                 s_cmd_len = -1;
+#if PRESTO_USB_LAB
+                if(bad_lab){puts("LAB ERR");bad_lab=false;continue;}
+#endif
                 usb_command(s_cmd);
             } else if (s_cmd_len < (int) sizeof s_cmd - 1) {
+#if PRESTO_USB_LAB
+                if(!c)bad_lab=true;
+#endif
                 s_cmd[s_cmd_len++] = (char) c;
+#if PRESTO_USB_LAB
+            } else if(!memcmp(s_cmd,"lab ",4)){
+                bad_lab=true;
+#endif
             }
         }
     }
@@ -250,6 +296,10 @@ static void usb_poll(void) {
 // ---- Each frame and in between
 
 void frontend_init(void) {
+#if PRESTO_MOUSE_POOL
+    if (!board_psram() || board_psram_size() < BOARD_STATUS_BYTES)
+        panic("Presto input needs PSRAM");
+#endif
 #if BOARD_HAS_NET
     net_init();
 #endif
@@ -263,6 +313,9 @@ void frontend_poll(void) {
 #endif
 }
 
+#if PRESTO_MOUSE_ROUTER
+#include "mouse_input.h"
+#endif
 static void frontend_frame_once(void) {
     c64_abort_stage(1); boot_status_frame();
 #if NIMBUS_TEST
@@ -277,11 +330,24 @@ static void frontend_frame_once(void) {
     c64_abort_stage(4); api_frame();
     c64_abort_stage(5); drive0_frame();     // the save disc
 #if BOARD_HAS_NET
+#if PRESTO_USB_LAB
+    if(lab_pending[0]){
+        puts(lab_power(lab_pending)?"LAB OK":"LAB ERR");
+        lab_pending[0]=0;
+        fflush(stdout);
+    }
+#endif
     c64_abort_stage(6); net_frame();
 #endif
 #if NIMBUS_TEST
     c64_abort_stage(7); presto_bluetooth_frame();
     c64_abort_stage(8); controller_frame();
+#if PRESTO_MOUSE_ROUTER
+    MouseSample sample={0};
+    bool accept=!boot_status_visible();
+    mouse_read(&sample,accept);
+    machine_mouse(sample,accept && mouse_active());
+#endif
 #endif
 }
 

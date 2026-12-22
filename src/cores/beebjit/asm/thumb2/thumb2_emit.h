@@ -440,6 +440,7 @@ static inline void t2_read_base(struct util_buffer* b, uint32_t base, uint32_t a
   t2_dp_reg(b, k_t2_op_add, 0, base, REG_MEM, base, k_t2_lsl, 2);
   t2_ldst_neg(b, 1, 2, base, base, 32);
 }
+#define T2_DISPATCH_DYNAMIC 80
 #define T2_DISPATCH_BYTES 160
 #else
 #define T2_DISPATCH_BYTES 128

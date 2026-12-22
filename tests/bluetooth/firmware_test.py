@@ -18,13 +18,19 @@ for machine,name,offset in [('launcher','presto_launcher',0),('master','presto_m
     phoff=struct.unpack_from('<I',elf,28)[0]; phsize,phnum=struct.unpack_from('<HH',elf,42)
     address=symbols['s_layout']
     table=None
+    mouse = 'mouse_read' in symbols
+    n = 16 if mouse else 12
     for i in range(phnum):
         kind,offset,vaddr,paddr,filesz,memsz,flags,align=struct.unpack_from('<8I',elf,phoff+i*phsize)
-        if kind==1 and vaddr<=address and address+48<=vaddr+filesz:
-            table=struct.unpack_from('<12I',elf,offset+address-vaddr)
+        if kind==1 and vaddr<=address and address+4*n<=vaddr+filesz:
+            table=struct.unpack_from(f'<{n}I',elf,offset+address-vaddr)
     assert table is not None
     regions=list(zip(table[::2],table[1::2]));banks=regions[4:]
-    assert banks==[(0xf00000,4096),(0xf01000,4096)],banks
+    assert banks==[(0xf00000+i*4096,4096) for i in range(4 if mouse else 2)],banks
+    if mouse:
+        assert 'cmd_mouse' in symbols
+        assert 'machine_mouse' in symbols or machine=='a3000'
+        print(machine, 'mouse input + pairing banks present')
     occupied=regions[:4]+[(regions[0][0]-256*1024,regions[0][1]),(regions[1][0]-256*1024,regions[1][1])]
     partitions=json.loads((root/'src/launcher/partitions.json').read_text())['partitions']
     occupied += [(u.size_k(p['start']),u.size_k(p['size'])) for p in partitions]

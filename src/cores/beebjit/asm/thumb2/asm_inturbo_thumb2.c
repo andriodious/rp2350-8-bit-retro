@@ -81,39 +81,51 @@ void asm_inturbo_sram_dispatch_init(void* bank_hot) {
   t2_ubfx(b, PC, PC, 0, 16);
   t2_ubfx(b, T, PC, 14, 2);
   t2_dp_imm(b, k_t2_op_eor, 0, T, T, 2);
+  /* Fall through on hot bank hits. Keep both exits within CBZ range. */
+  enum { slow = 112, boundary = 128 };
   unsigned at = util_buffer_get_pos(b);
-  t2_cbz_skip(b, 1, T, 64 - at - 2);
+  t2_cbz_skip(b, 1, T, slow - at - 2);
   t2_mov32(b, T, (uintptr_t) bank_hot);
   t2_ldrb(b, T, T, 0);
   at = util_buffer_get_pos(b);
-  t2_cbz_skip(b, 0, T, 64 - at - 2);
-  t2_b(b, beebjit_inturbo_dispatch + 80);
-  assert(util_buffer_get_pos(b) <= 64);
-  util_buffer_set_pos(b, 64);
-  t2i_jump_region(b, g_t2.p_stub_inturbo_exit);
-  assert(util_buffer_get_pos(b) <= 80);
-  util_buffer_set_pos(b, 80);
+  t2_cbz_skip(b, 0, T, slow - at - 2);
 #if BEEBJIT_HOT_MAP
-  /* Hand the last two possible starts per region to the interpreter.
-   * The opcode and its operands can then safely share one host pointer. */
-  t2_ubfx(b, T, PC, 1, 13);
-  t2_addw(b, T, T, 1);
-  t2_shift(b, k_t2_lsr, 0, T, T, 13);
-  t2_cbz_skip(b, 0, T, 4);
-  t2_b(b, beebjit_inturbo_dispatch + 144);
-  t2_read_base(b, REG_VALUE, PC);
+  /* PC is now $8000..$bfff. Only $bffe and $bfff set bit 14
+   * after adding two. Let the interpreter fetch across the boundary.
+   * The known region also selects bias slot 2 directly (MEM-32+8). */
+  t2_addw(b, T, PC, 2);
+  t2_ubfx(b, T, T, 14, 1);
+  at = util_buffer_get_pos(b);
+  t2_cbz_skip(b, 1, T, boundary - at - 2);
+  t2_ldst_neg(b, 1, 2, REG_VALUE, REG_MEM, 24);
+  unsigned fetch = util_buffer_get_pos(b);
   t2_dp_reg(b, k_t2_op_add, 0, REG_VALUE, REG_VALUE, PC, k_t2_lsl, 0);
   t2_ldrb(b, T, REG_VALUE, 0);
 #else
   t2_ldrb_reg(b, T, REG_MEM, PC);
 #endif
   t2_mov32(b, EA, (uintptr_t) beebjit_inturbo_targets);
-  t2_dp_reg(b, k_t2_op_add, 0, T, EA, T, k_t2_lsl, 2);
-  t2_ldr(b, T, T, 0);
+  t2_ldst_reg(b, 1, 2, T, EA, T, 2);
   t2_bx(b, T);
 #if BEEBJIT_HOT_MAP
-  assert(util_buffer_get_pos(b) <= 144);
-  util_buffer_set_pos(b, 144);
+  /* The JIT also enters directly for dynamic opcodes in ANY region.
+   * Keep its full boundary check and select the region before sharing fetch. */
+  assert(util_buffer_get_pos(b) <= T2_DISPATCH_DYNAMIC);
+  util_buffer_set_pos(b, T2_DISPATCH_DYNAMIC);
+  t2_ubfx(b, T, PC, 1, 13);
+  t2_addw(b, T, T, 1);
+  t2_shift(b, k_t2_lsr, 0, T, T, 13);
+  at = util_buffer_get_pos(b);
+  t2_cbz_skip(b, 1, T, boundary - at - 2);
+  t2_read_base(b, REG_VALUE, PC);
+  t2_b(b, beebjit_inturbo_dispatch + fetch);
+#endif
+  assert(util_buffer_get_pos(b) <= slow);
+  util_buffer_set_pos(b, slow);
+  t2i_jump_region(b, g_t2.p_stub_inturbo_exit);
+#if BEEBJIT_HOT_MAP
+  assert(util_buffer_get_pos(b) <= boundary);
+  util_buffer_set_pos(b, boundary);
   t2_mov16(b, T, PC);
   t2i_jump_region(b, g_t2.p_stub_inturbo_interp);
 #endif

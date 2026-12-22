@@ -13,6 +13,7 @@
 #include "drive.h"
 #include "sound.h"
 #include "spectrum.h"
+#include "pacing.h"
 #include "hang_diag.h"
 #include "line_queue.h"
 extern const uint8_t spectrum_elite[];
@@ -70,6 +71,7 @@ void spectrum_status_json(char *dst,uint32_t size){
  (unsigned long)work[1].events,(unsigned long)work[1].samples,(unsigned long)work[1].measured_us,(unsigned long)work[1].timer_baseline_us);
 #endif
  n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_tape\":{\"state\":\"%s\",\"block\":%lu,\"blocks\":%lu,\"error\":\"%s\"}",spectrum_tape_state(),(unsigned long)spectrum_tape_block(),(unsigned long)spectrum_tape_blocks(),spectrum_tape_error());
+ n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_kb\":%u,\"spectrum_7ffd\":%u",spectrum_is_128()?128u:48u,spectrum_paging());
  n=strlen(dst);if(n<size)spectrum_diag_status(dst+n,size-n);
 }
 static void submit_line(unsigned y,const spectrum_line_t *line){
@@ -83,10 +85,9 @@ static void submit_line(unsigned y,const spectrum_line_t *line){
  }
  submitted++;__sev();
 }
+#include "display_line.h"
 static void convert_job(const spectrum_job_t *job){
- uint8_t line[320];spectrum_render_record(&job->line,job->y,line);
- for(int x=0;x<320;x+=2){uint16_t *d=pixels[job->y]+x*3/2;
- d[0]=d[1]=palette[line[x]&15];d[2]=palette[line[x+1]&15];}
+ spectrum_display_line(&job->line,job->y,palette,pixels[job->y]);
 }
 static void core1(void){
  flash_safe_execute_core_init();
@@ -162,7 +163,7 @@ int main(void){
  rows[480]=NULL;board_display_init(rows);
  spectrum_init(board_psram());spectrum_media_storage(board_psram()+2097152,DRIVE_IMAGE_MAX);drive0_init(spectrum_elite,spectrum_elite_size,board_psram()+262144);
  multicore_launch_core1(core1);spectrum_set_line_sink(submit_line);frontend_init();
- uint64_t due=time_us_64();uint32_t window=time_us_32(),busy=0,draw=0,frames=0;
+ uint64_t due=time_us_64();uint32_t window=time_us_32(),busy=0,draw=0,frames=0,guest_us=0;
 #ifdef SPECTRUM_PROFILE
  uint32_t exec=0,poll=0,wait=0,front=0;
 #endif
@@ -172,7 +173,7 @@ int main(void){
    for(int i=0;i<20;i++){
     PROFILE(uint32_t t=time_us_32());
     spectrum_diag_begin();
-    spectrum_exec(i==19?968:1000);
+    spectrum_frame_slice(i);
     spectrum_diag_end();
     PROFILE(exec+=time_us_32()-t);
     PROFILE(t=time_us_32());
@@ -191,14 +192,15 @@ int main(void){
   board_leds_frame(0);
   __atomic_store_n(&ambient_pending,true,__ATOMIC_RELEASE);__sev();
 #endif
-  busy+=time_us_32()-start;frames++;due+=19968;
-  if(!turbo){while(time_us_64()<due){frontend_poll();sleep_us(100);}}
-  if(time_us_64()>due+19968)due=time_us_64();
+  unsigned period=spectrum_is_128()?19992u:19968u;
+  busy+=time_us_32()-start;frames++;guest_us+=period;
+  due=spectrum_deadline(due,time_us_64(),period,turbo);
+  while(!turbo && time_us_64()<due){frontend_poll();sleep_us(100);}
   uint32_t elapsed=time_us_32()-window;
   if(elapsed>=1000000){
 #ifdef SPECTRUM_PROFILE
    prof_window=elapsed;prof_frames=frames;prof_exec=exec;prof_poll=poll;prof_wait=wait;prof_front=front;prof_draw=draw;exec=poll=wait=front=0;
 #endif
-   load0=(uint64_t)busy*100/elapsed;load1=(uint64_t)draw*100/elapsed;speed=(uint64_t)frames*19968*100/elapsed;busy=draw=frames=0;window=time_us_32();}
+   load0=(uint64_t)busy*100/elapsed;load1=(uint64_t)draw*100/elapsed;speed=(uint64_t)guest_us*100/elapsed;busy=draw=frames=guest_us=0;window=time_us_32();}
  }
 }

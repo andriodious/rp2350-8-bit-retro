@@ -27,11 +27,14 @@ subprocess.run([sys.executable,str(HERE.parent/'portable/prepare.py'),'--trx64',
 core=out/'core'
 def change(name,old,new):
  f=core/name;s=f.read_text();assert s.count(old)==1,(name,s.count(old));f.write_text(s.replace(old,new))
+# The 1541 also includes CPU_emulline.h. Keep its instruction loop intact.
+# Apply the audited changes to the private generated sources only.
+subprocess.run(['git','apply','--no-index','--whitespace=error',
+                str(HERE/'presto-core.patch')], cwd=core, check=True)
 change('rp2350/C64_rp2350.cpp','Kernal = BuiltinKernalROM;','Kernal = c64_fast_reset_rom;')
 change('CPUC64.h','\tconst uint8_t * kernal_rom;', '\tconst uint8_t * kernal_rom;') # existence guard
 # Explicit setter keeps the CPU ROM pointer and C64 owner in step on media changes.
 change('CPUC64.h','\tMOS6510(C64 * c64,', '\tvoid SetKernal(const uint8_t *rom) { kernal_rom = rom; }\n\tMOS6510(C64 * c64,')
-change('CPU_emulline.h','retro_drive_tick(last_cycles);','retro_drive_add_cycles(last_cycles);')
 change('CIA.cpp','(retro_drive_read() & 0xc0)','(retro_drive_active() ? (retro_drive_read() & 0xc0) : ((the_cpu_1541->CalcIECLines() & 0x30) << 2))')
 change('CIA.cpp','retro_drive_write(~inv_out);','if (retro_drive_active()) retro_drive_write(~inv_out);')
 change('rp2350/C64_rp2350.cpp','retro_drive_tick(CYCLES_PER_LINE - cycles_left);','retro_drive_add_cycles(CYCLES_PER_LINE - cycles_left);')
@@ -62,7 +65,30 @@ if a.sid_fast_state:
         'extern "C" void *c64_sid_state_alloc(size_t);\nextern "C" void c64_sid_state_free(void *);\nclass DigitalRenderer : public SIDRenderer {')
  change('rp2350/SID_rp2350.cpp', '    DigitalRenderer(MOS6581 *sid);',
         '    static void *operator new(size_t n) { return c64_sid_state_alloc(n); }\n    static void operator delete(void *p) noexcept { c64_sid_state_free(p); }\n    DigitalRenderer(MOS6581 *sid);')
+ # The RP2350 renderer emits PCM immediately. These two raster histories
+ # have no readers. Keep the upstream dependency unchanged and guard edits.
+ sid='rp2350/SID_rp2350.cpp'
+ for start,end in [
+    ('    // Sample buffer for raster-synced playback','    // Fractional sample counting'),
+    ('    sample_in_ptr = 0;', '    sample_accum = 0;'),
+    ('    // Record registers for sample playback','    // Fractional sample counting'),
+ ]:
+    source=(core/sid).read_text()
+    pos=source.index(start)
+    change(sid,source[pos:source.index(end,pos)],'')
+ change(sid,'constexpr size_t SAMPLE_BUF_SIZE = TOTAL_RASTERS * 2;  // Double buffered','')
+ # Refresh coefficients only when their SID registers change. Keep the
+ # original floating-point expression, including its rounding at reset.
+ change(sid,'    // Debug: track sample generation rate\n    calc_filter();','')
+ change(sid,'    filter_cutoff = 0.0f;\n    filter_resonance = 0.0f;', '    calc_filter();')
+ for write in ['f_fc = (f_fc & 0x7f8) | (byte & 7);','f_fc = (f_fc & 7) | (byte << 3);']:
+    change(sid,write,write+'\n            filter_cutoff = 0.1f + ((float)f_fc / 2048.0f) * 0.8f;')
+ change(sid,'f_res = byte >> 4;', 'f_res = byte >> 4;\n            filter_resonance = 1.0f + (float)f_res / 15.0f;')
+ change(sid,'filter_cutoff = (float)f_fc / 2048.0f;', 'filter_cutoff = 0.1f + ((float)f_fc / 2048.0f) * 0.8f;')
+ change(sid,'float cutoff = 0.1f + filter_cutoff * 0.8f;', 'const float cutoff = filter_cutoff;')
 if a.sid_hot_code:
+ change('rp2350/SID_rp2350.cpp', 'void DigitalRenderer::EmulateLine()',
+        '#if defined(__arm__) || defined(__thumb__)\n__attribute__((section(".time_critical.c64_sid_line")))\n#endif\nvoid DigitalRenderer::EmulateLine()')
  # SDK copies time_critical sections to SRAM at startup. Keep sample arithmetic
  # identical and prevent inlining from silently leaving a flash copy in callers.
  change('rp2350/SID_rp2350.cpp', 'int16_t DigitalRenderer::calc_single_sample()',

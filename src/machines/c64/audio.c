@@ -39,6 +39,9 @@ static bool was_playing;
 static volatile unsigned idle_pwm_gain;
 static bool initialized;
 
+#if defined(__arm__) || defined(__thumb__)
+__attribute__((section(".time_critical.c64_sid_push")))
+#endif
 void sid_add_sample(int16_t l,int16_t r){
  produced++;
  uint32_t h=head;
@@ -53,6 +56,12 @@ void sid_add_sample(int16_t l,int16_t r){
  head=h+1;
 }
 int sid_get_buffer_fill(void){return head-tail;}
+// Blend the last audible duty to bias on starvation and back to live PCM
+// on recovery. Do not delay real samples or hide misses from telemetry.
+#define GAP_BLEND 32
+static int last_signal, blend_from;
+static unsigned blend_left;
+static bool in_gap;
 static void fill(uint32_t *p){
  for(unsigned i=0;i<B;i++){
   int sample=0;uint32_t t=tail;
@@ -73,6 +82,23 @@ static void fill(uint32_t *p){
   if(have_sample)previous_sample=sample;
   int level=playing?512+(sample*(int)(test?50:volume)*(test?1:8)/100)/64:0;
   if(level<0)level=0;if(level>1023)level=1023;
+  if(!playing || test){
+   in_gap=false;
+   blend_left=0;
+   last_signal=0;
+  }else{
+   if(in_gap != !have_sample){
+    in_gap=!have_sample;
+    blend_from=last_signal;
+    blend_left=GAP_BLEND;
+   }
+   if(blend_left){
+    --blend_left;
+    int remaining=(int)blend_left;
+    level=512+(blend_from*remaining+(level-512)*(GAP_BLEND-remaining))/GAP_BLEND;
+   }
+   last_signal=level-512;
+  }
   // Freeze the last emitted duty during explicit mute, then ease it to zero.
   if(!playing){
    if(was_playing){

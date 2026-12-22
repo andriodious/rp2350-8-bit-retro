@@ -1,0 +1,167 @@
+--- a/CPU_emulline.h
++++ b/CPU_emulline.h
+@@ -38,7 +38,19 @@
+ #define read_adr_zero_y() ((read_byte_imm() + y) & 0xff)
+ 
+ // Read absolute operand address
++#ifdef RETRO_DRIVE_CPU_HOOK
++// Unaligned little-endian operands are safe only wholly inside low RAM.
++// Boundary crossings, including $ffff, keep the two decoded bus reads.
++auto fetch_abs = [&]() -> uint16_t {
++    if (pc >= 0x7fff) return read_word(pc);
++    uint16_t addr;
++    __builtin_memcpy(&addr, ram + pc, sizeof addr);
++    return addr;
++};
++#define read_adr_abs() (tmp_adr = fetch_abs(), pc+=2, tmp_adr)
++#else
+ #define read_adr_abs() (tmp_adr = read_word(pc), pc+=2, tmp_adr)
++#endif
+ 
+ // Read absolute x-indexed operand address
+ #define read_adr_abs_x() (read_adr_abs() + x)
+@@ -137,7 +149,12 @@
+ #define jump(adr) pc = (adr)
+ 
+ // End of opcode, decrement cycles left
++#if defined(RETRO_DRIVE_CPU_HOOK) && PRECISE_CPU_CYCLES
++// Fold page crossing into each instruction's cost before the common tail.
++#define ENDOP(cyc) last_cycles = (cyc) + page_cycles; break;
++#else
+ #define ENDOP(cyc) last_cycles = cyc; break;
++#endif
+ 
+ 
+ 	// Handle pending interrupts
+@@ -171,11 +188,17 @@
+ 	if (cycles_left != 1)
+ 		cycles_left -= borrowed_cycles;
+ 	int page_cycles = 0;
++#ifdef RETRO_DRIVE_CPU_HOOK
++    // Media changes are serviced outside the CPU line. CIA accesses still
++    // flush the pending cycle counter at their original instruction boundary.
++    const bool active = retro_drive_enabled;
++#endif
+ 	while (true) {
+ 		if (last_cycles) {
++#ifdef RETRO_DRIVE_CPU_HOOK
++            if (active) retro_drive_pending += last_cycles;
++#else
+ 			last_cycles += page_cycles;
+-#ifdef RETRO_DRIVE_CPU_HOOK
+-            retro_drive_tick(last_cycles);
+ #endif
+ 			page_cycles = 0;
+ #if PRECISE_CIA_CYCLES && !defined(IS_CPU_1541)
+--- a/CPUC64.cpp
++++ b/CPUC64.cpp
+@@ -436,9 +436,20 @@
+ 
+ #else
+ 
+-inline uint16_t MOS6510::read_word(uint16_t adr)
+-{
+-	return read_byte(adr) | (read_byte(adr + 1) << 8);
++// Keep the mapped path out of each absolute-addressing opcode.
++#if defined(__thumb__)
++__attribute__((noinline, section(".time_critical.c64_word")))
++#endif
++uint16_t MOS6510::read_word(uint16_t adr)
++{
++    // Ultimax cartridges may map ROMH here. Never bypass their callback.
++    if (adr >= 0xe000 && adr != 0xffff && (the_cart->notGAME || !the_cart->notEXROM)) {
++        uint16_t value;
++        const uint8_t *p = kernal_in ? kernal_rom + (adr & 8191) : ram + adr;
++        __builtin_memcpy(&value, p, sizeof value);
++        return value;
++    }
++    return read_byte(adr) | (read_byte(adr + 1) << 8);
+ }
+ 
+ #endif
+--- a/VIC.cpp
++++ b/VIC.cpp
+@@ -170,26 +170,23 @@
+ // This is slower but avoids PSRAM access issues
+ #define USE_DYNAMIC_TEXT_COLOR 1
+ 
+-static uint8_t text_colors[16];  // Palette colors for text rendering
+-
+-// Compute text color on the fly - replaces TextColorTable[fg][bg][data][half]
++static uint32_t text_colors[16];  // Palette colors for text rendering
++
++// A high nibble expands left to right in little-endian byte lanes.
++#if defined(__thumb__)
++__attribute__((section(".time_critical.c64_lanes")))
++#endif
++static const uint32_t lane_mask[16] = {
++    0,0xff000000,0x00ff0000,0xffff0000,
++    0x0000ff00,0xff00ff00,0x00ffff00,0xffffff00,
++    0x000000ff,0xff0000ff,0x00ff00ff,0xffff00ff,
++    0x0000ffff,0xff00ffff,0x00ffffff,0xffffffff
++};
+ static inline uint32_t compute_text_color(uint8_t fg, uint8_t bg, uint8_t data, int half)
+ {
+-	uint8_t fg_col = text_colors[fg];
+-	uint8_t bg_col = text_colors[bg];
+-	TextColorEntry entry;
+-	if (half == 0) {
+-		entry.a.a = (data & 0x80) ? fg_col : bg_col;
+-		entry.a.b = (data & 0x40) ? fg_col : bg_col;
+-		entry.a.c = (data & 0x20) ? fg_col : bg_col;
+-		entry.a.d = (data & 0x10) ? fg_col : bg_col;
+-	} else {
+-		entry.a.a = (data & 0x08) ? fg_col : bg_col;
+-		entry.a.b = (data & 0x04) ? fg_col : bg_col;
+-		entry.a.c = (data & 0x02) ? fg_col : bg_col;
+-		entry.a.d = (data & 0x01) ? fg_col : bg_col;
+-	}
+-	return entry.b;
++    const uint32_t front = text_colors[fg];
++    const uint32_t back = text_colors[bg];
++    return back ^ ((front ^ back) & lane_mask[half ? data & 15 : data >> 4]);
+ }
+ 
+ // Macro to access TextColorTable - uses compute on RP2350, direct access on desktop
+@@ -214,7 +211,7 @@
+ 	// For RP2350: just save the color palette for on-the-fly computation
+ 	printf("Using dynamic text color computation (no TextColorTable)\n");
+ 	for (int i = 0; i < 16; i++) {
+-		text_colors[i] = colors[i];
++		text_colors[i] = colors[i] * 0x01010101u;
+ 	}
+ #else
+ 	// For desktop: fill the 512KB lookup table
+@@ -1006,29 +1003,9 @@
+             uint8_t data = *q;
+             r[i] = (data & 0xaa) | ((data & 0xaa) >> 1);
+ 
+-            uint32_t w0 =
+-                (uint32_t)( (data >> 6) & 3 ? ( (data >> 6) & 3 ) == 1 ? l1 :
+-                                              ( (data >> 6) & 3 ) == 2 ? l2 : l3
+-                                            : l0 )
+-                |
+-                ((uint32_t)(
+-                    ( (data >> 4) & 3 ) == 0 ? l0 :
+-                    ( (data >> 4) & 3 ) == 1 ? l1 :
+-                    ( (data >> 4) & 3 ) == 2 ? l2 : l3
+-                ) << 16);
+-
+-            uint32_t w1 =
+-                (uint32_t)(
+-                    ( (data >> 2) & 3 ) == 0 ? l0 :
+-                    ( (data >> 2) & 3 ) == 1 ? l1 :
+-                    ( (data >> 2) & 3 ) == 2 ? l2 : l3
+-                )
+-                |
+-                ((uint32_t)(
+-                    (data & 3) == 0 ? l0 :
+-                    (data & 3) == 1 ? l1 :
+-                    (data & 3) == 2 ? l2 : l3
+-                ) << 16);
++            const uint16_t pair[4] = {l0,l1,l2,l3};
++            uint32_t w0 = pair[data >> 6] | (uint32_t(pair[(data >> 4)&3]) << 16);
++            uint32_t w1 = pair[(data >> 2)&3] | (uint32_t(pair[data&3]) << 16);
+ 
+             *lp++ = w0;
+             *lp++ = w1;

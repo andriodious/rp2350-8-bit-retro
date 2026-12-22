@@ -290,6 +290,34 @@ pub mod idle_validation {
         assert!(loops>10000 && tails>1000,"serial shortcut and tails must execute");
     }
     pub fn validate() {
+        // Exercise every opcode in plain RAM, ROM, both last legal
+        // triples, open-bus crossings and the 16-bit PC wrap.
+        let mut cases=0;
+        for pc in [0x0800u16,0x1ffd,0x1ffe,0x1fff,0x8000,0xfffd,0xfffe,0xffff] {
+            for op in 0..=255u8 {
+                for clock in [100u64,u32::MAX as u64-1] {
+                    let make=|| { let mut a=fixture();
+                    a.core.reg_pc=pc;
+                    a.core.clk=clock;
+                    a.core.reg_x=13;
+                    a.core.reg_y=11;
+                    let mut rom=vec![0xea;32768];
+                    for (off,byte) in [op,0x33,0x08].into_iter().enumerate() {
+                        let addr=pc.wrapping_add(off as u16) as usize;
+                        if addr<8192 {a.ram[addr]=byte;}
+                        if addr>=32768 {rom[addr-32768]=byte;}
+                    }
+                    a.rom=Rom1581::Owned(rom.into_boxed_slice().try_into().unwrap());
+                    a }; let mut a=make(); let mut b=make();
+                    run::<true>(&mut a,clock+1);
+                    run::<false>(&mut b,clock+1);
+                    equal(&a,&b);
+                    cases+=1;
+                }
+            }
+        }
+        assert_eq!(cases,4096);
+
         #[cfg(feature="serial-wait")] validate_serial_wait();
         #[cfg(feature="job-scan")] validate_job_scan();
         #[cfg(feature="delay-loop")] validate_delay();
