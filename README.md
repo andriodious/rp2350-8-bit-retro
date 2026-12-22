@@ -39,6 +39,8 @@ Save your game first. Wait for disc writes to finish and back up writable discs.
 3. On a fresh installation the **BBC Master** starts. Tap the screen to bring up its keyboard. Tap a key to send it to the Master. The keyboard disappears and your game resumes.
 4. To try a different computer, follow the appropriate row below. Wait for the selected machine to restart.
 
+**Seeing `v0.9.14-rc1` or `R50a-local`?** Those labels are expected. The release uses the same file that passed the final hardware tests.
+
 | Currently running | Open the keyboard | Browse the microSD card | Change computer |
 |---|---|---|---|
 | BBC Model B, Master, C64 or Spectrum | Tap the screen | Press **BOOT** | **BOOT → NEXT** → choose a computer |
@@ -59,15 +61,17 @@ The four 8-bit machines show the software version and controller status for abou
 
 ## v0.9.14 · Acorn Archimedes A3000 on Presto
 
-New in v0.9.14, the A3000 supports a BLE mouse alongside the Bluetooth keyboard and joystick. The boot screen reports each device separately. R50a also adds network clock synchronisation, PilotLog support and recovery after SD removal.
-
 The A3000 is the 32-bit member of the family. It boots into **RISC OS**, Acorn's mouse-driven desktop. You can open the Apps folder, draw in `!Draw`, or open a floppy disc and launch a game. The exclamation mark really is part of the application name.
+
+**New in v0.9.14** · You can [pair a Bluetooth Low Energy mouse](docs/acorn-a3000.md#pairing-a-mouse) alongside a keyboard and joystick. The startup screen shows each connection separately. The A3000 can set its clock over the network, and a paused save lets you [put the original card back and retry](docs/acorn-a3000.md#if-the-card-is-missing). The optional *Elite* autopilot now keeps a flight log you can read on the Acorn desktop.
 
 ![RISC OS 3.11 desktop with the Apps window open and the Apps icon at the bottom left](docs/images/a3000-desktop.png)
 
 **[Developer blog · How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md)**
 
 What does it take to squeeze a desktop computer into a four-inch touchscreen? Follow the first boot, a flight over the hills in *Star Fighter 3000* and the *Elite* pilot who learnt to brake before hitting the ship in front.
+
+**[22 December · Two Jamesons on one floppy](docs/a3000-dev/README.md#two-jamesons-on-one-floppy)** · See how a saved commander and a flight log stay together, why a missing J mattered and [what slowed the Acorn down at the station](docs/a3000-dev/README.md#why-did-the-acorn-slow-down-at-the-station).
 
 ### A3000 SD card
 
@@ -101,13 +105,17 @@ With the card inserted and the BBC Master running, press **BOOT**, tap **NEXT** 
 |:---:|:---:|
 | ![Archimedes Elite title screen](docs/images/a3000-elite.png) | ![Elite equipment and ship display](docs/images/a3000-equipment.png) |
 
-**[Download Elite Agent B70.1 Guard (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b70.1-guard/elite-agent.bin)** · [Release notes and checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard) · [Previous Leesti release](https://github.com/andriodious/elite-agent/releases/tag/acorn-leesti-f2fd154)
+**[Download Elite Agent B70.1 Guard (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b70.1-guard/elite-agent.bin)** · [Release notes and checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard) · [Previous B68.5 release](https://github.com/andriodious/elite-agent/releases/tag/acorn-b68.5)
 
 1. Install the five-machine firmware first. Set up the [web controls](#web-keyboards) and keep a copy of any previous plugin. Back up your commander disc before enabling automatic saves.
 2. With the BBC Model B, Master or A3000 running, open **Plugin → Install plugin** in the web panel and select `elite-agent.bin`. On the A3000 wait for the desktop and close any menus first.
 3. Let the installation finish and the Presto restart. Launch *Elite* if needed. On the A3000 choose **Classic**, **Explorer**, **Trader** or **Mercenary** in the Agent panel. Classic is the pilot used in the [flight tests](docs/a3000-dev/README.md#how-much-better-did-classic-get).
 
-The file contains a pilot for each of the three Acorn computers. Installing it replaces all three pilots. The C64 and Spectrum ignore it. Normal firmware updates preserve the installed plugin, saves and Wi-Fi settings. The BBC pilots wait for a confirmed commander load before trading or saving. The A3000 pilot adds PilotLog support.
+The file contains a pilot for each of the three Acorn computers. Installing it replaces all three pilots. The C64 and Spectrum ignore it. Normal firmware updates preserve the installed plugin, saves and Wi-Fi settings. If you're upgrading from v0.9.13, install the new plugin separately.
+
+**On the A3000**, PilotLog remembers the last 20 visits and your pilot settings. Back up your writable `ELITE.ADF` first. With the new plugin installed, the A3000 prepares the reader on a supported disc at startup. On the RISC OS desktop open the floppy disc, then `PilotLog` and double-click `!PilotLog`. [Reading your log](docs/acorn-a3000.md#reading-pilotlog)
+
+**On the BBC Master and Model B**, the pilot checks that the right commander has loaded before trading or saving. If it can't confirm a load, it stops and offers **Retry**. On a fresh disc, save your first commander by hand.
 
 <details>
 <summary>What does the Agent panel show?</summary>
@@ -168,7 +176,7 @@ The menus pause the game and mute sound temporarily. Closing a menu resumes norm
 
 ### Touchscreen controls — BBC Master examples
 
-These examples show an earlier four-machine menu. The current Configuration screen adds the A3000 on the second row. The filenames and connection states are examples.
+These examples show an earlier four-machine menu. The current Configuration screen adds the A3000 on the second row. The A3000 status screen also offers **MOUSE**. The filenames and connection states are examples.
 
 | Keyboard input | SD game selection |
 |---|---|
@@ -254,7 +262,7 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 
 The A3000's ARM2 processor and the two Arm cores on the Presto understand different instructions. The emulator remembers decoded instructions and translates frequently used sequences into code the Presto can run directly. If a program writes over its own instructions, the emulator discards the old translation.
 
-One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and disc image. In v0.9.14 the A3000 build is called R50a. It keeps the display steady during settings changes, speeds up repeat disc saves and improves sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
+One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and disc image. In v0.9.14 the A3000 build is called R50a. It speeds up the calculations that draw the edges of objects in *Elite*. Earlier changes keep the display steady during settings changes, speed up repeat disc saves and improve sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
 
 [Read how the emulator works](docs/a3000-dev/README.md) · [Compare desktop tests](docs/a3000-r40-desktop.md) · [Check the tested builds](docs/releases/v0.9.14.md)
 

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="445" viewBox="0 0 960 445" role="img" aria-labelledby="title desc">
+<title id="title">Classic  /  The price of a change of scenery</title>
+<desc id="desc">Three fresh pairs of twenty-leg simulated patrols. The trial diversion won the first and third but lost the second. Combined rates were 34.90 versus 38.16 banked combat points per game hour.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="443" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Classic  /  The price of a change of scenery</text>
+<rect x="36" y="70" width="17" height="17" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="63" y="85" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Usual route</text>
+<rect x="258" y="70" width="17" height="17" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="285" y="85" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Divert after four repeats</text>
+<text x="923" y="85" font-size="18" fill="#43545e" text-anchor="end" font-weight="600">Mac replays  ·  20 legs per run</text>
+<path d="M147 111 L147 364" stroke="#d0d6d1" stroke-width="1.2"/>
+<text x="147" y="388" font-size="17" fill="#43545e" text-anchor="middle" font-weight="600">0</text>
+<path d="M287 111 L287 364" stroke="#d0d6d1" stroke-width="1.2"/>
+<text x="287" y="388" font-size="17" fill="#43545e" text-anchor="middle" font-weight="600">10</text>
+<path d="M427 111 L427 364" stroke="#d0d6d1" stroke-width="1.2"/>
+<text x="427" y="388" font-size="17" fill="#43545e" text-anchor="middle" font-weight="600">20</text>
+<path d="M567 111 L567 364" stroke="#d0d6d1" stroke-width="1.2"/>
+<text x="567" y="388" font-size="17" fill="#43545e" text-anchor="middle" font-weight="600">30</text>
+<path d="M707 111 L707 364" stroke="#d0d6d1" stroke-width="1.2"/>
+<text x="707" y="388" font-size="17" fill="#43545e" text-anchor="middle" font-weight="600">40</text>
+<path d="M847 111 L847 364" stroke="#d0d6d1" stroke-width="1.2"/>
+<text x="847" y="388" font-size="17" fill="#43545e" text-anchor="middle" font-weight="600">50</text>
+<text x="35" y="158" font-size="20" fill="#152129" text-anchor="start" font-weight="700">Pair 1</text>
+<rect x="147" y="125" width="394.75" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="551.75" y="143" font-size="19" fill="#152129" text-anchor="start" font-weight="700">28.20</text>
+<rect x="147" y="155" width="569.53" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="726.53" y="173" font-size="19" fill="#152129" text-anchor="start" font-weight="700">40.68</text>
+<text x="35" y="242" font-size="20" fill="#152129" text-anchor="start" font-weight="700">Pair 2</text>
+<rect x="147" y="209" width="659.29" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="816.29" y="227" font-size="19" fill="#152129" text-anchor="start" font-weight="700">47.09</text>
+<rect x="147" y="239" width="538.57" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="695.57" y="257" font-size="19" fill="#152129" text-anchor="start" font-weight="700">38.47</text>
+<text x="35" y="326" font-size="20" fill="#152129" text-anchor="start" font-weight="700">Pair 3</text>
+<rect x="147" y="293" width="433.37" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="590.37" y="311" font-size="19" fill="#152129" text-anchor="start" font-weight="700">30.96</text>
+<rect x="147" y="323" width="494.37" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="651.37" y="341" font-size="19" fill="#152129" text-anchor="start" font-weight="700">35.31</text>
+<text x="480" y="422" font-size="19" fill="#152129" text-anchor="middle" font-weight="700">Combat points saved to disc per emulated hour</text>
+</g></svg>

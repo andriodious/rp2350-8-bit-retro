@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="530" viewBox="0 0 960 530" role="img" aria-labelledby="title desc">
+<title id="title">Elite  /  The last 13½ seconds</title>
+<desc id="desc">Physical Presto development tests with Classic B71b-log. Three successful approaches per version, pooled by interval. The biggest dip is in the fifth and sixth samples. Overall means were 90.00%, 94.82% and 95.78%.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="528" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Elite  /  The last 13½ seconds</text>
+<text x="33" y="82" font-size="19" fill="#152129" text-anchor="start" font-weight="700">Emulation speed  /  100% is the target</text>
+<text x="929" y="82" font-size="18" fill="#43545e" text-anchor="end" font-weight="600">Presto  ·  266 MHz  ·  test builds</text>
+<path d="M99 366 L917 366" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="372" font-size="18" fill="#43545e" text-anchor="end" font-weight="600">70%</text>
+<path d="M99 294 L917 294" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="300" font-size="18" fill="#43545e" text-anchor="end" font-weight="600">80%</text>
+<path d="M99 222 L917 222" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="228" font-size="18" fill="#43545e" text-anchor="end" font-weight="600">90%</text>
+<path d="M99 150 L917 150" stroke="#93a39e" stroke-width="1.4"/>
+<text x="77" y="156" font-size="18" fill="#43545e" text-anchor="end" font-weight="600">100%</text>
+<text x="106" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">1</text>
+<path d="M106 393 L106 399" stroke="#43545e" stroke-width="1"/>
+<text x="206" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">2</text>
+<path d="M206 393 L206 399" stroke="#43545e" stroke-width="1"/>
+<text x="306" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">3</text>
+<path d="M306 393 L306 399" stroke="#43545e" stroke-width="1"/>
+<text x="406" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">4</text>
+<path d="M406 393 L406 399" stroke="#43545e" stroke-width="1"/>
+<text x="506" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">5</text>
+<path d="M506 393 L506 399" stroke="#43545e" stroke-width="1"/>
+<text x="606" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">6</text>
+<path d="M606 393 L606 399" stroke="#43545e" stroke-width="1"/>
+<text x="706" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">7</text>
+<path d="M706 393 L706 399" stroke="#43545e" stroke-width="1"/>
+<text x="806" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">8</text>
+<path d="M806 393 L806 399" stroke="#43545e" stroke-width="1"/>
+<text x="906" y="420" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">9</text>
+<path d="M906 393 L906 399" stroke="#43545e" stroke-width="1"/>
+<path d="M38 113 L83 113" stroke="#af421c" stroke-width="4"/>
+<circle cx="60" cy="113" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<text x="96" y="120" font-size="19" fill="#af421c" text-anchor="start" font-weight="700">R50a   90.00% avg</text>
+<polyline points="106,155.27 206,154.76 306,164.14 406,194.64 506,364.75 606,337.32 706,236.38 806,187.04 906,203.96" fill="none" stroke="#af421c" stroke-linejoin="round" stroke-width="3.5"/>
+<circle cx="106" cy="155.27" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="206" cy="154.76" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="306" cy="164.14" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="406" cy="194.64" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="506" cy="364.75" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="606" cy="337.32" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="706" cy="236.38" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="806" cy="187.04" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="906" cy="203.96" r="6.7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<path d="M350 113 L395 113" stroke="#275695" stroke-width="4"/>
+<rect x="366.7" y="107.7" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<text x="408" y="120" font-size="19" fill="#275695" text-anchor="start" font-weight="700">R50b   94.82% avg</text>
+<polyline points="106,149.95 206,151.42 306,153.87 406,157.1 506,236.92 606,245.7 706,201.61 806,183.99 906,205.2" fill="none" stroke="#275695" stroke-linejoin="round" stroke-width="3.5"/>
+<rect x="100.7" y="144.65" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="200.7" y="146.12" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="300.7" y="148.57" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="400.7" y="151.8" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="500.7" y="231.62" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="600.7" y="240.4" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="700.7" y="196.31" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="800.7" y="178.69" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<rect x="900.7" y="199.9" width="10.6" height="10.6" fill="#275695" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M662 113 L707 113" stroke="#006962" stroke-width="4"/>
+<path d="M684 106l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<text x="720" y="120" font-size="19" fill="#006962" text-anchor="start" font-weight="700">R50c   95.78% avg</text>
+<polyline points="106,155.57 206,145.1 306,156.34 406,150.98 506,190.2 606,250.64 706,195.36 806,174.58 906,204.63" fill="none" stroke="#006962" stroke-linejoin="round" stroke-width="3.5"/>
+<path d="M106 148.57l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M206 138.1l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M306 149.34l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M406 143.98l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M506 183.2l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M606 243.64l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M706 188.36l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M806 167.58l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<path d="M906 197.63l7 7-7 7-7-7Z" fill="#006962" stroke="#fcfbf6" stroke-width="1"/>
+<text x="480" y="456" font-size="19" fill="#152129" text-anchor="middle" font-weight="700">Successive 1½-second samples before returning to the desktop</text>
+<rect x="2" y="475" width="956" height="52" fill="#e6ebe9" stroke="none" stroke-width="1"/>
+<text x="480" y="508" font-size="18" fill="#43545e" text-anchor="middle" font-weight="500">Each point combines three successful approaches. The save itself is excluded.</text>
+</g></svg>

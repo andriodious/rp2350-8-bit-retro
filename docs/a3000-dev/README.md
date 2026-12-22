@@ -1,6 +1,6 @@
 # How I got an Acorn A3000 running on a Pimoroni Presto
 
-*Andy Nightingale · 16–20 December 2026 · Flight tests updated 21 December*
+*Andy Nightingale · 16–20 December 2026 · Updated 22 December for v0.9.14*
 
 I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Both the BBC Micro Model B and the BBC Master 128 were already on the board. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
 
@@ -34,9 +34,11 @@ A word about the “I” in the title. **Codex was my main programmer and tester
 
 By the following evening I could fly the ship. By the weekend I was trying to work out why flying it was quicker than scrolling through the instructions.
 
-[First boot](#no-keyboard-present) · [Star Fighter 3000](#enter-star-fighter-3000) · [Biggest gains](#which-changes-actually-paid-for-themselves) · [The desktop](#the-most-demanding-part-of-elite) · [Elite Agent](#teaching-jameson-to-fly) · [Pilot results](#how-much-better-did-classic-get) · [The new flight tests](#the-long-way-to-the-shops)
+[First boot](#no-keyboard-present) · [Star Fighter 3000](#enter-star-fighter-3000) · [Biggest gains](#which-changes-actually-paid-for-themselves) · [The desktop](#the-most-demanding-part-of-elite) · [Elite Agent](#teaching-jameson-to-fly) · [Pilot results](#how-much-better-did-classic-get) · [Repair flights](#the-long-way-to-the-shops)
 
-> **Fancy a go?** [Install the five-machine software](../../README.md#install-and-use), then [add your A3000 operating system and discs](../acorn-a3000.md). The [Christmas release](../releases/v0.9.13.md) also offers an optional autopilot for *Elite*. You can play perfectly happily without it.
+**22 December** · [Two Jamesons on one floppy](#two-jamesons-on-one-floppy) · [Docking speed](#why-did-the-acorn-slow-down-at-the-station) · [A season ticket to Riedquat](#a-season-ticket-to-riedquat)
+
+> **Fancy a go?** [Install the five-machine software](../../README.md#install-and-use), then [add your A3000 operating system and discs](../acorn-a3000.md). With [v0.9.14](../releases/v0.9.14.md) you can pair a Bluetooth mouse. The optional [Elite Agent](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard) will fly for you and keep a log on your game disc. You can play perfectly happily without it.
 
 ## What was on the desk?
 
@@ -58,7 +60,7 @@ A **replay** meant restoring the contents of memory and feeding in the same mous
 
 A fast result on the Mac earned a trip down the USB cable. Every so often the Presto expressed a completely different opinion.
 
-I kept track of the test versions, or **builds**, by number. On the graphs **v** marks an early stand-alone prototype, **R** an A3000 build within the five-machine software and **B** an *Elite* autopilot build. The Christmas release pairs R47c-FS2 with B68.5. You can [inspect the measurements](measurements.md) without having to install any of them.
+I kept track of the test versions, or **builds**, by number. On the graphs **v** marks an early stand-alone prototype, **R** an A3000 build within the five-machine software and **B** an *Elite* autopilot build. The Christmas release paired R47c-FS2 with B68.5. Version 0.9.14 ships R50a and offers B70.1 Guard as a separate download. You can [inspect the measurements](measurements.md) without having to install any of them.
 
 ## An Arm emulating an ARM. How hard can it be?
 
@@ -496,7 +498,7 @@ Codex ran 12 normal previews on the Mac, then arranged for the first keypress to
 
 ### The long way to the shops
 
-*21 December · The following tests use experimental pilots. The downloadable pilot is [B68.5](https://github.com/andriodious/elite-agent/releases/tag/acorn-b68.5).*
+*21 December · I used [B68.5](https://github.com/andriodious/elite-agent/releases/tag/acorn-b68.5), the Christmas pilot, as the starting point for these B69 and B70 experiments. [The next release](#two-jamesons-on-one-floppy) followed on 22 December.*
 
 Overnight, the two Prestos had been playing *Elite* while I wasn't. One commander had gone from 981 to 1,659 banked points. The other had gone from 1,389 to 1,541. Before declaring one Presto a much better pilot, I had a look at what was fitted to the ships.
 
@@ -550,6 +552,100 @@ On the two Prestos I left **Classic** in the pilot's seat. Both commanders reloa
 
 [Flight results and test conditions](measurements.md#equipment-recovery-and-exploration) · [Compare the earlier Classic pilots](#how-much-better-did-classic-get)
 
+## Two Jamesons on one floppy
+
+*22 December · [8-bit Retro v0.9.14](../releases/v0.9.14.md) and [Elite Agent B70.1 Guard](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard)*
+
+Having spent a fair amount of time working out how to operate an Acorn three-button mouse with my fingers, I've added support for a rather ingenious alternative. A mouse.
+
+The A3000 now accepts a Bluetooth Low Energy mouse alongside the keyboard and joystick. Squeeze the left and right buttons together and up pops the RISC OS menu. The Presto shows the three connections separately at startup. It can also set the Acorn's clock over the network. [Here's how to pair the mouse.](../acorn-a3000.md#pairing-a-mouse)
+
+Meanwhile, I'd found a snag with teaching Jameson to remember where he'd been. What happened when I switched him off?
+
+The original 284-byte commander file had served me perfectly well. I wasn't about to start stuffing my choice of docking music into it. I wanted to put a writable copy of my usual `ELITE.ADF` on the card, install the pilot and let it get on with the job. And if the log was going to live on an Acorn disc, I rather fancied reading it on the Acorn.
+
+![RISC OS showing the PilotLog folder, the !PilotLog reader and Jameson's two visits, to Leesti and Lave](assets/pilotlog-reader.png)
+
+*An early test on my Mac. Read up the table from Leesti to Lave. Jameson has seven combat points, 176 credits and a marked preference for the Blue Danube. That's save number two. I asked for the galaxy number as well. I have plans for this chap.*
+
+When the A3000 starts with a supported writable disc, the plugin supplies the little `!PilotLog` application and the firmware [prepares the disc](../../src/machines/a3000/boot_media.inc) before RISC OS opens it. The original `Jameson` stays where *Elite* expects it. Inside the `PilotLog` directory there's another `Jameson`, a 1,024-byte record with room for the last 20 visits and my pilot settings.
+
+The awkward bit was getting both Jamesons to agree. Suppose the pilot wrote “Leesti”, the game saved “Lave” and each file passed its own checks. I'd have two perfectly good files describing different flights.
+
+Codex made the pilot prepare its entry and wait. Once *Elite* had written the commander, the [firmware calculated a checksum](../../src/machines/a3000/pl_live.c) of those exact 284 bytes and put it in the log. It then calculated a second checksum over the log itself. The two files went to the card in the same disc image. Now I could tell which commander a log belonged to.
+
+### What came back when I pulled the plug?
+
+I used a spare card for this bit. On an earlier test build, **R49-M6 with B70.1-log**, I waited until the panel said the save had finished at Leesti. Then I switched off.
+
+On the Mac, Codex found three generations of the disc. The main image held log entry **#13**, the backup **#12** and the working copy **#11**. Each log matched its own commander. I put the card back, switched on and got Jameson back at Leesti with his pulse laser, 13 points and the right docking tune.
+
+I then did what any sensible person checking an *Elite* save would do. I played *Star Fighter 3000*.
+
+![Presto storage times for saves 11 to 16. The first two writes after each mount used 800 KiB each and the third used 8 KiB. Average time fell from 2.880 to 1.397 seconds.](assets/pilotlog-saves.svg)
+
+*I stopped the pilot for the flying demo. Back in Elite, the same pattern repeated. I switched off again after #16. On the next boot Jameson was at Lave, still on 13 points. The log number counts saves. His combat score is a separate matter.*
+
+The green part is the time spent writing the changes and waiting for the card to finish. The first two saves after each mount established the working copies. On the third, only 8 KiB needed writing. That's **99% fewer bytes**. Why did the whole job only get **51.5% shorter**? Because I still wanted every byte of that 800 KiB disc read back and checked. That's most of the blue.
+
+There's a clue to my next test in the word *removable*.
+
+<img src="assets/disc-mismatch.png" alt="The Presto pauses a save when the inserted card or disc doesn't match, offering OKAY to retry or CANCEL to keep the save in memory." width="280">
+
+*Here's the [recovery screen](../acorn-a3000.md#if-the-card-is-missing). If the card goes missing, the Presto holds the save in memory. I can put the original card back and tap OKAY. CANCEL buys me time, provided I leave the power on.*
+
+On [the five-machine build that became v0.9.14](../releases/v0.9.14.md), the A3000 reached **PilotLog #52 at Lave**. Then I switched machines and loaded JAMESON on the BBC Master. He was Deadly. Different computer, different commander, same remarkably popular surname.
+
+### The day I lost the J
+
+Remember the missing F7? On the Master, a test lost the **J** in **JAMESON**. In the Mac replay the old pilot announced that the commander had loaded, went trading and saved a commander with a combat tally of zero.
+
+I can forgive a pilot for getting shot down. Saving over my commander before he's even loaded him is pushing it.
+
+That's the **Guard** in B70.1 Guard. On the Master and Model B the pilot now checks the exact name and looks for evidence that a load actually changed something, such as the cash, tally, location or galaxy. It checks again after 25 steady frames on the Status screen. If it can't be sure, it lets go of the controls and waits for me.
+
+Codex ran 20 tests on the Mac. All 20 passed. The results that mattered most to me were the 13 failed loads. **Every byte of all 13 disc images stayed put.** Both retry tests subsequently saved and reloaded the right commander. [The BBC test results](measurements.md#a-lost-key-on-the-bbc)
+
+[Try PilotLog on your own disc](../acorn-a3000.md#reading-pilotlog) · [Save timings and checks](measurements.md#two-jamesons-on-one-floppy)
+
+## Why did the Acorn slow down at the station?
+
+I had a ship on final approach, the station rotating, the docking music playing and the speed indicator doing a rather good impression of a fuel gauge.
+
+In one 1½-second sample at Leesti on R49-M6 the speed fell to **58.54%**. Was my pilot spending too long deciding what to do? It accounted for **0.93%** of the time. Running the Acorn's instructions took **91.76%**. The sound counters were clean.
+
+One expensive job was drawing a sloping edge. Imagine the side of the station cutting across successive rows of the screen. For each row, the game has to work out where that edge has got to. On the next row it's moved a little further along. I was paying to interpret the same little piece of arithmetic again and again.
+
+For **R50a**, the version in the download, Codex [recognised four of those loops](../../src/machines/a3000/edge.inc) and did the work directly. Unlike the general texture trick in *Star Fighter*, this one checks the *Elite* disc and the actual instructions. A write to the physical page holding the code means checking again. Across three local replays, the R50a changes together left the simulated Presto processor with about **7.2% fewer instructions** to execute. I still needed to see what that bought me on the board.
+
+### The last thirteen and a half seconds
+
+*Development tests on one Presto at 266 MHz, with the experimental Classic B71b-log pilot. The public download pairs R50a with the optional B70.1 Guard.*
+
+I lined up three successful approaches per build by the moment *Elite* returned to the desktop to save. I took the last nine complete samples before that change. The card hadn't started writing yet.
+
+![Presto development tests of the last nine samples before returning to the desktop. The largest dip is in samples five and six. Average emulation speed rose from 90.00% on R50a to 94.82% on R50b and 95.78% on R50c.](assets/approach.svg)
+
+*Look at sample five. On the orange line my Acorn was doing about 70% of the work I wanted. On the green line it was doing 94%.*
+
+The biggest step came with **R50b**. Codex grouped more of the drawing operations and sped up the keyboard scan. **R50c** handled runs of solid or transparent pixels together and skipped through whole rows of the keyboard when no keys were down. I do like the idea that one way to dock a spaceship faster is to get better at finding out that I haven't pressed anything.
+
+The model had predicted **97.01%** for R50c. The board gave me **95.78%**. The destinations varied, so I checked the two stations common to all three builds as well. The order stayed the same. I'll take the measurement. The graph also explains why I'd still like a few more goes at sample six.
+
+### A season ticket to Riedquat
+
+One last experiment. Explorer had learnt to travel. Could I persuade **Classic** to take the occasional day out without ruining his combat score?
+
+Codex tried diverting a well-equipped ship after three repeats of the same patrol, then after four. Three cost me points. Four looked promising, so Codex tried fresh launch timings. Here are all three pairs of 20-leg patrols on the Mac.
+
+![Classic pilot route experiment on the Mac. The diversion improved pairs one and three but lost pair two by 47.09 to 38.47 banked points per emulated hour.](assets/diversion.svg)
+
+The original pilot made all 60 saves at Lave or Riedquat. The trial pilot squeezed in three at Orerve and three at Uszaa. His overall rate went from **34.90 to 38.16** banked points per emulated hour. Look at the middle pair before buying him a galactic hyperdrive.
+
+These were tests of the route choice in isolation. The later B71b-log test pilot could also carry combat earnings across a restart. On the Presto, its first save on a replacement card was at Riedquat with 2,177 points banked. That's evidence of a save. I'll need more flying before I can put a figure on what the detour is worth on the hardware.
+
+[Docking measurements and matched patrols](measurements.md#docking-and-diversions)
+
 ## Did he ever make Elite?
 
 | Mostly Harmless at Uszaa | Elite at Lave |
@@ -562,7 +658,7 @@ I had one remaining question. Would he still be Elite if I switched off? The fin
 
 On the **Presto**, the earlier Classic B68.4 test restored a commander with 1,357 points, a military laser, ECM and an energy unit. He was **Average**. Later he saved at 1,382. He was killed, reloaded and still had 1,382. I'm rather more pleased with that one.
 
-So, did I get an A3000 running at full speed? In ordinary *Elite* flight, yes. *Star Fighter* averaged a shade over 98% in that last demo, with slower patches. *Draw* still had plenty to teach me. If you're testing your own emulator, by all means fly under the bridge. Then try scrolling the instructions.
+So, did I get an A3000 running at full speed? In ordinary *Elite* flight, yes. Those last few seconds at the station still give it a workout. *Star Fighter* averaged a shade over 98% in the full demo, with slower patches. *Draw* still had plenty to teach me. If you're testing your own emulator, by all means fly under the bridge. Then try scrolling the instructions.
 
 One last request for Codex came out of watching Jameson die. I'd asked for turbo, the emulator's fast-forward button, whilst loading, saving and getting on with the less interesting bits of space travel. Somehow that included Game Over.
 

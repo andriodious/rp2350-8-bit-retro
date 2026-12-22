@@ -1,8 +1,8 @@
 # A3000 bench notes
 
-[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration)
+[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions)
 
-These are the figures behind my graphs, from 16–21 December 2026. Codex was my main programmer and tester. The Presto sent timing and error counts over a USB cable to my MacBook. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. The [five-machine release notes](../releases/v0.9.13.md) identify the published firmware.
+These are the figures behind my graphs, from 16–22 December 2026. Codex was my main programmer and tester. The Presto sent timing and error counts over a USB cable to my MacBook. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.14 release notes](../releases/v0.9.14.md) for the published firmware. I label later experimental versions separately.
 
 **What the clocks measure**
 
@@ -216,6 +216,80 @@ My map uses the planner's first-chart coordinates and counts a system once acros
 B69 banked 57 points in 9,489 seconds (21.63/h) and the B70 planner banked 39 in 8,898 (15.78/h). Separately, two 26-leg B70 trials reached 24 and 26 different systems and both reloaded successfully. None of these comparisons establishes exploration or galactic travel on a physical Presto.
 
 **On the two Prestos** the B70 pilot was Classic. One commander reloaded at 1,683 and saved at 1,684. The other reloaded at 1,566, died, recovered the saved score and went on to bank 1,568. Both boards reported writes to the card. These short runs check continuity across the plugin change. They tell me very little about combat rates.
+
+## Two Jamesons on one floppy
+
+[Back to the PilotLog story](README.md#two-jamesons-on-one-floppy)
+
+I kept three tests separate. The image of `!PilotLog` is a Mac replay with two visits and seven points. The timing runs used a spare microSD card on a Presto with R49-M6 and Classic B70.1-log at 266 MHz. The [five-machine release check](../releases/v0.9.14.md) used the RC1 image published as v0.9.14 and the separate [B70.1 Guard package](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard). The latter reached PilotLog #52 at Lave. The BBC Master commander loaded afterwards was a separate save.
+
+### Two mounts of the same writable disc
+
+Each row is a successful save recorded over USB. The total covers the four storage stages, excluding the game's own Save As dialogue and the flight. Write and sync is one of those stages. The remaining time includes checking the source, comparing all 800 KiB of the new image with memory and putting the verified file in place.
+
+| PilotLog | System | Banked points | Written | Write and sync | Total |
+|---|---|---:|---:|---:|---:|
+| #11 | Leesti | 11 | 800 KiB | 1.547197 s | 2.852740 s |
+| #12 | Lave | 11 | 800 KiB | 1.542497 s | 2.889909 s |
+| #13 | Leesti | 13 | 8 KiB | 0.055459 s | 1.379433 s |
+| #14 | Lave | 13 | 800 KiB | 1.547040 s | 2.850172 s |
+| #15 | Leesti | 13 | 800 KiB | 1.554244 s | 2.927095 s |
+| #16 | Lave | 13 | 8 KiB | 0.055667 s | 1.414187 s |
+
+Four full writes averaged 2.879979 s. Two partial writes averaged 1.396810 s. I make that **51.5% less elapsed storage time**. The 99% reduction is in image data written, from 800 to 8 KiB. The earlier R45c test reported 5 KiB for a different group of changed blocks. The firmware does not assume that a save is always the same size.
+
+I waited for completed writes before switching off after #13 and #16. On each cold start the pilot loaded the right record before making another save. These are clean power cycles. They don't establish what happens if power fails during a write. [Matching the final commander](../../src/machines/a3000/pl_live.c) · [Preparing the reader on disc](../../src/machines/a3000/pilotlog_sd.inc)
+
+Between those two sets of saves I ran the same 2,987,872,000-step *Star Fighter 3000* demo after *Elite*. R49-M6 with B70.1-log in Manual took 379.748 s (98.350%). The earlier R47c with B68.2 in Manual took 379.714 s (98.359%). The plugin and volume differed, and the stable demo read counts were 293 and 268 respectively. I used the same guest work, interpolating the last sample. The 0.034 s difference tells me very little. Neither interval counts towards the pilot's combat score.
+
+### A lost key on the BBC
+
+The original Master replay lost the J and logged a successful load at zero tally. Codex checked 20 local cases across the Master and Model B. In all 13 failed loads the entire disc image was unchanged. Both retry tests went on to save and reload JAMESON at Elite rank. The test binary matched the published [Guard plugin](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard) byte for byte. The [release test on the Master](../releases/v0.9.14.md) loaded an existing Deadly commander. That test didn't deliberately lose a key.
+
+## Docking and diversions
+
+[Back to the station](README.md#why-did-the-acorn-slow-down-at-the-station) · [The Classic route test](README.md#a-season-ticket-to-riedquat)
+
+### Where did the time go?
+
+On the earlier R49-M6 spare-card run I used sustained music before each save to find three approaches. I dropped the first and last samples of each music interval. The middle sections averaged 94.46%, 85.62% and 88.86% in order of saves #14–16. In the lowest Leesti sample (58.54%), guest execution took 91.76% of wall time and pilot callbacks 0.93%. The mixer runs on the other core. I can't attribute every remaining cycle to it.
+
+For the R50a code comparison Codex ran the Cortex-M33 processor and bus code in QEMU on my Mac. The three flights with B70.1-log covered 119 windows and 471,360,000 ARM2 steps. The estimated M33 instruction count fell from 6,719,558,800 to 6,234,724,800 (**7.22% less work**). R50a included the edge loops, line setup and a keyboard load, so I can't assign that saving to the edges alone. QEMU doesn't reproduce the Presto's memory stalls or competition with the display. The [edge handler](../../src/machines/a3000/edge.inc) checks the instruction signatures again after writes to their 4 KiB page.
+
+### What I measured on the Presto
+
+These are development builds of the A3000 with **Classic B71b-log** on one Presto at 266 MHz. The public v0.9.14 and B70.1 Guard pairing was tested separately. I kept the same board, overall volume of 8%, docking tune at 50% and pilot settings. For each successful approach I used the nine complete intervals of roughly 1½ seconds before the recorded change from the game's Mode 13 display to the desktop. I excluded the crossing interval, saving, deaths and earlier go-arounds.
+
+| A3000 test build | Destinations in order | ARM2 steps | Wall seconds | Overall | Lowest single interval | Time lost |
+|---|---|---:|---:|---:|---:|---:|
+| R50a | Orerve, Riedquat, Lave | 291,652,800 | 40.509169 | 90.00% | 67.56% | 4.053 s |
+| R50b | Riedquat, Orerve, Riedquat | 307,290,400 | 40.510183 | 94.82% | 80.90% | 2.099 s |
+| R50c | Riedquat, Orerve, Riedquat | 310,420,000 | 40.511645 | 95.78% | 84.01% | 1.709 s |
+
+I divided total guest steps by eight million and then by elapsed seconds. Time lost is elapsed seconds minus the time those steps would have taken at the target speed. Each point below pools the three intervals at the same position. That smooths out the lowest individual sample. The position is relative to the desktop change, so the ship needn't be in exactly the same place on each flight.
+
+| Build | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| R50a (%) | 99.27 | 99.34 | 98.04 | 93.80 | 70.17 | 73.98 | 88.00 | 94.86 | 92.51 |
+| R50b (%) | 100.01 | 99.80 | 99.46 | 99.01 | 87.93 | 86.71 | 92.83 | 95.28 | 92.33 |
+| R50c (%) | 99.23 | 100.68 | 99.12 | 99.86 | 94.42 | 86.02 | 93.70 | 96.59 | 92.41 |
+
+Giving Orerve and Riedquat equal weight and omitting Lave gives 90.00%, 94.77% and 95.86%. One R50c approach included waiting for traffic. The timing record doesn't identify turbo in every sample. The 97.01% figure in the story was a prediction based on earlier processor counts. It overshot the measured R50c result by 1.23 percentage points.
+
+### Would Classic take a detour?
+
+This was a route experiment on my Mac with two equipped commanders and the normal game saves. The control used the B70.1 development pilot. The alternative kept the combat controls and changed where Classic flew. With a full equipment set and at least 200 credits outside trading, it could try a less recently visited patrol endpoint. The test counted visits to the same endpoint between trips to Riedquat.
+
+I used eight matching ten-leg runs per policy to choose a threshold. The usual route banked 35.348 points per emulated hour, a diversion after three repeats 33.989 and a diversion after four 36.408. The chart uses only the **three new pairs of 20-leg runs** at fresh launch timings. All six completed a cold reload.
+
+| Pair | Usual points | Game seconds | Points/h | Detour points | Game seconds | Points/h |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 55 | 7,022.10 | 28.20 | 74 | 6,548.52 | 40.68 |
+| 2 | 79 | 6,039.18 | 47.09 | 75 | 7,018.62 | 38.47 |
+| 3 | 58 | 6,745.26 | 30.96 | 64 | 6,524.68 | 35.31 |
+| **Combined** | **192** | **19,806.54** | **34.90** | **213** | **20,091.82** | **38.16** |
+
+The usual route recorded 16 deaths and the detour 11. I divided total banked points by total game hours, including losses and reloads. The second pair went the other way. These results are exploratory. The subsequent B71b-log integration had its own 40 paired save checks across nine local runs with nine cold restarts. Its first confirmed hardware save on a replacement card went from 2,172 to 2,177 banked points. I kept that new card out of the earlier comparisons.
 
 ## Try a check yourself
 
