@@ -50,6 +50,8 @@ static FRESULT test_rename(const char *a,const char *b){
 #define f_rename test_rename
 // Host tests have no boot screen to update during media reads.
 #define arc_media_progress(disc, done, total) ((void)0)
+#include <stdatomic.h>
+atomic_bool turbo_audio;
 #include "card_source.inc"
 #undef arc_media_progress
 #undef f_write

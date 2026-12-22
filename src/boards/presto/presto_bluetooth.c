@@ -9,6 +9,13 @@
 #include "btstack.h"
 #if BT_KEYBOARD_CLASSIC
 #include "keyboard_host.h"
+#if BT_MOUSE_CLASSIC
+#include "mouse_host.h"
+#if BT_MOUSE_BLE
+#include "mouse_ble.h"
+#include "mouse_bond_store.h"
+#endif
+#endif
 #endif
 #if BT_KEYBOARD_DISCOVERY
 #include "keyboard_discovery.h"
@@ -92,6 +99,9 @@ static bool remembered(bd_addr_t address) {
 }
 static void save_key(bd_addr_t address,link_key_t key,link_key_type_t type) {
 #if BT_KEYBOARD_CLASSIC
+#if BT_MOUSE_CLASSIC
+    if(mouse_host_save(address,key,type,ram_db))return;
+#endif
     bd_addr_t old_keyboard; link_key_t old_key; uint8_t old_type;
     bool had_keyboard=keyboard_store_bond(old_keyboard,old_key,&old_type);
     if(keyboard_host_save_key(address,key,type)){
@@ -111,6 +121,9 @@ static void delete_key(bd_addr_t address) {
     bd_addr_t saved;
     ram_db->delete_link_key(address);
 #if BT_KEYBOARD_CLASSIC
+#if BT_MOUSE_CLASSIC
+    if(mouse_host_delete(address))return;
+#endif
     if(keyboard_host_delete_key(address))return;
 #endif
     if(remembered(saved)&&!memcmp(saved,address,6))controller_store_forget();
@@ -129,6 +142,9 @@ bool btstack_cyw43_init(async_context_t *context) {
 #if BT_KEYBOARD_CLASSIC
     if(keyboard_store_bond(address,key,&type))ram_db->put_link_key(address,key,(link_key_type_t)type);
     keyboard_host_init();
+#if BT_MOUSE_CLASSIC
+    mouse_host_init(ram_db);
+#endif
     uint8_t keyboard_map[64];keyboard_store_get_map(machine_index(),keyboard_map);controller_keyboard_map_set(keyboard_map);
 #endif
     int32_t cfg[19];
@@ -148,7 +164,14 @@ void btstack_cyw43_deinit(async_context_t *context) {
     btstack_memory_deinit();
 }
 #if BT_KEYBOARD_CLASSIC
+#if BT_MOUSE_CLASSIC && MACHINE_A3000
+#include "arc_bt_memory.h"
+#define descriptor (*(uint8_t (*)[ARC_HID_BYTES])(board_psram()+ARC_HID_OFFSET))
+#elif BT_MOUSE_CLASSIC
+static uint8_t descriptor[3072];
+#else
 static uint8_t descriptor[2048];
+#endif
 #else
 static uint8_t descriptor[1024];
 #endif
@@ -157,6 +180,14 @@ static unsigned count, reports, fields;
 static char names[8][40];
 static uint16_t cid;
 static bool ready, scanning, connecting, connected, descriptor_ready;
+static uint32_t joy_scan_id,joy_deadline;
+static bool joy_truncated,joy_choices;
+enum { JOY_RESULTS_MS=120000, JOY_INQUIRY_MS=15000, JOY_CHOICE_MS=8000, PICK_STOP_MS=3000 };
+static struct {
+    uint32_t id,deadline;
+    bd_addr_t address;
+    bool keyboard;
+} pending_pick;
 static unsigned error;
 static int32_t axes[4], buttons[8], hat, menu, dpad[4];
 static int16_t normalized[4];
@@ -217,6 +248,9 @@ static void event(uint8_t type,uint16_t channel,uint8_t *p,uint16_t size) {
     if(keyboard_discovery_event(p,size))return;
 #endif
 #if BT_KEYBOARD_CLASSIC
+#if BT_MOUSE_CLASSIC
+    if(mouse_host_event(p,size))return;
+#endif
     if(keyboard_host_event(p,size))return;
 #endif
     startup_events++;last_startup_event=hci_event_packet_get_type(p);last_event_ms=now_ms();
@@ -229,22 +263,39 @@ static void event(uint8_t type,uint16_t channel,uint8_t *p,uint16_t size) {
         if(ready){retry_streak=0;retry_at=now_ms()+RECONNECT_LISTEN_MS;}
         else {connected=false;clear_input();}
         break;
-    case GAP_EVENT_INQUIRY_RESULT:
+    case GAP_EVENT_INQUIRY_RESULT:{
+        // Keyboard inquiry can still emit late results after cancellation.
+        if(!scanning || size<27 || p[1]<25 || p[1]+2u>size)return;
         gap_event_inquiry_result_get_bd_addr(p,addr);
-        for(unsigned i=0;i<count;i++)if(!memcmp(addr,devices[i],6))return;
-        if(count<8) {
-            memcpy(devices[count],addr,6); names[count][0]=0;
+        static const bd_addr_t zero={0};
+        if(!memcmp(addr,zero,6))return;
+        unsigned i=0;
+        while(i<count && memcmp(addr,devices[i],6))i++;
+        if(i==count){
+            if(count==8){joy_truncated=true;return;}
+            memcpy(devices[count],addr,6);names[count++][0]=0;
+        }
+        if(!names[i][0]){
             if(gap_event_inquiry_result_get_name_available(p)) {
                 unsigned n=gap_event_inquiry_result_get_name_len(p);
+                if(n>p[1]+2u-27u)return;
                 if(n>39)n=39;
                 const uint8_t *name=gap_event_inquiry_result_get_name(p);
-                for(unsigned i=0;i<n;i++)names[count][i]=(name[i]>=32 && name[i]<127 && name[i]!='"' && name[i]!='\\')?name[i]:'_';
-                names[count][n]=0;
+                for(unsigned j=0;j<n;j++)names[i][j]=(name[j]>=32 && name[j]<127 && name[j]!='"' && name[j]!='\\')?name[j]:'_';
+                names[i][n]=0;
             }
-            count++;
         }
         break;
-    case GAP_EVENT_INQUIRY_COMPLETE: scanning=false; break;
+    }
+    case GAP_EVENT_INQUIRY_COMPLETE:
+        if(scanning){
+            scanning=false;
+            error=size<3?255:gap_event_inquiry_complete_get_status(p);
+            if(error){count=0;joy_truncated=false;}
+            joy_choices=count!=0;
+            joy_deadline=now_ms()+JOY_RESULTS_MS;
+        }
+        break;
     case HCI_EVENT_PIN_CODE_REQUEST:
         hci_event_pin_code_request_get_bd_addr(p,addr);
         if(connecting && !memcmp(addr,selected,6))gap_pin_code_response(addr,"0000");
@@ -289,7 +340,11 @@ static void event(uint8_t type,uint16_t channel,uint8_t *p,uint16_t size) {
 }
 void presto_bluetooth_start(void) {
     start_called=true;startup_ms=now_ms();
-    l2cap_init(); hid_host_init(descriptor,sizeof descriptor); hid_host_register_packet_handler(event);
+    l2cap_init();
+#if BT_MOUSE_BLE
+    mouse_ble_init();
+#endif
+    hid_host_init(descriptor,sizeof descriptor); hid_host_register_packet_handler(event);
     registration.callback=event; hci_add_event_handler(&registration);
     gap_set_local_name("Presto Nimbus test");
     // Experimental: 4096 * 0.625 ms = 2.56 s per outgoing page attempt.
@@ -302,17 +357,31 @@ void presto_bluetooth_start(void) {
 #if BT_KEYBOARD_CLASSIC
     link_key_t keyboard_key;uint8_t keyboard_type;allow_incoming|=keyboard_store_bond(saved,keyboard_key,&keyboard_type);
 #endif
+#if BT_MOUSE_CLASSIC
+    allow_incoming |= mouse_host_saved();
+#endif
     gap_connectable_control(allow_incoming);
     gap_set_default_link_policy_settings(LM_LINK_POLICY_ENABLE_SNIFF_MODE|LM_LINK_POLICY_ENABLE_ROLE_SWITCH);
     power_result=hci_power_control(HCI_POWER_ON);
 }
-int presto_bluetooth_command(const char *s) {
+static int run_command(const char *s) {
     if(!strncmp(s,"config ",7)) {
         if(!store_started)return 503;
         int result=controller_config(s+7);if(result!=200)return result;
         int32_t cfg[19];controller_get_config(cfg);controller_store_set_config(machine_index(),cfg);
         store_error=!controller_store_flush();return store_error?500:200;
     }
+#if BT_MOUSE_BLE
+    char picked[32];
+    if(!strncmp(s,"mouse pick",10)){
+        if(s[10]!=' ')return 400;
+        bool available=ready&&!scanning&&!connecting&&!keyboard_host_busy()&&
+            !mouse_host_busy()&&!mouse_ble_active()&&net_bluetooth_ready();
+        int result=mouse_discovery_pick(s+11,available,picked);
+        if(result!=200)return result;
+        s=picked; // Share all the ownership and connection checks with touch.
+    }
+#endif
     if(!ready)return 503;
 #if BT_KEYBOARD_CLASSIC
     if(!strncmp(s,"keyboard map ",13)||!strncmp(s,"keyboard unmap ",15)){
@@ -329,6 +398,28 @@ int presto_bluetooth_command(const char *s) {
         store_error=!controller_store_flush();if(store_error)return 500;
         controller_keyboard_map_set(map);keyboard_host_command("capture-cancel",false);return 200;
     }
+#if BT_MOUSE_CLASSIC
+#if BT_MOUSE_BLE
+    if(!strcmp(s,"mouse scan")){
+        if(scanning||connecting||keyboard_host_busy()||mouse_host_busy()||
+           mouse_ble_active()||keyboard_discovery_busy()||!net_bluetooth_ready())return 409;
+        return mouse_discovery_start();
+    }
+#endif
+    if(!strncmp(s,"mouse ",6)){
+        bd_addr_t target;
+        if(!strncmp(s+6,"connect ",8)&&sscanf_bd_addr(s+14,target)&&
+           ((connected||connecting)&&!memcmp(target,selected,6)))return 409;
+        int result=mouse_host_command(s+6,!scanning&&!connecting&&!keyboard_host_busy()&&
+            !keyboard_discovery_busy()&&net_bluetooth_ready(),ram_db);
+        if(result==200)gap_connectable_control(1);
+        return result;
+    }
+    if(mouse_host_busy())return 409;
+    if(!strncmp(s,"keyboard connect ",17)){
+        bd_addr_t a;if(sscanf_bd_addr(s+17,a)&&mouse_host_owns(a))return 409;
+    }
+#endif
     if(!strncmp(s,"keyboard ",9)){
         bool available=!scanning&&!connecting&&net_bluetooth_ready();
 #if BT_KEYBOARD_DISCOVERY
@@ -375,7 +466,10 @@ int presto_bluetooth_command(const char *s) {
     }
     if(!strcmp(s,"scan")) {
         if(scanning||connecting||connected||!net_bluetooth_ready())return 409;
-        reconnect=false;count=0;error=gap_inquiry_start(8);scanning=error==0;return error?500:200;
+        reconnect=false;count=0;joy_truncated=joy_choices=false;
+        if(++joy_scan_id==0)++joy_scan_id;
+        joy_deadline=now_ms()+JOY_INQUIRY_MS;
+        error=gap_inquiry_start(8);scanning=error==0;return error?500:200;
     }
     if(!strcmp(s,"disconnect")) {
         reconnect=false;
@@ -395,6 +489,9 @@ int presto_bluetooth_command(const char *s) {
         if(scanning||connecting||connected||!net_bluetooth_ready())return 409;
 #if BT_KEYBOARD_CLASSIC
         bd_addr_t ka;link_key_t kk;uint8_t kt;
+#if BT_MOUSE_CLASSIC
+        if(mouse_host_owns(devices[i]))return 409;
+#endif
         if(keyboard_store_bond(ka,kk,&kt)&&!memcmp(ka,devices[i],6))return 409;
 #endif
         reconnect=true;gap_connectable_control(1);
@@ -405,14 +502,151 @@ int presto_bluetooth_command(const char *s) {
     }
     return 400;
 }
+// Resolve a Classic selection twice. Controller indices belong only to a single
+// inquiry, and late keyboard reports can replace entries in the bounded list.
+static int classic_target(bool keyboard,uint32_t id,const bd_addr_t a,char command[40]){
+    if(keyboard){
+#if BT_KEYBOARD_DISCOVERY && BT_KEYBOARD_CLASSIC
+        if(!keyboard_discovery_matches(id,a))return 404;
+        if(scanning)return 409;
+        bd_addr_t saved;
+        if(remembered(saved)&&!memcmp(saved,a,6))return 409;
+        bluetooth_setup_state_t k;
+        keyboard_host_setup_state(&k);
+        if(k.connected)return 409;
+        snprintf(command,40,"keyboard connect %s",bd_addr_to_str(a));
+#else
+        return 404;
+#endif
+    }else{
+        if(id!=joy_scan_id || (int32_t)(now_ms()-joy_deadline)>=0)return 404;
+        unsigned i=0;
+        while(i<count && memcmp(devices[i],a,6))i++;
+        if(i==count)return 404;
+        if(connected||cid)return 409;
+#if BT_KEYBOARD_DISCOVERY
+        if(keyboard_discovery_busy())return 409;
+#endif
+#if BT_KEYBOARD_CLASSIC
+        bd_addr_t saved;link_key_t key;uint8_t type;
+        if(keyboard_store_bond(saved,key,&type)&&!memcmp(saved,a,6))return 409;
+#endif
+        snprintf(command,40,"connect %u",i);
+    }
+#if BT_MOUSE_CLASSIC
+    if(mouse_host_busy()||mouse_host_owns(a))return 409;
+#endif
+#if BT_KEYBOARD_CLASSIC
+    if(keyboard_host_busy())return 409;
+#endif
+    if(!ready||connecting||!net_bluetooth_ready())return 409;
+    return 200;
+}
+
+static bool classic_inquiry(void){
+#if BT_KEYBOARD_DISCOVERY
+    if(keyboard_discovery_busy())return true;
+#endif
+    return scanning;
+}
+
+static int classic_pick(bool keyboard,const char *s){
+    uint32_t id=0;
+    if(*s<'1'||*s>'9')return 400;
+    while(*s>='0'&&*s<='9'){
+        unsigned d=*s++-'0';
+        if(id>(UINT32_MAX-d)/10u)return 400;
+        id=10*id+d;
+    }
+    if(*s++!=' '||strlen(s)!=17)return 400;
+    for(unsigned i=2;i<17;i+=3)if(s[i]!=':')return 400;
+    bd_addr_t a;
+    static const bd_addr_t zero={0};
+    if(!sscanf_bd_addr(s,a)||!memcmp(a,zero,6))return 400;
+    char command[40];
+    int result=classic_target(keyboard,id,a,command);
+    if(result!=200)return result;
+    if(classic_inquiry()){
+        // BTstack can emit completion before returning or asynchronously.
+        // Queue only a validated identity. Never initiate HID from a callback.
+        if(gap_inquiry_stop())return 500;
+        if(classic_inquiry()){
+            pending_pick.id=id;pending_pick.keyboard=keyboard;
+            pending_pick.deadline=now_ms()+PICK_STOP_MS;
+            memcpy(pending_pick.address,a,6);
+            return 200;
+        }
+        result=classic_target(keyboard,id,a,command);
+        if(result!=200)return result;
+    }
+    return run_command(command);
+}
+
+int presto_bluetooth_command(const char *s){
+    if(pending_pick.id){
+        bool cancel=pending_pick.keyboard?
+            (!strcmp(s,"keyboard disconnect")||!strcmp(s,"keyboard forget")||!strcmp(s,"keyboard-stop")):
+            (!strcmp(s,"disconnect")||!strcmp(s,"forget")||!strcmp(s,"stop-scan"));
+        if(!cancel)return 409;
+        pending_pick.id=0;
+        if(!strcmp(s,"keyboard-stop")||!strcmp(s,"stop-scan"))return 200;
+    }
+    if(!strncmp(s,"keyboard pick ",14))return classic_pick(true,s+14);
+    if(!strncmp(s,"joystick pick ",14))return classic_pick(false,s+14);
+    int result=run_command(s);
+    if(result==200 && (!strcmp(s,"reconnect")||!strcmp(s,"keyboard reconnect")||!strcmp(s,"mouse reconnect"))){
+        // A deliberate reconnect overrides a result-selection grace period.
+        joy_choices=false;
+#if BT_KEYBOARD_DISCOVERY
+        keyboard_discovery_release_choice();
+#endif
+    }
+    return result;
+}
+
+static bool joy_choosing(void){
+    return joy_choices && (int32_t)(joy_deadline-now_ms())>JOY_RESULTS_MS-JOY_CHOICE_MS;
+}
+static void classic_pick_frame(void){
+    if(pending_pick.id){
+        if((int32_t)(now_ms()-pending_pick.deadline)>=0)pending_pick.id=0;
+        else if(!classic_inquiry()){
+            char command[40];
+            int result=classic_target(pending_pick.keyboard,pending_pick.id,pending_pick.address,command);
+            pending_pick.id=0;
+            if(result==200)run_command(command);
+        }
+    }
+    if((scanning||count)&&(int32_t)(now_ms()-joy_deadline)>=0){
+        // A lost completion must release the radio but never start a late page.
+        if(scanning)gap_inquiry_stop();
+        scanning=false;count=0;joy_truncated=joy_choices=false;
+    }
+}
 static void bluetooth_frame(bool save) {
     if(!store_started)return;
     if(save&&preferences_pending&&(int32_t)(now_ms()-preferences_due)>=0)presto_preferences_save();
     /* Never erase flash from a BTstack callback. Do not repeatedly retry failed writes. */
     if(save&&controller_store_pending()&&!store_error)store_error=!controller_store_flush();
+#if BT_MOUSE_BLE
+    if(save&&mouse_bond_pending())mouse_bond_flush();
+#endif
 #if BT_KEYBOARD_DISCOVERY
     keyboard_discovery_frame();
-    if(keyboard_discovery_busy()){
+    bool hold_retries=keyboard_discovery_busy()||keyboard_discovery_choosing()||joy_choosing();
+#if BT_MOUSE_CLASSIC
+    mouse_host_frame(net_bluetooth_ready()&&!connecting&&!scanning&&
+        !keyboard_host_busy()&&!hold_retries);
+    if(mouse_host_busy()){keyboard_host_frame(false,save);return;}
+#endif
+    if(hold_retries){
+#if BT_KEYBOARD_CLASSIC
+        keyboard_host_frame(false,save);
+#endif
+        return;
+    }
+#else
+    if(joy_choosing()){
 #if BT_KEYBOARD_CLASSIC
         keyboard_host_frame(false,save);
 #endif
@@ -435,7 +669,7 @@ static void bluetooth_frame(bool save) {
     error=hid_host_connect(selected,HID_PROTOCOL_MODE_REPORT,&cid);
     if(error){connecting=false;cid=0;note_failure(error,1);retry_at=nimbus_failed_deadline(&retry_streak,now);}
 }
-void presto_bluetooth_frame(void) { bluetooth_frame(true); }
+void presto_bluetooth_frame(void) { classic_pick_frame();bluetooth_frame(true); }
 // Core 1 may not yet be ready for flash lockout during startup. Defer bond writes.
 void presto_bluetooth_boot_poll(void) { bluetooth_frame(false); }
 const char *presto_bluetooth_boot_status(void) {
@@ -451,10 +685,14 @@ const char *presto_bluetooth_boot_status(void) {
 }
 
 void presto_bluetooth_prepare_restart(void) {
+    pending_pick.id=0;
     if(!store_started)return;
     presto_preferences_save();
 #if BT_KEYBOARD_DISCOVERY
     keyboard_discovery_stop();
+#if BT_MOUSE_CLASSIC
+    mouse_host_command("disconnect",false,ram_db);
+#endif
 #endif
 #if BT_KEYBOARD_CLASSIC
     keyboard_host_command("disconnect",false);keyboard_host_frame(false,true);
@@ -462,6 +700,9 @@ void presto_bluetooth_prepare_restart(void) {
     reconnect=false;gap_connectable_control(0);
     connected=false;descriptor_ready=false;clear_input();controller_frame();
     if(controller_store_pending())store_error=!controller_store_flush();
+#if BT_MOUSE_BLE
+    mouse_bond_flush();
+#endif
     // BTstack closes ACL links before powering down the radio. Poll until OFF.
     hci_power_control(HCI_POWER_OFF);
 }
@@ -475,14 +716,17 @@ void presto_bluetooth_json(char *out,size_t size) {
     char config[160];controller_json(config,sizeof config);
     char list[768];size_t used=0;list[0]=0;
     for(unsigned i=0;i<count;i++)used+=snprintf(list+used,sizeof list-used,"%s\"%s %s\"",i?",":"",bd_addr_to_str(devices[i]),names[i]);
-    snprintf(out,size,",\"bluetooth\":{\"address\":\"%s\",\"build\":8,\"page_timeout_ms\":2560,\"wifi_wait\":%s,\"retry_streak\":%u,\"last_failure\":%u,\"last_failure_phase\":%u,\"last_failure_ms\":%lu,\"reconnect_enabled\":%s,\"retry_ms\":%u,\"attempts\":%u,\"incoming\":%u,\"failures\":%u,\"remembered\":%s,\"save_error\":%s,\"save_pending\":%s,\"config\":[%s],\"normalized\":[%d,%d,%d,%d],\"state\":\"%s\",\"error\":%u,\"descriptor\":%s,\"reports\":%u,\"fields\":%u,\"devices\":[%s],\"axes\":[%ld,%ld,%ld,%ld],\"buttons\":[%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld],\"hat\":%ld,\"menu\":%ld,\"dpad\":[%ld,%ld,%ld,%ld]}",
-        connected?bd_addr_to_str(selected):"",(reconnect&&!connected&&!net_bluetooth_ready())?"true":"false",retry_streak,last_failure,last_failure_phase,(unsigned long)last_failure_ms,reconnect?"true":"false",wait_ms,attempts,incoming_count,failures,bonded?"true":"false",store_error?"true":"false",controller_store_pending()?"true":"false",config,normalized[0],normalized[1],normalized[2],normalized[3],!ready?"starting":connected?"connected":connecting?"connecting":scanning?"scanning":"idle",error,descriptor_ready?"true":"false",reports,fields,list,
+    snprintf(out,size,",\"bluetooth\":{\"address\":\"%s\",\"build\":8,\"scan_id\":%lu,\"truncated\":%s,\"page_timeout_ms\":2560,\"wifi_wait\":%s,\"retry_streak\":%u,\"last_failure\":%u,\"last_failure_phase\":%u,\"last_failure_ms\":%lu,\"reconnect_enabled\":%s,\"retry_ms\":%u,\"attempts\":%u,\"incoming\":%u,\"failures\":%u,\"remembered\":%s,\"save_error\":%s,\"save_pending\":%s,\"config\":[%s],\"normalized\":[%d,%d,%d,%d],\"state\":\"%s\",\"error\":%u,\"descriptor\":%s,\"reports\":%u,\"fields\":%u,\"devices\":[%s],\"axes\":[%ld,%ld,%ld,%ld],\"buttons\":[%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld],\"hat\":%ld,\"menu\":%ld,\"dpad\":[%ld,%ld,%ld,%ld]}",
+        connected?bd_addr_to_str(selected):"",(unsigned long)joy_scan_id,joy_truncated?"true":"false",(reconnect&&!connected&&!net_bluetooth_ready())?"true":"false",retry_streak,last_failure,last_failure_phase,(unsigned long)last_failure_ms,reconnect?"true":"false",wait_ms,attempts,incoming_count,failures,bonded?"true":"false",store_error?"true":"false",controller_store_pending()?"true":"false",config,normalized[0],normalized[1],normalized[2],normalized[3],!ready?"starting":connected?"connected":connecting?"connecting":scanning?"scanning":"idle",error,descriptor_ready?"true":"false",reports,fields,list,
         (long)axes[0],(long)axes[1],(long)axes[2],(long)axes[3],(long)buttons[0],(long)buttons[1],(long)buttons[2],(long)buttons[3],(long)buttons[4],(long)buttons[5],(long)buttons[6],(long)buttons[7],(long)hat,(long)menu,(long)dpad[0],(long)dpad[1],(long)dpad[2],(long)dpad[3]);
 #if BT_KEYBOARD_DISCOVERY
     size_t keyboard_n=strlen(out);
     if(keyboard_n<size)snprintf(out+keyboard_n,size-keyboard_n,",\"keyboard_discovery\":true");
 #endif
 #if BT_KEYBOARD_CLASSIC
+#if BT_MOUSE_CLASSIC
+    size_t mn=strlen(out);if(mn<size)mouse_host_json(out+mn,size-mn);
+#endif
     size_t host_n=strlen(out);if(host_n<size)keyboard_host_json(out+host_n,size-host_n);
     uint8_t map[64];controller_keyboard_map_get(map);
     size_t map_n=strlen(out);if(map_n<size)snprintf(out+map_n,size-map_n,",\"keyboard_mappings\":[");
@@ -516,6 +760,9 @@ void presto_bluetooth_setup_state(bool keyboard,bluetooth_setup_state_t *out) {
   keyboard_host_setup_state(out);
 #if BT_KEYBOARD_DISCOVERY
   out->scanning=keyboard_discovery_busy();out->devices=keyboard_discovery_count();
+#if BT_MOUSE_BLE
+  if(mouse_discovery_results())out->devices=0;
+#endif
 #endif
   return;
  }
@@ -530,6 +777,33 @@ bool presto_bluetooth_setup_device(bool keyboard,unsigned index,bluetooth_setup_
  if(keyboard)return keyboard_discovery_device(index,out);
 #endif
  if(keyboard||index>=count)return false;
+ out->scan_id=joy_scan_id;out->route=2;
+#if BT_MOUSE_BLE
+ out->ble=false;
+#endif
  snprintf(out->address,sizeof out->address,"%s",bd_addr_to_str(devices[index]));
  snprintf(out->name,sizeof out->name,"%s",names[index]);return true;
 }
+
+#if BT_MOUSE_CLASSIC
+const char *presto_mouse_boot_status(void){
+    if(power_result)return "FAILED";
+    if(!store_started)return "NOT STARTED";
+    const char *status=mouse_host_boot_status();
+#if BT_MOUSE_BLE
+    // The Classic store opens before the Wi-Fi gate. The BLE bond is read
+    // later by mouse_ble_init(), once Bluetooth startup has begun.
+    if(!start_called&&!strcmp(status,"NOT CONFIGURED"))return "STARTING";
+#endif
+    if(!strcmp(status,"WAITING TO CONNECT")&&!net_bluetooth_ready())return "WAITING FOR WIFI";
+    return status;
+}
+void presto_mouse_setup_state(bluetooth_setup_state_t *out){
+    mouse_host_state(out);
+    out->scanning=keyboard_discovery_busy();
+    out->devices=keyboard_discovery_count();
+#if BT_MOUSE_BLE
+    if(!mouse_discovery_results())out->devices=0;
+#endif
+}
+#endif

@@ -17,6 +17,8 @@ static int setup_direction;
 static uint32_t setup_repeat;
 static int32_t setup_config[19];
 static char setup_address[18];
+static uint32_t setup_scan_id;
+static uint8_t setup_route;
 static const char *setup_message;
 static const char *const setup_inputs[]={"UP","DOWN","LEFT","RIGHT","A","B","X","Y",
     "LEFT SHOULDER","RIGHT SHOULDER","LEFT TRIGGER","RIGHT TRIGGER","MENU"};
@@ -25,9 +27,36 @@ static void setup_go(enum setup_page page) {
     setup_page=page;setup_offset=0;setup_focus=0;setup_button_count=0;
     setup_direction=0;setup_fire_armed=false;setup_message=NULL;chooser_dirty=true;
 }
-static void setup_open(bool keyboard) {
+#if BT_MOUSE_CLASSIC
+static bool setup_mouse;
+#else
+#define setup_mouse false
+#endif
+static void setup_state(bluetooth_setup_state_t *s){
+#if BT_MOUSE_CLASSIC
+    if(setup_mouse){presto_mouse_setup_state(s);return;}
+#endif
+    presto_bluetooth_setup_state(setup_keyboard,s);
+}
+static void setup_open(unsigned kind) {
+#if BT_MOUSE_CLASSIC
+    setup_mouse=kind==2;
+#endif
+    bool keyboard=kind!=0; // The two input devices share a discovery list.
     setup_keyboard=keyboard;setup_selected=0;setup_address[0]=0;
     controller_get_config(setup_config);setup_go(SETUP_HOME);
+}
+static bool setup_device(unsigned index,bluetooth_setup_device_t *d) {
+    if(!presto_bluetooth_setup_device(setup_keyboard,index,d))return false;
+#if BT_MOUSE_BLE
+    // The web panel may have replaced a keyboard scan with a mouse scan.
+    if(setup_keyboard&&!setup_mouse&&d->ble)return false;
+#endif
+    return true;
+}
+static bool setup_match(const bluetooth_setup_device_t *d) {
+    return setup_scan_id && d->scan_id==setup_scan_id && d->route==setup_route &&
+           *setup_address && !strcmp(d->address,setup_address);
 }
 static void setup_end(void) {
     setup_cancel_capture();
@@ -100,34 +129,81 @@ static unsigned setup_map_slots(uint8_t map[64],uint8_t slots[32]) {
 }
 static void setup_draw(uint32_t *fb) {
     setup_button_count=0;char line[64];bluetooth_setup_state_t state;
-    presto_bluetooth_setup_state(setup_keyboard,&state);
-    const char *heading=setup_page==SETUP_HOME?(setup_keyboard?"KEYBOARD SETUP":"JOYSTICK SETUP"):
+    setup_state(&state);
+    const char *heading=setup_page==SETUP_HOME?(setup_mouse?"MOUSE SETUP":setup_keyboard?"KEYBOARD SETUP":"JOYSTICK SETUP"):
         setup_page==SETUP_SCAN?"CHOOSE A DEVICE":setup_page==SETUP_CONTROLS?"GAME CONTROLS":
         setup_page==SETUP_JOY_MAP?"BUTTON MAPPINGS":setup_page==SETUP_KEY_MAP?"KEY MAPPINGS":
         setup_page==SETUP_CAPTURE?"PRESS A KEY":setup_page==SETUP_TARGET?"CHOOSE EMULATOR KEY":"FORGET DEVICE";
     centred_text(fb,8,setup_message?setup_message:heading,!setup_message);
     if(setup_page==SETUP_HOME) {
         const char *status=setup_keyboard?presto_keyboard_boot_status():presto_bluetooth_boot_status();
+        if(setup_mouse)status=state.connected?"CONNECTED":state.connecting?"CONNECTING":
+            state.remembered?"WAITING TO CONNECT":"NOT CONFIGURED";
+        const char *pairing=state.remembered?"PAIRING REMEMBERED":"PAIRING NOT SAVED";
+        bool can_reconnect=true;
+#if BT_MOUSE_BLE
+        if(setup_mouse){
+            can_reconnect=state.ble||state.remembered||state.save_error;
+            if(state.ble){
+                pairing=state.remembered?"BLE - PAIRING REMEMBERED":"BLE - THIS SESSION ONLY";
+                if(!state.connected&&!state.connecting)
+                    status=state.reconnect?"WAITING TO CONNECT":"DISCONNECTED";
+            }
+            if(state.saving)pairing="SAVING MOUSE SETTINGS";
+            if(state.save_error)pairing="MOUSE SETTINGS NOT SAVED";
+            if(!state.connected&&!state.connecting&&state.error && !(state.ble&&state.reconnect))
+                status=state.error==253?"FORGET AND PAIR AGAIN":state.error==254?"UNSUPPORTED MOUSE":
+                       state.error==255?"CONNECTION TIMED OUT":"CONNECTION FAILED";
+        }
+#endif
         if(state.scanning)status="SCANNING...";
-        else if(state.remembered&&!state.reconnect&&!state.connected&&!state.connecting)status="DISCONNECTED";
-        centred_text(fb,28,state.pin[0]?"TYPE PIN THEN RETURN":status,false);
+        else if(state.remembered&&!state.reconnect&&!state.connected&&!state.connecting
+#if BT_MOUSE_BLE
+            && !(setup_mouse&&state.ble&&state.error)
+#endif
+        )status="DISCONNECTED";
+        centred_text(fb,28,state.pin[0]?"TYPE PIN THEN RETURN":boot_device_label(status),false);
         centred_text(fb,41,state.pin[0]?state.pin:state.address,false);
-        centred_text(fb,54,state.remembered?"PAIRING REMEMBERED":"PAIRING NOT SAVED",false);
+        centred_text(fb,54,pairing,false);
         setup_button(fb,12,73,222,25,"SCAN",SA_SCAN,0,false);
         setup_button(fb,246,73,222,25,"DISCONNECT",SA_DISCONNECT,0,false);
-        setup_button(fb,12,105,222,25,"RECONNECT",SA_RECONNECT,0,false);
-        setup_button(fb,246,105,222,25,"FORGET",SA_FORGET,0,false);
+        if(can_reconnect){
+#if BT_MOUSE_BLE
+            if(!setup_mouse || (state.error!=253 && (state.ble || state.remembered)))
+#endif
+            setup_button(fb,12,105,222,25,"RECONNECT",SA_RECONNECT,0,false);
+            setup_button(fb,246,105,222,25,"FORGET",SA_FORGET,0,false);
+        }
+#if BT_MOUSE_BLE
+        if(setup_mouse){
+            centred_text(fb,146,state.remembered?"MOVE THE MOUSE TO WAKE IT":"SCAN FOR BLE AND CLASSIC MICE",false);
+            centred_text(fb,162,state.remembered?"FORGET BEFORE CHANGING MOUSE":"PUT MOUSE IN PAIRING MODE",false);
+        }
+#endif
         if(!setup_keyboard)setup_button(fb,12,137,456,25,"GAME CONTROLS",SA_CONTROLS,0,false);
-        setup_button(fb,12,169,456,25,setup_keyboard?"KEY MAPPINGS":"BUTTON MAPPINGS",SA_MAPS,0,false);
+        if(!setup_mouse)setup_button(fb,12,169,456,25,setup_keyboard?"KEY MAPPINGS":"BUTTON MAPPINGS",SA_MAPS,0,false);
     } else if(setup_page==SETUP_SCAN) {
         centred_text(fb,24,state.scanning?"SCANNING...":"CHOOSE THEN CONNECT",false);
+        // Highlight a sole result without pairing it. Later discoveries must
+        // never replace a selection, even if the list is reordered.
+        bluetooth_setup_device_t only;
+        if(!*setup_address && state.devices==1 && setup_device(0,&only)){
+            setup_selected=0;setup_scan_id=only.scan_id;setup_route=only.route;
+            snprintf(setup_address,sizeof setup_address,"%s",only.address);
+        }
         if(setup_offset>=state.devices)setup_offset=0;
         for(unsigned i=setup_offset;i<state.devices&&i<setup_offset+3;i++) {
-            bluetooth_setup_device_t device;if(!presto_bluetooth_setup_device(setup_keyboard,i,&device))continue;
+            bluetooth_setup_device_t device;if(!setup_device(i,&device))continue;
             int y=38+(i-setup_offset)*36;
-            snprintf(line,sizeof line,"%.34s",device.name[0]?device.name:"UNNAMED DEVICE");
-            setup_button(fb,12,y,456,32,"",SA_DEVICE,i,!strcmp(device.address,setup_address));
-            text_ink=!strcmp(device.address,setup_address)?0:7;
+            const char *name=device.name[0]?device.name:"UNNAMED DEVICE";
+#if BT_MOUSE_BLE
+            if(setup_mouse)snprintf(line,sizeof line,"%s  %.26s",device.ble?"BLE":"CLASSIC",name);
+            else
+#endif
+            snprintf(line,sizeof line,"%.34s",name);
+            bool selected=setup_match(&device);
+            setup_button(fb,12,y,456,32,"",SA_DEVICE,i,selected);
+            text_ink=selected?0:7;
             centred_text(fb,y+6,line,false);centred_text(fb,y+19,device.address,false);text_ink=7;
         }
         if(!state.devices)centred_text(fb,79,"PRESS DEVICE CONNECT BUTTON",false);
@@ -171,7 +247,7 @@ static void setup_draw(uint32_t *fb) {
         }
         setup_button(fb,12,182,222,23,"PREV PAGE",SA_PREV,12,false);setup_button(fb,246,182,222,23,"NEXT PAGE",SA_NEXT,12,false);
     } else if(setup_page==SETUP_FORGET) {
-        centred_text(fb,65,"REMOVE THE SAVED PAIRING",false);centred_text(fb,87,"FOR THIS DEVICE",false);
+        centred_text(fb,65,setup_mouse&&!state.remembered?"END THIS MOUSE SESSION":"REMOVE THE SAVED PAIRING",false);centred_text(fb,87,"FOR THIS DEVICE",false);
         setup_button(fb,12,133,456,30,"FORGET DEVICE",SA_CONFIRM,0,false);
     }
     setup_button(fb,8,214,148,24,"BACK",SA_BACK,0,false);
@@ -181,7 +257,7 @@ static void setup_draw(uint32_t *fb) {
 }
 static void status_close(void);
 static void setup_activate(int action,int arg) {
-    char command[64];bluetooth_setup_state_t state;presto_bluetooth_setup_state(setup_keyboard,&state);
+    char command[64];bluetooth_setup_state_t state;setup_state(&state);
     setup_message=NULL;
     switch(action) {
     case SA_EXIT:status_close();return;
@@ -192,20 +268,34 @@ static void setup_activate(int action,int arg) {
         else setup_go(SETUP_HOME);
         return;
     case SA_SCAN:
+#if BT_MOUSE_BLE
+        if(setup_mouse){if(setup_command("mouse scan")){setup_go(SETUP_SCAN);setup_address[0]=0;}return;}
+#endif
         if(setup_command(setup_keyboard?"keyboard-scan":"scan")){setup_go(SETUP_SCAN);setup_address[0]=0;}return;
     case SA_STOP:setup_command(setup_keyboard?"keyboard-stop":"stop-scan");return;
-    case SA_DISCONNECT:setup_command(setup_keyboard?"keyboard disconnect":"disconnect");return;
-    case SA_RECONNECT:setup_command(setup_keyboard?"keyboard reconnect":"reconnect");return;
+    case SA_DISCONNECT:setup_command(setup_mouse?"mouse disconnect":setup_keyboard?"keyboard disconnect":"disconnect");return;
+    case SA_RECONNECT:setup_command(setup_mouse?"mouse reconnect":setup_keyboard?"keyboard reconnect":"reconnect");return;
     case SA_FORGET:setup_go(SETUP_FORGET);return;
-    case SA_CONFIRM:if(setup_command(setup_keyboard?"keyboard forget":"forget"))setup_go(SETUP_HOME);return;
+    case SA_CONFIRM:if(setup_command(setup_mouse?"mouse forget":setup_keyboard?"keyboard forget":"forget"))setup_go(SETUP_HOME);return;
     case SA_CONTROLS:controller_get_config(setup_config);setup_go(SETUP_CONTROLS);return;
     case SA_MAPS:controller_get_config(setup_config);setup_go(setup_keyboard?SETUP_KEY_MAP:SETUP_JOY_MAP);return;
-    case SA_DEVICE:{bluetooth_setup_device_t d;if(presto_bluetooth_setup_device(setup_keyboard,arg,&d)){snprintf(setup_address,sizeof setup_address,"%s",d.address);setup_selected=arg;}break;}
-    case SA_CONNECT:{
-        if(state.scanning){setup_message="STOP SCAN BEFORE CONNECTING";break;}
+    case SA_DEVICE:{
         bluetooth_setup_device_t d;
-        if(!setup_address[0]||!presto_bluetooth_setup_device(setup_keyboard,setup_selected,&d)||strcmp(d.address,setup_address)) {setup_message="CHOOSE A DEVICE FIRST";break;}
-        if(setup_keyboard)snprintf(command,sizeof command,"keyboard connect %s",setup_address);else snprintf(command,sizeof command,"connect %u",setup_selected);
+        if(setup_device(arg,&d)){
+            snprintf(setup_address,sizeof setup_address,"%s",d.address);setup_selected=arg;
+            setup_scan_id=d.scan_id;setup_route=d.route;
+        }
+        break;
+    }
+    case SA_CONNECT:{
+        bluetooth_setup_device_t d;
+        unsigned i=0;
+        while(i<state.devices&&(!setup_device(i,&d)||!setup_match(&d)))i++;
+        if(i==state.devices){setup_message="CHOOSE A DEVICE FIRST";break;}
+        if(setup_mouse)snprintf(command,sizeof command,"mouse pick %lu %u %s",
+            (unsigned long)setup_scan_id,(unsigned)setup_route,setup_address);
+        else snprintf(command,sizeof command,"%s pick %lu %s",setup_keyboard?"keyboard":"joystick",
+            (unsigned long)setup_scan_id,setup_address);
         if(setup_command(command))setup_go(SETUP_HOME);
         return;}
     case SA_PREV:setup_offset=setup_offset>=(unsigned)arg?setup_offset-arg:0;setup_focus=0;break;

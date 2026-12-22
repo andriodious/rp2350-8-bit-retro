@@ -60,6 +60,14 @@ int main(void){
  assert(keyboard_store_bond(outa,outk,&type)&&type==5&&!memcmp(outa,ka,6)&&!memcmp(outk,kk,16));
  controller_store_set_bond(a,k,4);assert(controller_store_flush());controller_store_init();
  assert(keyboard_store_bond(outa,outk,&type)&&!memcmp(outa,ka,6));
+ uint8_t ma[6]={3,6,9,1,2,3},mk[16]={73};
+ assert(!mouse_store_bond(outa,outk,&type));
+ mouse_store_set_bond(ma,mk,4);assert(controller_store_flush());controller_store_init();
+ assert(mouse_store_bond(outa,outk,&type)&&!memcmp(ma,outa,6)&&!memcmp(mk,outk,16)&&type==4);
+ mouse_store_set_bond(ma,mk,4);assert(!controller_store_pending());
+ assert(keyboard_store_bond(outa,outk,&type)&&!memcmp(ka,outa,6));
+ mouse_store_forget();fail=1;assert(!controller_store_flush());fail=0;controller_store_init();
+ assert(mouse_store_bond(outa,outk,&type));
  keyboard_store_forget();assert(controller_store_flush());controller_store_init();
  assert(!keyboard_store_bond(outa,outk,&type));assert(controller_store_bond(outa,outk,&type)&&!memcmp(outa,a,6));
  uint8_t map[64]={4,42},mapout[64];
@@ -72,6 +80,9 @@ int main(void){
  memset(map,0,sizeof map);keyboard_store_set_map(2,map);assert(controller_store_flush());controller_store_init();
  keyboard_store_get_map(2,mapout);assert(mapout[0]==0);
  keyboard_store_get_map(0,mapout);assert(mapout[1]==42);
+ assert(mouse_store_bond(outa,outk,&type)&&!memcmp(ma,outa,6));
+ mouse_store_forget();assert(controller_store_flush());controller_store_init();
+ assert(!mouse_store_bond(outa,outk,&type));
  // Old firmware erases the extension when saving its v1 prefix. New firmware
  // must still accept the bond and BBC/C64 settings, without inventing a Spectrum mapping.
  legacy_bank(0);legacy_bank(4096);controller_store_init();

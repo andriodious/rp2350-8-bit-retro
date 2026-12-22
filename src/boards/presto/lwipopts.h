@@ -6,6 +6,14 @@ void clock_set(uint32_t);
 #define SNTP_SET_SYSTEM_TIME(sec) clock_set(sec)
 #define SNTP_SERVER_DNS 1
 #define SNTP_CHECK_RESPONSE 2
+// One timer chain with a short, jittered start. Back off after lost replies.
+#define SNTP_MAX_SERVERS 1
+#define SNTP_STARTUP_DELAY 1
+#define SNTP_STARTUP_DELAY_FUNC (250u + LWIP_RAND() % 750u)
+#define SNTP_RECV_TIMEOUT 3000u
+#define SNTP_RETRY_TIMEOUT 5000u
+#define SNTP_RETRY_TIMEOUT_MAX 300000u
+#define SNTP_RETRY_TIMEOUT_EXP 1
 #endif
 
 // lwIP for the web control panel (presto_net.c): no OS, polled from core 0 between frames and

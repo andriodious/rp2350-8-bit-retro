@@ -482,6 +482,25 @@ static void start(const struct machine_hook_io *io) {
 }
 
 bool app_active(void) { return s_app != NULL; }
+#if MACHINE_A3000 && defined(A3000_PILOTLOG)
+const uint8_t *app_pilotlog_child(size_t *bytes) {
+    *bytes = 0;
+    if (!s_app || s_builtin || s_started || s_app->machine != MACHINE_MODEL_A3000) return NULL;
+    uintptr_t offset = (uintptr_t)s_app - APP_SLOT_XIP;
+    if (offset > APP_SLOT_SIZE - sizeof *s_app || s_app->image_size > APP_SLOT_SIZE - offset) return NULL;
+    *bytes = s_app->image_size;
+    return (const uint8_t *)s_app;
+}
+#endif
+#ifdef A3000_LIVE_LOG
+// Restrict every request to this loaded child's allocated data and BSS.
+// No stack, shared HTTP pool, firmware, or uploaded staging addresses.
+bool app_local_buffer(const void *p,uint32_t n){
+    uintptr_t a=(uintptr_t)p;
+    return s_started && s_app && !s_builtin && s_api.ram==(void *)APP_ARC_RAM_BASE &&
+           a>=APP_ARC_RAM_BASE && n<=s_api.ram_size && a-APP_ARC_RAM_BASE<=s_api.ram_size-n;
+}
+#endif
 void app_frame(struct machine_hook_io *io) {
     io->frame++;
     if (!s_app) return;

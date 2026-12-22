@@ -31,6 +31,10 @@ struct record {
     uint32_t arc_checksum;
     // Append after the A3000 mappings so all older record offsets stay fixed.
     uint8_t arc_preferences[5],arc_preferences_inverse[5];
+    // Independently checked extension. All machines copy this when updating settings.
+    uint32_t mouse_magic;
+    uint8_t mouse_bonded,mouse_type,mouse_address[6],mouse_key[16];
+    uint32_t mouse_checksum;
 };
 _Static_assert(offsetof(struct record,checksum)==268,"Keep legacy controller record layout");
 _Static_assert(offsetof(struct record,spectrum_magic)==272,"Append Spectrum after the legacy checksum");
@@ -165,13 +169,13 @@ bool controller_store_flush(void) {
     current=next;dirty=false;return true;
 }
 
-static uint32_t keyboard_checksum(void){
- const uint8_t *b=(const uint8_t *)&state.keyboard_magic;uint32_t crc=0xffffffffu;
+static uint32_t bond_checksum(const uint32_t *magic){
+ const uint8_t *b=(const uint8_t *)magic;uint32_t crc=0xffffffffu;
  for(unsigned i=0;i<28;i++){crc^=b[i];for(int k=0;k<8;k++)crc=(crc>>1)^((crc&1)?0xedb88320u:0);}
  return ~crc;
 }
 bool keyboard_store_bond(uint8_t a[6],uint8_t k[16],uint8_t *type){
- if(state.keyboard_magic!=0x4b424431u||state.keyboard_bonded!=1||state.keyboard_checksum!=keyboard_checksum())return false;
+ if(state.keyboard_magic!=0x4b424431u||state.keyboard_bonded!=1||state.keyboard_checksum!=bond_checksum(&state.keyboard_magic))return false;
  memcpy(a,state.keyboard_address,6);memcpy(k,state.keyboard_key,16);*type=state.keyboard_type;return true;
 }
 void keyboard_store_set_bond(const uint8_t a[6],const uint8_t k[16],uint8_t type){
@@ -179,12 +183,12 @@ void keyboard_store_set_bond(const uint8_t a[6],const uint8_t k[16],uint8_t type
  if(keyboard_store_bond(olda,oldk,&oldt)&&oldt==type&&!memcmp(a,olda,6)&&!memcmp(k,oldk,16))return;
  state.keyboard_magic=0x4b424431u;state.keyboard_bonded=1;state.keyboard_type=type;
  memcpy(state.keyboard_address,a,6);memcpy(state.keyboard_key,k,16);
- state.keyboard_checksum=keyboard_checksum();dirty=true;
+ state.keyboard_checksum=bond_checksum(&state.keyboard_magic);dirty=true;
 }
 void keyboard_store_forget(void){
  state.keyboard_magic=0x4b424431u;state.keyboard_bonded=0;state.keyboard_type=0;
  memset(state.keyboard_address,0,6);memset(state.keyboard_key,0,16);
- state.keyboard_checksum=keyboard_checksum();dirty=true;
+ state.keyboard_checksum=bond_checksum(&state.keyboard_magic);dirty=true;
 }
 
 static uint32_t mapping_checksum(void){
@@ -208,3 +212,20 @@ void keyboard_store_set_map(unsigned machine,const uint8_t map[KEYBOARD_MAP_BYTE
  if(!memcmp(state.keyboard_maps[machine],map,KEYBOARD_MAP_BYTES))return;
  memcpy(state.keyboard_maps[machine],map,KEYBOARD_MAP_BYTES);state.mapping_checksum=mapping_checksum();dirty=true;
 }
+bool mouse_store_bond(uint8_t a[6],uint8_t k[16],uint8_t *type){
+ if(state.mouse_magic!=0x4d534531u||state.mouse_bonded!=1||state.mouse_checksum!=bond_checksum(&state.mouse_magic))return false;
+ memcpy(a,state.mouse_address,6);memcpy(k,state.mouse_key,16);*type=state.mouse_type;return true;
+}
+void mouse_store_set_bond(const uint8_t a[6],const uint8_t k[16],uint8_t type){
+ uint8_t olda[6],oldk[16],oldt;
+ if(mouse_store_bond(olda,oldk,&oldt)&&oldt==type&&!memcmp(a,olda,6)&&!memcmp(k,oldk,16))return;
+ state.mouse_magic=0x4d534531u;state.mouse_bonded=1;state.mouse_type=type;
+ memcpy(state.mouse_address,a,6);memcpy(state.mouse_key,k,16);
+ state.mouse_checksum=bond_checksum(&state.mouse_magic);dirty=true;
+}
+void mouse_store_forget(void){
+ state.mouse_magic=0x4d534531u;state.mouse_bonded=0;state.mouse_type=0;
+ memset(state.mouse_address,0,6);memset(state.mouse_key,0,16);
+ state.mouse_checksum=bond_checksum(&state.mouse_magic);dirty=true;
+}
+

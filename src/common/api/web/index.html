@@ -52,6 +52,10 @@ section { background: var(--panel); border: 1px solid var(--line); border-radius
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 #av > .row { gap: 10px 28px; }
 #turbo { margin-left: auto; }
+.bluetooth-actions select { max-width: 100%; }
+.bluetooth-actions button:disabled { opacity: .55; cursor: default; }
+.bt-identity { overflow-wrap: anywhere; }
+#mouseError, #mouseStorage.err { color: var(--error); }
 /* System: no card, straight on the page */
 #av { background: none; border: 0; padding: 0; }     /* the buttons out to the cards' edges */
 #av button { padding: 4px 12px; font-size: 14px; }      /* as the machine switch's */
@@ -311,13 +315,13 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
 <section id="bluetoothPanel" hidden><h2>Nimbus controller</h2>
 <p>Put the joystick into pairing mode, scan, then choose its name or address and Connect. Disconnect it from other computers first.</p>
 <div class="row bluetooth-actions">
-<button onclick="btCommand('scan')">Scan for controllers</button>
-<button id="btStopScan" hidden onclick="btCommand('stop-scan')">Stop scan</button>
-<select id="btDevices" aria-label="Choose a joystick"><option value="">Choose a joystick</option></select>
-<button onclick="$('btDevices').value!==''?btCommand('connect '+$('btDevices').value):$('btError').textContent='Scan and choose a joystick first.'">Connect</button>
-<button onclick="btCommand('disconnect')">Disconnect</button>
-<button onclick="btCommand('reconnect')">Reconnect</button>
-<button onclick="btCommand('forget')">Forget</button>
+<span><button id="btScan" onclick="pairingCommand('joystick','scan')">Scan for controllers</button>
+<button id="btStopScan" hidden onclick="pairingCommand('joystick','stop')">Stop scan</button></span>
+<select id="btDevices" aria-label="Choose a joystick" onchange="renderPicker('joystick')"><option value="">Choose a joystick</option></select>
+<button id="btConnect" disabled onclick="pairingCommand('joystick','pick',$('btDevices').value)">Connect</button>
+<button id="btDisconnect" disabled onclick="pairingCommand('joystick','disconnect')">Disconnect</button>
+<button id="btReconnect" disabled onclick="pairingCommand('joystick','reconnect')">Reconnect</button>
+<button id="btForget" disabled onclick="pairingCommand('joystick','forget')">Forget</button>
 <button id="btDownload" onclick="btDownload()">Download controller status</button>
 </div>
 <details><summary>Game controls</summary>
@@ -331,19 +335,37 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
 <div id="btMappings" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px"></div>
 <button onclick="btDefaults()">Default mappings</button><button onclick="btApply()">Apply controls</button>
 </details>
+<p id="btScanStatus" role="status" hidden></p><p id="btIdentity" class="bt-identity" hidden></p>
 <p id="btConnection" role="status"></p>
 <p id="btStorage" role="status"></p>
 <pre id="btValues"></pre><p id="btError" role="status"></p></section>
+<section id="classicMousePanel" hidden><h2>Bluetooth mouse</h2>
+<p>Put the mouse into pairing mode, scan, then choose its name or address and Connect. Disconnect it from other computers first.</p>
+<div class="row bluetooth-actions">
+<span><button id="mouseScan" onclick="pairingCommand('mouse','scan')">Scan for mice</button>
+<button id="mouseStopScan" hidden onclick="pairingCommand('mouse','stop')">Stop scan</button></span>
+<select id="mouseChoice" aria-label="Choose a mouse" onchange="renderPicker('mouse')"><option value="">Choose a mouse</option></select>
+<button id="mouseConnect" disabled onclick="pairingCommand('mouse','pick',$('mouseChoice').value)">Connect</button>
+<button id="mouseDisconnect" disabled onclick="pairingCommand('mouse','disconnect')">Disconnect</button>
+<button id="mouseReconnect" disabled onclick="pairingCommand('mouse','reconnect')">Reconnect</button>
+<button id="mouseForget" disabled onclick="pairingCommand('mouse','forget')">Forget</button>
+</div>
+<p id="mouseStatus" role="status"></p>
+<p id="mouseIdentity" class="bt-identity" hidden></p>
+<p id="mouseStorage" role="status" hidden></p>
+<p id="mouseError" role="alert"></p>
+<p>Press left and right together for Menu (middle click).</p>
+</section>
 <section id="classicKeyboardPanel" hidden><h2>Bluetooth keyboard</h2>
 <p>Put the keyboard into pairing mode, scan, then choose its name or address and Connect. Disconnect it from other computers first.</p>
 <div class="row bluetooth-actions">
-<span id="keyboardDiscoveryPanel" hidden><button onclick="keyboardScan('keyboard-scan')">Scan for keyboards</button>
-<button id="keyboardStopScan" hidden onclick="keyboardScan('keyboard-stop')">Stop scan</button></span>
-<select id="keyboardChoice" aria-label="Choose a discovered keyboard"><option value="">Choose a keyboard</option></select>
-<button onclick="keyboardHostCommand('connect '+$('keyboardChoice').value)">Connect</button>
-<button onclick="keyboardHostCommand('disconnect')">Disconnect</button>
-<button onclick="keyboardHostCommand('reconnect')">Reconnect</button>
-<button onclick="keyboardHostCommand('forget')">Forget</button>
+<span id="keyboardDiscoveryPanel" hidden><button id="keyboardScan" onclick="pairingCommand('keyboard','scan')">Scan for keyboards</button>
+<button id="keyboardStopScan" hidden onclick="pairingCommand('keyboard','stop')">Stop scan</button></span>
+<select id="keyboardChoice" aria-label="Choose a keyboard" onchange="renderPicker('keyboard')"><option value="">Choose a keyboard</option></select>
+<button id="keyboardConnect" disabled onclick="pairingCommand('keyboard','pick',$('keyboardChoice').value)">Connect</button>
+<button id="keyboardDisconnect" disabled onclick="pairingCommand('keyboard','disconnect')">Disconnect</button>
+<button id="keyboardReconnect" disabled onclick="pairingCommand('keyboard','reconnect')">Reconnect</button>
+<button id="keyboardForget" disabled onclick="pairingCommand('keyboard','forget')">Forget</button>
 </div>
 <details id="keyboardMappingPanel"><summary>Key mappings</summary>
 <p>Mappings apply to this machine only. Unmapped keys use their normal controls. Add a mapping, press one Bluetooth keyboard key, then click its destination on the emulator keyboard above.</p>
@@ -353,7 +375,7 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
 <button id="keyboardMappingCancel" hidden onclick="keyboardMappingCancel()">Cancel</button></div>
 <p id="keyboardMappingStatus" role="status"></p>
 </details>
-<p id="keyboardScanStatus" role="status"></p>
+<p id="keyboardScanStatus" role="status"></p><p id="keyboardIdentity" class="bt-identity" hidden></p>
 <p id="keyboardHostStatus" role="status"></p><p id="keyboardHostStorage" role="status"></p><p id="keyboardHostPin" role="status"></p><p id="keyboardHostError" role="status"></p>
 
 </section>
@@ -762,7 +784,7 @@ async function api(path, body, method = 'POST') {
   const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),4000);
   let r;try {r=await fetch(path,{...(method === 'GET' ? {} : {method, body: body ?? ''}),signal:controller.signal});
   const j = await r.json().catch(e => {if(e.name==='AbortError')throw e;return {};});
-  if (!r.ok) throw new Error(j.error || r.statusText);
+  if (!r.ok) throw Object.assign(new Error(j.error || r.statusText),{status:r.status});
   if(j && typeof j==='object')responseEpoch.set(j,epoch);
   outcome='ok';return j;
   } catch(e) {outcome=e.name==='AbortError'?'timeout':'error';throw e;}
@@ -847,46 +869,209 @@ function btDownload() {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 async function btCommand(command) {
-  try { if(command==='reconnect')$('btError').textContent='Enabling reconnection…'; await api('/api/bluetooth',command); $('btError').textContent=command.startsWith('config ')?'Controls saved for this machine.':command==='reconnect'?'Reconnection enabled. One click is enough; keep the Nimbus searching.':''; }
-  catch(e) { $('btError').textContent=String(e); }
+ if(!command.startsWith('config '))return pairingCommand('joystick',command);
+ try{await api('/api/bluetooth',command);$('btError').textContent='Controls saved for this machine.';}
+ catch(e){$('btError').textContent=String(e);}
 }
-let keyboardScanPending=false, keyboardDevices=[], keyboardConnection=null, keyboardScanState='idle';
-function deviceSelector(select,kind,connection,devices) {
- const connected=connection?.state==='connected';
- const previous=select.disabled?'':select.value;
- select.disabled=connected||devices.length===0;
- const prompt=connected?(connection.address||'Connected '+kind):devices.length?`Choose a ${kind}`:`No ${kind}s found — scan first`;
- select.replaceChildren(new Option(prompt,''));
- if(!connected){for(const d of devices)select.add(new Option(d.label,d.value));
- if([...select.options].some(o=>o.value===previous))select.value=previous;}
-}
-function keyboardSelector(){deviceSelector($('keyboardChoice'),'keyboard',keyboardConnection,keyboardDevices);}
+function keyboardHostCommand(command){return pairingCommand('keyboard',command);}
 
-async function keyboardRefresh() {
-  if(keyboardScanPending)return;
-  keyboardScanPending=true;
-  const epoch=machineEpoch;
-  try {
-    const r=await api('/api/keyboard/discovery',null,'GET'); if(epoch!==machineEpoch||switchingTo)return;
-    keyboardScanState=r.state;
-    $('keyboardStopScan').hidden=r.state!=='classic_scan';
-    keyboardDevices=r.devices.filter(d=>d.hid_hint).map(d=>({label:`${d.name||'Unnamed input device'} — ${d.address}`,value:d.address}));
-    keyboardSelector();
-    $('keyboardScanStatus').hidden=keyboardConnection?.state==='connected'&&r.state!=='classic_scan'&&r.state!=='error';
-    const labels={idle:'Ready to scan.',classic_scan:'Scanning Classic Bluetooth…',finished:'Scan finished.',error:'Scan could not start.'};
-    $('keyboardScanStatus').textContent=(labels[r.state]||r.state)+(r.truncated?' List full; keyboard and input-device candidates are prioritised.':'')+(r.output_truncated?' Some results did not fit the response.':'');
-    if(r.state==='finished'&&keyboardDevices.length===0)$('keyboardScanStatus').textContent='No keyboards found. Press the keyboard’s Connect button to make it discoverable, then scan again. An already connected keyboard may not appear.';
-  } catch(e){$('keyboardScanStatus').hidden=false;$('keyboardScanStatus').textContent=e.message;}
-  finally {keyboardScanPending=false;}
+// Discovery is shared by the keyboard and mouse. The joystick has its own
+// list in /api/status. All three pickers use the same controls and behaviour.
+const pickers={
+ joystick:{prefix:'bt',menu:'btDevices',scan:'scan',stop:'stop-scan',error:'btError',devices:[],offer:true},
+ keyboard:{prefix:'keyboard',menu:'keyboardChoice',scan:'keyboard-scan',stop:'keyboard-stop',error:'keyboardHostError',devices:[],offer:true},
+ mouse:{prefix:'mouse',menu:'mouseChoice',scan:'mouse scan',stop:'keyboard-stop',error:'mouseError',devices:[],offer:true}
+};
+let pairingAction=null,pairingRevision=0,discoveryRequest=0,keyboardScanPending=false,discoveryTimer;
+function clearResults(p){
+ p.devices=[];p.scanning=false;p.finished=false;p.truncated=false;p.readError='';
 }
-async function keyboardScan(command){
-  try{await api('/api/bluetooth',command);await keyboardRefresh();}
-  catch(e){$('keyboardScanStatus').hidden=false;$('keyboardScanStatus').textContent='Could not start or stop scanning. Wait for Wi-Fi and any controller connection attempt to finish, then retry.';}
+function validScan(id){return Number.isInteger(id)&&id>0&&id<=0xffffffff;}
+function validPeer(address){return /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(address)&&address!=='00:00:00:00:00:00';}
+function scanResults(kind,scan,devices){
+ const list=new Map();
+ for(const [i,item] of devices.entries()){
+  const d=kind==='joystick'?{address:item.slice(0,17),name:item.slice(18).trim(),transport:'Classic'}:item;
+  if(!validPeer(d.address))continue;
+  const transport=d.transport||(kind==='keyboard'?'Classic':'');
+  const route=transport==='Classic'?2:kind==='mouse'&&transport==='BLE'?[0,1].indexOf(d.address_type):-1;
+  if(route<0)continue;
+  const atomic=validScan(scan);
+  // Older firmware only accepts a controller index or keyboard address
+  // after the scan has stopped. Never downgrade a malformed scan token.
+  if(!atomic&&(kind==='mouse'||scan!==undefined))throw new Error('Scan ID unavailable');
+  const key=atomic?[scan,route,d.address].join('/'):kind==='joystick'?String(i):d.address;
+  const command=atomic?kind+' pick '+scan+' '+(kind==='mouse'?route+' ':'')+d.address:
+   kind==='joystick'?'connect '+i:'keyboard connect '+d.address;
+  list.set(key,{key,address:d.address,name:d.name,transport,command,atomic});
+ }
+ return [...list.values()];
 }
-async function keyboardHostCommand(command){
- if(command.startsWith('connect ')&&!/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i.test(command.slice(8).trim())){$('keyboardHostError').textContent='Scan and choose a keyboard first.';return;}
- try{await api('/api/bluetooth','keyboard '+command);$('keyboardHostError').textContent='';}
- catch(e){$('keyboardHostError').textContent=e.message==='Conflict'?'The keyboard or radio is busy. Disconnect the current keyboard before pairing another, and wait for scanning or connection attempts to finish.':e.message;}
+function mouseStatusText(m){
+ const ble=m.transport==='BLE';
+ if(m.state==='connected'){
+  if(ble){
+   if(m.saving||m.save_error)return 'BLE mouse connected.';
+   return m.remembered?'BLE mouse connected. Pairing remembered.':'BLE mouse connected for this session only.';
+  }
+  return 'Classic mouse connected. '+(m.remembered?'Pairing remembered.':'Pairing not saved.');
+ }
+ if(m.state==='connecting')return 'Connecting…';
+ if(ble&&m.error===253)return 'Pairing lost. Choose Forget, then pair again.';
+ if(m.error===254)return 'Unsupported mouse. Choose a relative mouse.';
+ if(ble&&m.established&&m.reconnect)return 'Waiting for the mouse to reconnect. Move it to wake it.';
+ if(ble&&m.remembered&&!m.reconnect)return 'Mouse disconnected. Choose Reconnect to resume.';
+ if(m.error===255)return 'Mouse connection timed out. Put it in pairing mode and scan again.';
+ if(m.error)return 'Mouse connection failed ('+m.error+').';
+ if(ble||m.remembered){
+  if(m.reconnect)return 'Waiting for mouse. Move it to reconnect.';
+  return ble?'BLE mouse disconnected. Choose Reconnect, or Forget to change mice.':'Mouse disconnected. Pairing remembered.';
+ }
+ return 'No mouse paired.';
+}
+function scanText(kind,p){
+ if(pairingAction?.kind===kind){
+  if(pairingAction.action==='scan')return 'Starting scan…';
+  if(pairingAction.action==='pick')return 'Connecting…';
+ }
+ if(p.readError)return p.readError;
+ if(p.scanning){
+  const phase=p.phase==='ble'?'BLE':'Bluetooth Classic';
+  return 'Scanning '+phase+'… '+(p.devices.length?(p.devices[0].atomic?'Choose a '+kind+' and Connect.':'Stop the scan to connect.'):'');
+ }
+ if(p.finished)return p.devices.length?'Scan complete. Choose a '+kind+' and Connect.':
+  'No '+({joystick:'controllers',keyboard:'keyboards',mouse:'mice'})[kind]+' found. Check pairing mode and scan again.';
+ return '';
+}
+function renderPicker(kind){
+ const p=pickers[kind],m=p.connection;
+ if(!m)return;
+ const control=suffix=>$(p.prefix+suffix),menu=$(p.menu);
+ const ble=kind==='mouse'&&m.transport==='BLE',lost=ble&&m.error===253;
+ const busy=m.state==='connecting'||m.state==='connected';
+ const otherScan=Object.values(pickers).some(q=>q!==p&&q.scanning);
+ const locked=!!pairingAction||!!m.saving,paired=ble||m.remembered;
+ const current=p.devices.find(d=>d.address===m.address&&(!m.transport||m.transport===d.transport));
+ const reconnect=kind==='joystick'?m.reconnect_enabled:m.reconnect;
+ control('Scan').disabled=locked||p.scanning||otherScan||busy||lost;
+ control('StopScan').hidden=!p.scanning;
+ control('StopScan').disabled=locked;
+ control('Disconnect').disabled=locked||(!busy&&!(paired&&reconnect&&!lost));
+ control('Reconnect').disabled=locked||busy||p.scanning||otherScan||!paired||lost;
+ const retryForget=kind==='mouse'&&m.save_error;
+ control('Forget').disabled=locked||p.scanning||otherScan||m.state==='connecting'||(!paired&&!retryForget);
+ // Preserve the native menu during polling. A late name can update an
+ // option, but reordering or losing the selected device cannot retarget it.
+ if(!menu.options.length)menu.add(new Option('Choose a '+kind,''));
+ const previous=menu.value;
+ const options=new Map([...menu.options].slice(1).map(o=>[o.value,o]));
+ const visible=busy?[]:p.devices;
+ for(const [key,option] of options)if(!visible.some(d=>d.key===key))option.remove();
+ let selected=visible.find(d=>d.key===previous&&d.address===options.get(previous)?.peerAddress);
+ for(const d of visible){
+  const label=(d.name||'Unnamed '+kind)+' · '+d.transport+' · '+d.address;
+  let option=options.get(d.key);
+  if(!option){option=new Option(label,d.key);menu.add(option);}
+  else if(option.textContent!==label)option.textContent=label;
+  option.peerAddress=d.address;
+ }
+ const identity=validPeer(m.address)?[current?.name,m.transport||'Classic',m.address].filter(Boolean).join(' · '):'';
+ const prompt=!visible.length&&identity?identity:'Choose a '+kind;
+ if(menu.options[0].textContent!==prompt)menu.options[0].textContent=prompt;
+ if(visible.length&&p.offer){selected=current||visible[0];p.offer=false;}
+ const value=selected?.key||'';
+ if(menu.value!==value)menu.value=value;
+ menu.disabled=locked||!visible.length;
+ const otherMouse=kind==='mouse'&&(m.established||m.remembered)&&selected&&selected!==current;
+ control('Connect').disabled=locked||otherScan||lost||!selected||!!otherMouse||(p.scanning&&!selected.atomic);
+ control('Identity').hidden=!identity&&!selected;
+ control('Identity').textContent=selected?selected.transport+' · '+selected.address:identity;
+ let message=busy||p.finished&&kind==='mouse'&&paired?'':scanText(kind,p);
+ if(otherMouse)message='Choose Forget before pairing a different mouse.';
+ if(p.truncated&&!busy)message+=' Some scan results were omitted.';
+ if(kind==='mouse'){
+  $('mouseStatus').textContent=lost?mouseStatusText(m):message||mouseStatusText(m);
+  const storage=$('mouseStorage');
+  storage.classList.toggle('err',!!m.save_error);
+  storage.textContent=m.save_error?(identity?'Could not save mouse pairing to flash. Changes may be lost on restart.':'Could not remove mouse pairing from flash. Choose Forget to retry.'):
+   m.saving?(identity?'Saving mouse pairing…':'Removing mouse pairing…'):
+   ble&&m.remembered&&!lost?'The mouse reconnects automatically on restart.':'';
+  storage.hidden=!storage.textContent;
+ }else{
+  control('ScanStatus').hidden=!message;
+  control('ScanStatus').textContent=message;
+ }
+}
+function renderPickers(){for(const kind of Object.keys(pickers))renderPicker(kind);}
+async function pairingCommand(kind,action,key){
+ const p=pickers[kind],error=$(p.error);
+ if(pairingAction||!p.connection||switchingTo)return;
+ const choice=action==='pick'?p.devices.find(d=>d.key===key):null;
+ if(action==='pick'&&(!choice||$(p.prefix+'Connect').disabled||$(p.menu).value!==key)){
+  error.textContent='Choose a current '+kind+' first.';return;
+ }
+ const command=choice?choice.command:action==='scan'?p.scan:action==='stop'?p.stop:
+  (kind==='joystick'?'':kind+' ')+action;
+ const epoch=machineEpoch;
+ pairingAction={kind,action};++pairingRevision;++discoveryRequest;keyboardScanPending=false;
+ clearTimeout(discoveryTimer);error.textContent='';
+ if(action==='scan'){clearResults(p);p.offer=false;}
+ renderPickers();
+ try{
+  const result=await api('/api/bluetooth',command);
+  if(epoch!==machineEpoch||switchingTo)return;
+  if(result.ok===false||(choice?.atomic&&result.ok!==true))throw new Error('Missing confirmation');
+  if(action==='scan'){p.scanning=true;p.offer=true;p.phase=kind==='mouse'?'ble':'classic';}
+  if(action==='pick'||action==='reconnect'){
+   p.connection={...p.connection,state:'connecting',address:choice?.address||p.connection.address,transport:choice?.transport||p.connection.transport};
+   p.scanning=false;
+   if(kind==='joystick'&&action==='reconnect')error.textContent='Reconnection enabled. One click is enough. Keep the Nimbus searching.';
+  }
+ }catch(e){
+  if(epoch!==machineEpoch||switchingTo)return;
+  error.textContent=e.status===404?'This '+kind+' is no longer available. Please scan again.':
+   e.status===409||e.message==='Conflict'?'Bluetooth is busy. Wait for the current connection attempt to finish, then retry.':
+   e.status===503?'Bluetooth is starting. Please try again in a moment.':
+   e.status?'Bluetooth command failed ('+e.status+').':'No confirmation from the Presto. Check the connection status before retrying.';
+ }finally{
+  pairingAction=null;++pairingRevision;
+  if(epoch===machineEpoch&&!switchingTo){renderPickers();pollSoon();if(kind!=='joystick')await keyboardRefresh();}
+ }
+}
+async function keyboardRefresh(){
+ if(keyboardScanPending||pairingAction||switchingTo)return;
+ clearTimeout(discoveryTimer);
+ keyboardScanPending=true;
+ const epoch=machineEpoch,request=++discoveryRequest;
+ try{
+  const r=await api('/api/keyboard/discovery',null,'GET');
+  if(epoch!==machineEpoch||switchingTo||request!==discoveryRequest)return;
+  const state=r.state??(!r.mouse_scan&&r.scan_id===undefined?'finished':'');
+  if(!Array.isArray(r.devices)||!['idle','classic_scan','finished','error'].includes(state))throw new Error('Incomplete device list');
+  const kind=r.mouse_scan?'mouse':'keyboard',p=pickers[kind];
+  clearResults(r.mouse_scan?pickers.keyboard:pickers.mouse);
+  p.scanning=state==='classic_scan';
+  p.finished=state==='finished';
+  p.phase=r.phase;
+  p.truncated=r.truncated||r.output_truncated;
+  p.readError=state==='error'?'Scan failed. Please try again.':'';
+  if(kind==='mouse'&&(p.scanning||p.finished)&&!validScan(r.scan_id))throw new Error('Scan ID unavailable');
+  p.devices=p.scanning||p.finished?scanResults(kind,r.scan_id,r.devices):[];
+  renderPickers();
+ }catch(e){
+  if(epoch!==machineEpoch||switchingTo||request!==discoveryRequest)return;
+  for(const p of [pickers.keyboard,pickers.mouse]){
+   p.readError=e.message==='Scan ID unavailable'?'Scan ID unavailable. Reload the Presto page.':'Could not read scan results. Retrying…';
+   p.devices=[];
+  }
+  renderPickers();
+ }finally{
+  if(request===discoveryRequest){
+   keyboardScanPending=false;
+   if(epoch===machineEpoch&&!switchingTo&&!document.hidden&&(pickers.mouse.scanning||pickers.keyboard.scanning))
+    discoveryTimer=setTimeout(keyboardRefresh,600);
+  }
+ }
 }
 let mappingActive=false,mappingUsage=0,mappingSeen=false,mappingSaving=false;
 function hidKeyName(usage){
@@ -936,7 +1121,7 @@ function keyboardMappingsShow(s){
  if(k.capturing){mappingSeen=true;if(k.captured_usage&&!mappingUsage){mappingUsage=k.captured_usage;$('keyboardMappingStatus').textContent=`${hidKeyName(mappingUsage)} captured. Click its destination on the emulator keyboard above.`;$('kbwrap').scrollIntoView({behavior:'smooth',block:'center'});}}
  else if(mappingSeen){mappingActive=false;mappingUsage=0;$('keyboardMappingCancel').hidden=true;$('keyboardMappingStatus').textContent='Capture ended. Add mapping to try again.';}
 }
-function show(s) {
+function show(s,pairingAtRequest=pairingRevision) {
 
   // Reject old requests before any panel (including diagnostics) changes.
   if(responseEpoch.has(s) && responseEpoch.get(s)!==machineEpoch)return;
@@ -945,18 +1130,34 @@ function show(s) {
   const arc=s.machine==='a3000';
   if(arc!==!!arcKeys.length){location.reload();return;}
 
+ if(pairingAtRequest===pairingRevision&&!pairingAction){
+  pickers.mouse.connection=s.bluetooth_mouse;
+  pickers.keyboard.connection=s.bluetooth_keyboard;
+  const j=pickers.joystick,b=j.connection=s.bluetooth;
+  if(b){
+   const wasScanning=j.scanning;
+   j.scanning=b.state==='scanning';
+   j.truncated=b.truncated||b.output_truncated;
+   j.readError='';
+   try{j.devices=scanResults('joystick',b.scan_id,b.devices||[]);}
+   catch(e){j.devices=[];j.readError='Could not read scan results. Retrying…';}
+   j.finished=b.state==='idle'&&(wasScanning||j.finished||j.devices.length>0);
+  }else clearResults(j);
+  if(!s.keyboard_discovery){clearResults(pickers.keyboard);clearResults(pickers.mouse);}
+  $('classicMousePanel').hidden=!s.bluetooth_mouse;
+  if(s.bluetooth_mouse?.state==='connected')$('mouseError').textContent='';
+  renderPickers();
+  if(s.keyboard_discovery)keyboardRefresh();
+ }
  $('classicKeyboardPanel').hidden=!s.bluetooth_keyboard;
  if(status.machine&&status.machine!==s.machine){mappingActive=false;mappingUsage=0;mappingSeen=false;$('keyboardMappingCancel').hidden=true;}
  keyboardMappingsShow(s);
- keyboardConnection=s.bluetooth_keyboard;keyboardSelector();
  if(s.bluetooth_keyboard){const k=s.bluetooth_keyboard;
  $('keyboardHostStatus').textContent=k.state==='connected'?'Keyboard connected.':k.state==='connecting'?'Keyboard connection attempt in progress.':k.state==='starting'?'Keyboard support starting.':k.remembered&&k.reconnect?'Waiting for the keyboard to reconnect. Press a key to wake it.':'Keyboard disconnected.';
  $('keyboardHostStorage').textContent=k.remembered?'Keyboard remembered. Key mappings are saved separately for each machine.':'No saved keyboard. Pair once to remember it.';
- if(k.state==='connected'&&keyboardScanState!=='classic_scan'&&keyboardScanState!=='error')$('keyboardScanStatus').hidden=true;
  $('keyboardHostPin').textContent=k.pin?`Type ${k.pin} on the Bluetooth keyboard, then press Enter.`:'';
  }
   $('keyboardDiscoveryPanel').hidden=!s.keyboard_discovery;
-  if(s.keyboard_discovery)keyboardRefresh();
   const ah=s.c64_audio_hw;
   $('audiohwcontrols').hidden=!(WEBDIAG && s.machine==='c64' && ah);
   if(ah){$('audiohwstate').textContent=ah.stopped?'Stopped':ah.stop_requested?'Stopping':'Running';$('audiohwstop').disabled=ah.stop_requested;}
@@ -970,9 +1171,7 @@ function show(s) {
   $('btDownload').hidden=!WEBDIAG;
   if(s.bluetooth) {
     btBuildForm(s.machine,s.bluetooth.config);
-    const b=s.bluetooth, select=$('btDevices');
-    $('btStopScan').hidden=b.state!=='scanning';
-    deviceSelector(select,'joystick',b,b.devices.map((address,i)=>({label:address,value:String(i)})));
+    const b=s.bluetooth;
     $('btValues').textContent=JSON.stringify(b,null,2);
     $('btConnection').textContent=b.state==='connected'?'Joystick connected.':b.state==='connecting'?'Connection attempt in progress; no further clicks needed.':b.remembered&&b.reconnect_enabled?`Listening for the Nimbus${b.retry_ms?' — next outgoing attempt in '+Math.ceil(b.retry_ms/1000)+' seconds':''}. Keep the controller searching.`:'Reconnect is paused, or no controller is saved.';
     $('btStorage').textContent=b.save_error?'Saving failed. Apply controls again to retry; changes may not survive restart.':b.save_pending?'Saving controller data…':b.remembered?'Joystick remembered. Controls are saved separately for each machine.':'No saved controller. Pair once to remember it.';
@@ -1076,15 +1275,15 @@ let pollFails = 0, pollTimer;
 function pollSoon() { clearTimeout(pollTimer); pollTimer = setTimeout(poll, 250); }
 async function poll() {
   clearTimeout(pollTimer);
-  const revision=mountRevision;
-  try { const sample=await api('/api/status', null, 'GET');if(revision!==mountRevision)return;trace('STATUS '+JSON.stringify({machine:sample.machine,firmware:sample.firmware,core0:sample.core0,core1:sample.core1,c64:sample.c64,c64_watchdog:sample.c64_watchdog,c64_audio:sample.c64_audio,c64_audio_hw:sample.c64_audio_hw,c64_failure:sample.c64_failure,drive1581:sample.drive1581,c64_net:sample.c64_net,network:sample.network,bluetooth:sample.bluetooth,c64_profile:sample.c64_profile,speed:sample.speed,mem:sample.mem,web:webPerfSummary()}));show(sample); pollFails = 0; }
+  const revision=mountRevision,pairingAtRequest=pairingRevision;
+  try { const sample=await api('/api/status', null, 'GET');if(revision!==mountRevision)return;trace('STATUS '+JSON.stringify({machine:sample.machine,firmware:sample.firmware,core0:sample.core0,core1:sample.core1,c64:sample.c64,c64_watchdog:sample.c64_watchdog,c64_audio:sample.c64_audio,c64_audio_hw:sample.c64_audio_hw,c64_failure:sample.c64_failure,drive1581:sample.drive1581,c64_net:sample.c64_net,network:sample.network,bluetooth:sample.bluetooth,c64_profile:sample.c64_profile,speed:sample.speed,mem:sample.mem,web:webPerfSummary()}));show(sample,pairingAtRequest); pollFails = 0; }
   // one failed poll can be a dropped WiFi packet: only say so after two in a row
   catch (e) {
     trace('STATUS LOST: '+(e.name==='AbortError'?'no complete response within 4 seconds':e.message));
     if (switchingTo) $('stats').innerHTML = `<span class="conn"><span class="dot"></span>Restarting as the ${MACHINES[switchingTo]}…</span>`;
     else if (++pollFails >= 2) $('stats').innerHTML = '<span class="conn"><span class="dot bad"></span>Can\'t reach the board</span>';
   }
-  pollTimer = setTimeout(poll, watchingFetch ? 400 : 1500);
+  pollTimer = setTimeout(poll, watchingFetch ? 400 : pickers.joystick.scanning&&!document.hidden ? 600 : 1500);
 }
 for (const b of $('msel').querySelectorAll('button')) b.onclick = async () => {
   const m = b.dataset.m;

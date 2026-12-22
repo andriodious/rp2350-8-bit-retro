@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const page=fs.readFileSync(process.argv[2],'utf8'),events={},elements={},actions=[];
 const mk=()=>({style:{},dataset:{},children:[],querySelectorAll:()=>machines,parentElement:{},value:'',classList:{toggle(){},contains(){return false},remove(){},add(){}},
  get options(){return this.children},setPointerCapture(){},addEventListener(){},after(){},insertAdjacentElement(){},focus(){},click(){},
- append(...v){this.children.push(...v)},appendChild(x){this.append(x)},add(x){this.append(x)},replaceChildren(...v){this.children=v}});
+ append(...v){this.children.push(...v)},appendChild(x){this.append(x)},add(x){this.append(x);x.remove=()=>this.children.splice(this.children.indexOf(x),1)},replaceChildren(...v){this.children=v}});
 const machines=[...page.matchAll(/data-m="(\w+)"/g)].map(m=>({...mk(),dataset:{m:m[1]}}));
 const get=id=>elements[id]??=mk();
 get('btMode').append(mk(),mk(),mk());
@@ -19,7 +19,7 @@ const status={app:plugin,disc,machine:'a3000',board:'presto',mhz:250,sound:{on:t
  bluetooth:{devices:['01:02:03:04:05:06 Nimbus'],state:'idle'},bluetooth_keyboard:{state:'idle'},keyboard_discovery:true};
 const context={document:{getElementById:get,createElement:()=>Object.defineProperty(mk(),"id",{set(id){elements[id]=this}}),addEventListener(){},querySelectorAll:s=>s.includes('button')?machines:[]},
  addEventListener:(name,cb)=>events[name]=cb,AbortController,setInterval(){},setTimeout(){},clearTimeout(){},performance,
- Option:function(name,value){this.value=value},fetch:async(path,{body}={})=>{
+ Option:function(name,value){this.value=value;this.textContent=name},fetch:async(path,{body}={})=>{
  if(body!==undefined)actions.push([path,body]);
  if(path==='/api/app')return {ok:true,json:async()=>plugin};
  if(finish&&path==='/api/program'){

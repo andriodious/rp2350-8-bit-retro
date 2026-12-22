@@ -314,6 +314,7 @@ void net_print_status(void) {
 // ---------------------------------------------------------------------------------------
 // Fetching a disc image from a URL
 
+#if !MACHINE_A3000
 enum { F_IDLE, F_BUSY, F_READY, F_ERROR };
 static struct {
     int state;
@@ -331,7 +332,6 @@ static struct {
     char error[96];
 } fetch;
 
-#if !MACHINE_A3000
 static void fetch_fail(const char *why) {
     if (fetch.pcb) {
         tcp_arg(fetch.pcb, NULL);
@@ -648,6 +648,10 @@ static struct {
 // Neither the SD swaps nor the top-of-PSRAM status snapshot touch this pool.
 enum { HTTP_OFFSET = 6u << 20, HTTP_REPLY_BYTES = 16384 };
 typedef struct { conn_t conn; char reply[HTTP_REPLY_BYTES]; } http_slot_t;
+#ifdef A3000_LIVE_LOG
+_Static_assert(0x11000000u + HTTP_OFFSET + MAX_CONNS * sizeof(http_slot_t) <= APP_ARC_STAGE-16384u,
+               "HTTP overlaps PilotLog provisional sectors or frame buffers");
+#endif
 _Static_assert(0x11000000u + HTTP_OFFSET + MAX_CONNS * sizeof(http_slot_t) <= APP_ARC_STAGE,
                "A3000 HTTP storage overlaps plugin staging");
 _Static_assert(APP_ARC_RAM_BASE + APP_ARC_RAM_MAX + BOARD_STATUS_BYTES <= 0x11800000u,
@@ -844,11 +848,17 @@ static bool query_value(const char *query, const char *key, char *out, size_t ou
 
 // /api/status's part: the WiFi link and a download's progress
 void net_status_json(char *j, size_t size) {
+#if MACHINE_A3000
+    // A3000 has no URL download handler. Keep the JSON contract without a
+    // permanently unused HTTP request, headers and error buffer in SRAM.
+    snprintf(j, size, ",\"fetch\":{\"state\":\"idle\",\"got\":0,\"length\":0,\"error\":\"\"},\"wifi\":\"%s\"", link_name());
+#else
     char err[120];
     api_json_str(err, sizeof(err), fetch.error);
     const char *fs = fetch.state == F_BUSY ? "downloading" : fetch.state == F_ERROR ? "error" : fetch.state == F_READY ? "loading" : "idle";
     snprintf(j, size, ",\"fetch\":{\"state\":\"%s\",\"got\":%u,\"length\":%u,\"error\":%s},\"wifi\":\"%s\"",
              fs, (uint) fetch.got, (uint) fetch.length, err, link_name());
+#endif
 #if WEBDIAG
     // Small callers request only fetch/Wi-Fi status. Never truncate JSON to fit
     // the diagnostics into that legacy 400-byte fragment.

@@ -7,7 +7,16 @@ Bus *active;
 #include "input.inc"
 #include "rtc.inc"
 #include "sound.inc"
+#ifdef A3000_LIVE_LOG
+#include "pl_live.h"
+#include "pl_guest.inc"
+#endif
 void reset_bus(Bus *b,Arm *c,volatile u32 *ram,volatile u32 *rom,u32 size){
+#ifdef A3000_LIVE_LOG
+    pl_shadow_finish(false,NULL);
+    pl_guest_reset();
+    pl_live_mount();
+#endif
     memset(c,0,sizeof *c);memset(b,0,sizeof *b);
     memset(b->map,0xff,sizeof b->map);memset(b->rev,0xff,sizeof b->rev);
     // Volatile CMOS defaults: WimpMode 12, language 10 (Desktop), checksum.
@@ -274,7 +283,7 @@ static __attribute__((noinline)) unsigned idle_chunk(Bus *b,unsigned budget){
     unsigned n=(until+63)&~63u;
     return n<limit?n:limit;
 }
-void advance(Arm *c,u32 budget){
+static inline __attribute__((always_inline)) void advance_slices(Arm *c,u32 budget,bool joining){
     Bus *b=active;
     while(budget&&!b->reason){
         unsigned start=budget;
@@ -284,8 +293,20 @@ void advance(Arm *c,u32 budget){
            (c->pending || b->head!=b->tail || b->dx || b->dy || b->delay ||
             b->poll || b->stage || !b->desktop_idle || b->reference ||
             b->vid[56]!=0xe000007a || c->r[15]!=0x03870d1c))b->idle_left=0;
-        bool wait=budget>=64&&waiting(b,c);
-        bool replay=!wait && b->poll_phase && !b->reference && poll_ready(b,c);
+#ifdef A3000_LIVE_LOG
+        // Only a staged, catalogued native save can arm this. Nothing in
+        // the interpreter's instruction dispatch or translation loops.
+        bool helper=false;
+        if(joining && pl_live_service){
+            pl_live_step(c);
+            helper=pl_guest_running();
+        }
+#else
+        (void)joining;
+        const bool helper=false;
+#endif
+        bool wait=!helper&&budget>=64&&waiting(b,c);
+        bool replay=!helper && !wait && b->poll_phase && !b->reference && poll_ready(b,c);
         do{
             // Poll replay and already executed steps have no CPU work
             // until the next event. Coalesce only whole service periods
@@ -293,6 +314,10 @@ void advance(Arm *c,u32 budget){
             unsigned chunk=budget>64?64:budget;
             if(wait || replay)chunk=budget>=64?idle_chunk(b,budget):budget;
             else if(b->ahead>=128 && budget>=128)chunk=idle_chunk(b,b->ahead<budget?b->ahead:budget);
+#ifdef A3000_LIVE_LOG
+            if(__builtin_expect(helper,0))pl_guest_execute(c,chunk);
+            else
+#endif
             if(__builtin_expect(b->idle_left!=0,0)){
                 unsigned limit=b->idle_left<budget?b->idle_left:budget;
                 chunk=limit>=128?idle_chunk(b,limit):limit>64?64:limit;
@@ -334,6 +359,22 @@ void advance(Arm *c,u32 budget){
         if(replay)replay_poll(b,c,start-budget);
         if(wait)advance_wait(b,c,start-budget);
     }
+}
+#ifdef A3000_LIVE_LOG
+// Keep the optional scheduler out of the 64-step hot loop. The two
+// specialisations use identical IOC/timer accounting. A DiscOp can arm
+// service during a slice, which then switches on the next advance call.
+#ifdef __ARM_ARCH_8M_MAIN__
+__attribute__((noinline,section(".flashdata.pl_scheduler")))
+#endif
+static
+void advance_join(Arm *c,u32 budget){advance_slices(c,budget,true);}
+#endif
+void advance(Arm *c,u32 budget){
+#ifdef A3000_LIVE_LOG
+    if(__builtin_expect(pl_live_service,0)){advance_join(c,budget);return;}
+#endif
+    advance_slices(c,budget,false);
 }
 int diagnostic(Bus *b,Arm *c,volatile u32 *ram){
     static u32 d[256];

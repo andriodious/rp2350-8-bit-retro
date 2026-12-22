@@ -10,6 +10,9 @@ with tempfile.TemporaryDirectory() as tmp:
     source=source.replace('__asm("rbit %0, %1" : "=r"(pins) : "r"(rgb << 16));',
                           'pins = 0; for (unsigned bit=0; bit<16; bit++) pins |= ((rgb >> bit) & 1u) << (15-bit);')
     (d/'subject.c').write_text(source)
+    # The target's ELF section name is invalid for macOS Mach-O.
+    startup=(root/'src/machines/a3000/startup.inc').read_text()
+    (d/'startup.inc').write_text(startup.replace(',section(".flashdata.boot_gauge")',''))
     for name in ['boot_colours.h','boot_button.h','boot_logo.h','boot_setup.inc','boot_setup_keys.h','boot_touch_keys.h','boot_touch_keyboard.inc','c64_runtime_diag.h']:
         (d/name).write_text((root/'src/common'/name).read_text())
     for name in ['system.h','api/api.h','boot_banner.h','board.h','drive.h','machine_if.h','net_if.h','pico/stdlib.h','hardware/watchdog.h','hardware/sync.h','firmware_identity.h','sound.h','controller.h','presto_bluetooth.h']:
@@ -68,16 +71,23 @@ static void api_touch_keys(const char *commands){assert(!captured&&!render_held&
 static char loaded[256];
 static bool controller_menu_state(unsigned *d,bool *f){*d=joystick_online?joystick_directions:0;*f=joystick_online&&joystick_fire;return joystick_online;}
 static void controller_menu_capture(bool c){captured=c;}
-static const char *presto_bluetooth_boot_status(void){return "CONNECTED";}
+static const char *joystick_status="CONNECTED";
+static const char *presto_bluetooth_boot_status(void){return joystick_status;}
 static void controller_keyboard_menu_state(unsigned *d,bool *f){*d=keyboard_directions;*f=keyboard_fire;}
 static const char *presto_keyboard_boot_status(void){return keyboard_online?"CONNECTED":"PAIRING - SEE WEB";}
-typedef struct {char address[18],pin[7];bool remembered,scanning,capturing,connected,connecting,reconnect;unsigned devices,captured_usage;} bluetooth_setup_state_t;
-typedef struct {char address[18],name[40];} bluetooth_setup_device_t;
-static bluetooth_setup_state_t bt_state;
+typedef struct {char address[18],pin[7];bool remembered,scanning,capturing,connected,connecting,reconnect;unsigned devices,captured_usage;bool ble,saving,save_error;unsigned error;} bluetooth_setup_state_t;
+typedef struct {char address[18],name[40];uint32_t scan_id;uint8_t route;bool ble;} bluetooth_setup_device_t;
+static bool mock_ble_result;
+#if BT_MOUSE_CLASSIC
+static const char *mouse_status="NOT CONFIGURED";
+static const char *presto_mouse_boot_status(void){return mouse_status;}
+#endif
+static bluetooth_setup_state_t bt_state;static unsigned test_scan_id=1;
+static void presto_mouse_setup_state(bluetooth_setup_state_t *s){*s=bt_state;}
 static uint8_t bt_map[64];static int32_t bt_config[19]={1,2,0,15,0,0,71,7,66,2,-2,-1,-1,-1,-1,-1,-1,-1,-1};
 static char bt_command[160];static int bt_result=200;
 static void presto_bluetooth_setup_state(bool keyboard,bluetooth_setup_state_t *s){(void)keyboard;*s=bt_state;}
-static bool presto_bluetooth_setup_device(bool keyboard,unsigned index,bluetooth_setup_device_t *d){(void)keyboard;if(index>=bt_state.devices)return false;snprintf(d->address,sizeof d->address,"11:22:33:44:55:%02u",index);snprintf(d->name,sizeof d->name,"DEVICE %u",index);return true;}
+static bool presto_bluetooth_setup_device(bool keyboard,unsigned index,bluetooth_setup_device_t *d){if(index>=bt_state.devices)return false;d->ble=keyboard&&mock_ble_result&&index==2;d->scan_id=test_scan_id;d->route=d->ble?1:2;snprintf(d->address,sizeof d->address,"11:22:33:44:55:%02u",index);snprintf(d->name,sizeof d->name,"DEVICE %u",index);return true;}
 static int presto_bluetooth_command(const char *s){snprintf(bt_command,sizeof bt_command,"%s",s);if(!strcmp(s,"keyboard capture"))bt_state.capturing=true;if(!strcmp(s,"keyboard capture-cancel")){bt_state.capturing=false;bt_state.captured_usage=0;}return bt_result;}
 static void controller_get_config(int32_t *c){memcpy(c,bt_config,sizeof bt_config);}
 static void controller_keyboard_map_get(uint8_t *m){memcpy(m,bt_map,64);}
@@ -248,9 +258,95 @@ static void check_ink(uint32_t *fb,unsigned y,unsigned expected){
  }
  assert(count);
 }
+#if MACHINE_A3000
+typedef uint32_t u32;
+#define DIAG_VERSION "M5"
+#define clock_get_hz(clk) 266000000u
+static uint32_t fb[240][BOARD_DISPLAY_ROW_WORDS];
+#include "startup.inc"
+#endif
+
+// Compare complete status strips, including gutters, to catch old glyphs after
+// a transition from a long status to a short one and any overwrite of WEB.
+static void verify_devices(uint32_t *actual, const char *mouse, unsigned ink, bool paused){
+ unsigned top=paused?107:155;
+ static uint32_t expected[240*BOARD_DISPLAY_ROW_WORDS];
+ memset(expected,0,sizeof expected);
+ text_ink=2;text(expected,20,top,"JOYSTICK: CONNECTED");
+ text_ink=7;text(expected,20,top+13,"KEYBOARD: PAIRING - SEE WEB");
+ // Check the rendered colon and status independently at KEYBOARD's columns.
+ text_ink=ink;text(expected,20,top+26,"MOUSE");
+ text(expected,20+8*12,top+26,":");
+ text(expected,20+10*12,top+26,mouse);
+#if MACHINE_A3000
+ const int web_y=202;
+#else
+ const int web_y=196;
+#endif
+ text_ink=7;if(!paused)text(expected,20,web_y,"WEB: 8BITRETRO.LOCAL");
+ for(unsigned y=top-1;y<=(paused?146:208);y++)
+  assert(!memcmp(actual+y*BOARD_DISPLAY_ROW_WORDS,expected+y*BOARD_DISPLAY_ROW_WORDS,ROW_BYTES-4));
+ check_ink(actual,top,2);check_ink(actual,top+13,7);check_ink(actual,top+26,ink);
+}
+static void startup_mouse_tests(void){
+#if MACHINE_A3000
+ boot_header();
+ const char *states[]={"NOT CONFIGURED","WAITING TO CONNECT","CONNECTED","FAILED","CONNECTING","CONNECTED"};
+ const char *shown[]={"NOT CONFIGURED","OFFLINE","CONNECTED","FAILED","SEARCHING","CONNECTED"};
+ const unsigned ink[]={7,7,2,4,7,2};
+ for(unsigned i=0;i<sizeof states/sizeof states[0];i++){
+  mouse_status=states[i];
+  boot_status_rows("UNAVAILABLE",presto_bluetooth_boot_status(),presto_keyboard_boot_status(),presto_mouse_boot_status(),false);
+  verify_devices(&fb[0][0],shown[i],ink[i],false);
+ }
+ mouse_status="NOT CONFIGURED";
+#else
+ // The real boot_banner_show() leaves its first frame in the staging buffer.
+ verify_devices((uint32_t *)drive0_staging(),"UNAVAILABLE",7,false);
+#endif
+ puts("Startup JOYSTICK, KEYBOARD, MOUSE and WEB rows: PASS");
+}
+static void paused_mouse_tests(void){
+#if BT_MOUSE_CLASSIC
+ mouse_status="CONNECTED";
+#endif
+ page_start(0);
+ page_tap(240,450);page_tap(240,450); // NEXT twice, from titles to System Status
+ assert(status_visible&&!chooser&&!machine_chooser&&!setup_page&&!touch_keyboard);
+ uint32_t *staged=(uint32_t *)(ram+sizeof ram-BOARD_STATUS_BYTES)+BANNER_ROWS*BOARD_DISPLAY_ROW_WORDS;
+#if MACHINE_A3000
+ assert(arc_overlay==staged);
+ verify_devices(staged,"CONNECTED",2,true);
+ mouse_status="NOT CONFIGURED";
+#else
+ verify_devices(staged,"UNAVAILABLE",7,true);
+ for(unsigned y=106;y<147;y++)assert(!memcmp(display[y*2],staged+y*BOARD_DISPLAY_ROW_WORDS,ROW_BYTES));
+#endif
+ status_close();
+ puts("Paused JOYSTICK, KEYBOARD and MOUSE rows: PASS");
+}
 #include "grid.inc"
 int main(void){
-#if !MACHINE_A3000
+ char wifi[48],devices[DEVICE_TEXT_BYTES];
+ joystick_status="CONNECTING";
+#if BT_MOUSE_CLASSIC
+ mouse_status="CONNECTED";
+#endif
+ read_status(wifi,sizeof wifi,devices,sizeof devices);
+ assert(strstr(devices,"JOYSTICK: SEARCHING\nKEYBOARD: PAIRING - SEE WEB\n"));
+#if BT_MOUSE_CLASSIC
+ assert(strstr(devices,"MOUSE   : CONNECTED"));
+ mouse_status="NOT CONFIGURED";
+#endif
+ joystick_status="WAITING TO CONNECT";
+ read_status(wifi,sizeof wifi,devices,sizeof devices);
+ assert(strstr(devices,"JOYSTICK: OFFLINE\n"));
+ joystick_status="CONNECTED";
+ assert(!strcmp(boot_device_label("DISCONNECTED"),"DISCONNECTED"));
+ assert(!strcmp(boot_device_label("WAITING FOR WIFI"),"WAITING FOR WIFI"));
+#if MACHINE_A3000
+ startup_mouse_tests();
+#else
  uint32_t *banner=(uint32_t*)ram;
  status(banner,"joining","JOYSTICK: WAITING FOR WIFI\nKEYBOARD: CONNECTING",false);
  check_ink(banner,127,7);check_ink(banner,155,7);check_ink(banner,168,7);
@@ -264,6 +360,7 @@ int main(void){
  // Cold-start banner must fit its compact SRAM banks and restore the borrowed framebuffer.
  for(unsigned i=0;i<272*241;i++)sram_pixels[i]=0x13579bdf;
  boot_banner_show();
+ startup_mouse_tests();
  assert(display==emulator&&!render_held&&now_ms>=3000);
  for(unsigned i=0;i<272*241;i++)assert(sram_pixels[i]==0x13579bdf);
  boot_button_t b={0};
@@ -462,10 +559,13 @@ int main(void){
 
    }
  }
- // Scan/select must not connect during inquiry, or connect a replaced result.
+ // Active selection is validated in the firmware. Reject a replaced scan.
  setup_open(true);setup_activate(SA_SCAN,0);assert(setup_page==SETUP_SCAN&&!strcmp(bt_command,"keyboard-scan"));
- setup_activate(SA_DEVICE,2);bt_state.scanning=true;bt_command[0]=0;setup_activate(SA_CONNECT,0);assert(!bt_command[0]);
- bt_state.scanning=false;setup_activate(SA_CONNECT,0);assert(!strcmp(bt_command,"keyboard connect 11:22:33:44:55:02")&&setup_page==SETUP_HOME);
+ setup_activate(SA_DEVICE,2);bt_state.scanning=true;bt_command[0]=0;
+ test_scan_id=2;setup_activate(SA_CONNECT,0);assert(!bt_command[0]);
+ setup_activate(SA_DEVICE,2);setup_activate(SA_CONNECT,0);
+ assert(!strcmp(bt_command,"keyboard pick 2 11:22:33:44:55:02")&&setup_page==SETUP_HOME);
+ bt_state.scanning=false;test_scan_id=1;
  setup_go(SETUP_SCAN);strcpy(setup_address,"00:00:00:00:00:00");bt_command[0]=0;setup_activate(SA_CONNECT,0);assert(!bt_command[0]);
  // Capture uses the real command path, ends on capture/cancel, and maps the captured usage.
  setup_activate(SA_ADD,0);assert(setup_page==SETUP_CAPTURE&&bt_state.capturing);
@@ -574,6 +674,52 @@ unsigned char rgb[3]={c&4?255:0,c&2?255:0,c&1?255:0};fwrite(rgb,1,3,f);}fclose(f
  file_page_tests();
 
 #endif
+#if BT_MOUSE_CLASSIC
+ bt_state.devices=3;bt_state.scanning=false;bt_result=200;
+ setup_open(2);assert(setup_mouse);
+ setup_activate(SA_SCAN,0);assert(!strcmp(bt_command,"mouse scan"));
+ mock_ble_result=true;bt_state.scanning=true;
+ setup_draw((uint32_t*)ram);
+ setup_activate(SA_DEVICE,2);bt_command[0]=0;setup_activate(SA_CONNECT,0);
+ assert(!strcmp(bt_command,"mouse pick 1 1 11:22:33:44:55:02"));
+ setup_activate(SA_SCAN,0);setup_activate(SA_DEVICE,2);
+ setup_activate(SA_STOP,0);assert(!strcmp(bt_command,"keyboard-stop"));bt_state.scanning=false;
+ // Changing the transport under an unchanged address invalidates the selection.
+ mock_ble_result=false;bt_command[0]=0;setup_activate(SA_CONNECT,0);assert(!bt_command[0]);
+ mock_ble_result=true;
+ setup_activate(SA_DEVICE,2);setup_activate(SA_CONNECT,0);
+ assert(!strcmp(bt_command,"mouse pick 1 1 11:22:33:44:55:02"));
+ bt_state.ble=true;bt_state.connected=true;
+ setup_draw((uint32_t*)ram);
+ assert(setup_buttons[2].action==SA_RECONNECT);
+ bt_state.connected=false;
+ for(unsigned e=254;e<=255;e++){bt_state.error=e;setup_draw((uint32_t*)ram);}
+ bt_state.error=0;
+ setup_activate(SA_DISCONNECT,0);assert(!strcmp(bt_command,"mouse disconnect"));
+ setup_activate(SA_RECONNECT,0);assert(!strcmp(bt_command,"mouse reconnect"));
+ setup_activate(SA_FORGET,0);setup_activate(SA_CONFIRM,0);assert(!strcmp(bt_command,"mouse forget"));
+ bt_state.ble=false;
+ setup_open(1);setup_activate(SA_SCAN,0);assert(!strcmp(bt_command,"keyboard-scan"));
+ setup_activate(SA_DEVICE,2);bt_command[0]=0;setup_activate(SA_CONNECT,0);assert(!bt_command[0]);
+ setup_activate(SA_DEVICE,0);setup_activate(SA_CONNECT,0);assert(!strcmp(bt_command,"keyboard pick 1 11:22:33:44:55:00"));
+ setup_open(0);setup_activate(SA_SCAN,0);assert(!strcmp(bt_command,"scan"));
+ setup_activate(SA_STOP,0);assert(!strcmp(bt_command,"stop-scan"));
+ for(unsigned kind=0;kind<3;kind++){
+   setup_open(kind);setup_activate(SA_SCAN,0);bt_command[0]=0;
+   bt_state.scanning=true;bt_state.devices=1;setup_draw((uint32_t*)ram);
+   assert(!bt_command[0]&&!strcmp(setup_address,"11:22:33:44:55:00"));
+   bt_state.devices=3;setup_draw((uint32_t*)ram);setup_activate(SA_CONNECT,0);
+   assert(!strcmp(bt_command,kind==0?"joystick pick 1 11:22:33:44:55:00":
+      kind==1?"keyboard pick 1 11:22:33:44:55:00":"mouse pick 1 2 11:22:33:44:55:00"));
+ }
+ bt_state.scanning=false;
+ setup_open(2);bt_state.ble=bt_state.remembered=true;bt_state.error=253;
+ setup_draw((uint32_t*)ram);assert(setup_buttons[2].action==SA_FORGET);
+ bt_state.ble=bt_state.remembered=false;bt_state.error=0;
+ puts("Joystick, keyboard and mouse selected a sole result, retained it and issued explicit picks.");
+ setup_end();
+#endif
+ paused_mouse_tests();
  test_machine_grid(GRID_INDEX);
  launched=false;machines_begin();assert(!machine_chooser);
 #if !BORROW_STATUS_FB
@@ -583,5 +729,5 @@ unsigned char rgb[3]={c&4?255:0,c&2?255:0,c&1?255:0};fwrite(rgb,1,3,f);}fclose(f
 }
 ''')
     for index,machine in enumerate(['MASTER','BEEB','C64','SPECTRUM','A3000']):
-        subprocess.run(['cc','-std=c11','-fsanitize=address,undefined','-g',f'-DMACHINE_{machine}=1',f'-DGRID_INDEX={index}','-I',tmp,str(d/'test.c'),'-o',str(d/'test')],check=True)
+        subprocess.run(['cc','-std=c11','-fsanitize=address,undefined','-g',f'-DMACHINE_{machine}=1',f'-DGRID_INDEX={index}',f'-DBT_MOUSE_CLASSIC={int(index==4)}',f'-DBT_MOUSE_BLE={int(index==4)}','-I',tmp,str(d/'test.c'),'-o',str(d/'test')],check=True)
         print(machine,flush=True);subprocess.run([str(d/'test')],check=True)

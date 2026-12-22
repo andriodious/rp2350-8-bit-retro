@@ -46,6 +46,8 @@ static FRESULT test_rename(const char *a,const char *b){
 }
 #define f_write test_write
 #define f_rename test_rename
+#include <stdatomic.h>
+atomic_bool turbo_audio;
 #include "card_source.inc"
 #undef f_write
 #undef f_rename

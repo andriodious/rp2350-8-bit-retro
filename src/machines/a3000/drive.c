@@ -2,23 +2,40 @@
 #include <stdlib.h>
 #include "bus.h"
 #include "drive.h"
+#if BT_MOUSE_BLE
+#include "arc_bt_memory.h"
+#endif
 #include <stdio.h>
 #include <string.h>
+#ifdef A3000_LIVE_LOG
+#include "pl_live.h"
+#include "pl_disc.h"
+static bool shadow_active;
+#endif
 const uint8_t *disc;
+static uint8_t *writable;
 static uint32_t generation;
 unsigned drive_reads,drive_errors;
 static void disconnect_writer(void);
-int mount_floppy(const uint8_t *data){
+static int mount_image(const uint8_t *data,uint8_t *writer){
+#ifdef A3000_LIVE_LOG
+ if(shadow_active || pl_guest_running())return 0;
+#endif
  // E-format, 80 tracks, two heads, five 1 KiB sectors. FileCore checks the map.
  if(memcmp(data+4,"\x0a\x05\x02\x02",4)||memcmp(data+20,"\x00\x80\x0c\x00",4))return 0;
  if(disc || (active && active->live))generation++;
- disconnect_writer();disc=data;
+ disconnect_writer();disc=data;writable=writer;
  // Only the tested FileCore root layout maps to the pilot's desktop coordinates.
  const uint8_t *entry=data+0x86d;
  jameson_file=!memcmp(entry,"Jameson\r",8) && !memcmp(entry+18,"\x1c\x01\x00\x00\x02\x1b\x00",7);
  jameson_reads=0;
+#ifdef A3000_LIVE_LOG
+ pl_live_mount();
+#endif
  return 1;
 }
+int mount_floppy(const uint8_t *data){return mount_image(data,NULL);}
+int mount_floppy_rw(uint8_t *data){return mount_image(data,data);}
 static int put(Arm*c,u32 addr,const uint8_t*src,u32 len){
  if(addr>=0x2000000 || len>0x2000000-addr)return 0;
  Bus *b=active;
@@ -56,16 +73,21 @@ static int put(Arm*c,u32 addr,const uint8_t*src,u32 len){
  }
  return 1;
 }
+#ifdef A3000_LIVE_LOG
+#include "pl_shadow.inc"
+#endif
+static inline int media_read(Arm *c,u32 dest,u32 at,u32 len){
+#ifdef A3000_LIVE_LOG
+ if(shadow_active)return pl_shadow_read(c,dest,at,len);
+#endif
+ return put(c,dest,disc+at,len);
+}
 static int transfer(Arm*c,u32 addr,u32 dest,u32 len){
  if(addr>819200||len>819200-addr)return 0;
- drive_reads++;return !len||put(c,dest,disc+addr,len);
+ drive_reads++;return !len||media_read(c,dest,addr,len);
 }
 #include "adf_transfer.inc"
 static void disconnect_writer(void){writable=NULL;commander_seq=0;commander_begin(false);}
-int mount_floppy_rw(uint8_t *data){
-    if(!mount_floppy(data))return 0;
-    writable=data;return 1;
-}
 int drive_call(Arm*c){
  u32*r=c->r;
 #ifndef PICO_ON_DEVICE
@@ -78,7 +100,7 @@ int drive_call(Arm*c){
  unsigned err=0;
  if(r[15]==0x038e62b4){
  switch(r[0]){
- case 0: if(!disc || !put(c,r[5],disc+4,32)||!transfer(c,r[2],r[3],r[4]))err=0xd3;break;
+ case 0: if(!disc || !media_read(c,r[5],4,32)||!transfer(c,r[2],r[3],r[4]))err=0xd3;break;
  case 1: // FileCore MiscOp PollChanged. Report changes until the caller catches up.
      r[3]=!disc?0x48:r[2]==generation?0x11:0x94;
      r[2]=generation;break;

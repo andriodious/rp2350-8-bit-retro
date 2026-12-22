@@ -45,14 +45,16 @@ static void boot_progress(unsigned done,u32 pc,u32 base){
     line(99,label,7);
     boot_gauge(done,140);
 }
-static void boot_status_rows(const char *wifi,const char *joystick,const char *keyboard,bool online){
-    static char previous[3][40];
-    static unsigned previous_ink[3];
-    const char *values[]={wifi,joystick,keyboard};
-    const char *names[]={"","JOYSTICK: ","KEYBOARD: "};
-    const unsigned rows[]={127,155,168};
+static void boot_status_rows(const char *wifi,const char *joystick,const char *keyboard,const char *mouse,bool online){
+    enum { NSTATUS=4 };
+    static char previous[NSTATUS][40];
+    static unsigned previous_ink[NSTATUS];
+    const char *values[NSTATUS]={wifi,boot_device_label(joystick),
+        boot_device_label(keyboard),boot_device_label(mouse)};
+    const char *names[NSTATUS]={"","JOYSTICK: ","KEYBOARD: ","MOUSE   : "};
+    const unsigned rows[NSTATUS]={127,155,168,181};
     char label[40];
-    for(unsigned i=0;i<3;i++){
+    for(unsigned i=0;i<NSTATUS;i++){
         snprintf(label,sizeof label,"%s%s",names[i],values[i]);
         unsigned ink=boot_status_ink(i,values[i],online);
         if(ink!=previous_ink[i] || strcmp(previous[i],label)){

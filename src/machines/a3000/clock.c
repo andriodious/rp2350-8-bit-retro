@@ -26,10 +26,19 @@ static void rtc_calendar(Bus *b,uint64_t cs){
 }
 void clock_poll(Bus *b){
 #ifndef CLOCK_TEST
-    static bool started;
+    static bool started, fallback;
+    static uint64_t started_us;
     if(!started && net_boot_has_address()){
         sntp_setoperatingmode(SNTP_OPMODE_POLL);
-        sntp_setservername(0,"pool.ntp.org");sntp_init();started=true;
+        started_us=time_us_64();
+        sntp_setservername(0,"pool.ntp.org");
+        sntp_init();
+        started=true;
+    }else if(started && !epoch && !fallback && time_us_64()-started_us>=2000000ull){
+        // Retarget only the next scheduled lookup. A pending reply can still
+        // set the clock. Keep lwIP's single retry timer and exponential backoff.
+        sntp_setservername(0,"1.pool.ntp.org");
+        fallback=true;
     }
 #endif
     if(!epoch||b->phase)return;

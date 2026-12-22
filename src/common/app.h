@@ -2,6 +2,7 @@
 #define APP_H
 
 #include "machine_hook.h"
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,6 +23,10 @@ void app_load(uint32_t model, const uint8_t **disc, uint32_t *disc_size);
 // Between frames, on core 0: the frame count on, and the app's frame (its init, the first time)
 // with what the machine has filled in (version, model, RAM, key, analogue; resets as it resets).
 bool app_active(void);
+#if MACHINE_A3000 && defined(A3000_PILOTLOG)
+// Loader-private, valid only before the first frame. No plugin callbacks.
+const uint8_t *app_pilotlog_child(size_t *bytes);
+#endif
 void app_frame(struct machine_hook_io *io);
 // a command for the app (true: taken, its answer in reply); its panel (NULL: none); its loading
 // screen (NULL: none)

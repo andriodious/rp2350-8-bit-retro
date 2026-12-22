@@ -257,6 +257,7 @@ typedef struct {
     Decoded ops[WORDS+1];
 } Region;
 static Region cache[LINES];
+static unsigned edge_end,edge_kinds,span_end;
 static uint8_t age[LINES];
 // Only one virtual address can own a physical line at a time. The
 // decoded branch targets depend on the guest PC, so retire the old
@@ -292,6 +293,8 @@ void retire_ram(Bus *b,unsigned off,unsigned bytes){
     }
 }
 static __attribute__((noinline)) void retire_runs(Bus*b,unsigned off,unsigned size){
+    if(off<span_end && off+size>span_end-112)span_end=0;
+    if(off<edge_end && off+size>edge_end-4096)edge_end=0;
     if(b->divide_end && off<b->divide_end+(TRACE_BYTES-DIVIDE_BYTES) &&
        off+size>b->divide_end-DIVIDE_BYTES)b->divide_end=b->linked=0;
     if(off<b->packet_end && off+size>b->packet_end-100)b->packet_end=0;
@@ -344,7 +347,7 @@ static inline unsigned set_base(u32 addr,unsigned ways){
 static inline void reset_tags(void){
     for(unsigned j=0;j<LINES;j++)cache[j].ops[WORDS].tag=~0u;
 }
-void rom_cache_init(void){line_fold=3;reset_tags();memset(decoded_bits,0,sizeof decoded_bits);stats=(Stats){0};}
+void rom_cache_init(void){span_end=edge_end=0;line_fold=3;reset_tags();memset(decoded_bits,0,sizeof decoded_bits);stats=(Stats){0};}
 static uint8_t watched[PAGES];
 Stats stats;
 
@@ -540,6 +543,7 @@ unsigned clip_entry_run(Bus *b,u32 *r,u32 *flags,u32 *next_pc,unsigned slots){
 #include "desktop_search.inc"
 #include "indexed.inc"
 #include "blit.inc"
+#include "edge.inc"
 #include "unpack.inc"
 #include "bget.inc"
 // The indexed block can finish beyond this service slice. Use only
@@ -1103,6 +1107,13 @@ raster:{
     unsigned n=raster_run(c,source+(q-block),&p,&pc,slots);
     if(!n)goto add_asr;
     slots-=n-1;goto fast_jump;
+}
+span_start:{
+    pc=region+4*(q-block);
+    unsigned n=span_head(c,source+(q-block),&pc,&p,slots,RASTER_CYCLES);
+    if(!n)goto logical_block;
+    active->batched+=n-1;
+    slots-=n;goto lookup;
 }
 span_row:{
     pc=region+4*(q-block);
@@ -1690,6 +1701,17 @@ desktop_clip:{
     p=clip_rect(r,p);
     active->batched+=9;q+=9;slots-=9;goto next;
 }
+key_load:
+    if((p&3)!=3 || active->overlay || !scan_word(active,r[0]-4*r[1],&r[3]))goto slow;
+    pc=0x03824aec;
+    goto jump;
+edge_walk:{
+    pc=region+4*(q-block);
+    unsigned used=polygon_run(c,source+(q-block),q->amount,&pc,&p,slots,RASTER_CYCLES);
+    if(!used)goto cmp;
+    active->batched+=used-1;
+    slots-=used-1;goto fast_jump;
+}
 span_width:{
     // CMP, three MOVGTs, SUB and CMP. This may straddle a decoded
     // line. Check the live suffix within one mapped page on every hit.
@@ -2057,6 +2079,14 @@ device_decode:
             if(region<HIGH && op==0xe1a08c24)q->handler=&&indexed;
             if(region<HIGH && (op==0xe15b0003 || op==0xe1510000))q->handler=&&short_div;
             if(region<HIGH && (op==0xe1570006 || op==0xe1560007))q->handler=&&slope;
+            if(op==0xe1510003 && active->elite_media && region<HIGH){
+                switch((region+4*idx)&4095){
+                case 0x4a0:q->amount=X_MAJOR;q->handler=&&edge_walk;break;
+                case 0x560:q->amount=Y_MAJOR;q->handler=&&edge_walk;break;
+                case 0xd7c:q->amount=CLIP_X_MAJOR;q->handler=&&edge_walk;break;
+                case 0xe9c:q->amount=CLIP_Y_MAJOR;q->handler=&&edge_walk;break;
+                }
+            }
             if(region<HIGH && op==0xe1500007)q->handler=&&span_width;
             if(region<HIGH && op==0xe1a06005)q->handler=&&broadcast;
             if((op&0x0ffffff0)==0x01b0f000 && rm!=15)q->handler=&&return_psr;
@@ -2122,6 +2152,10 @@ device_decode:
             if(key==0x7d && (op&0x70)==0x20 && q->amount && rm!=15 && rn!=15 && rd!=15){
                 q->arg=op;q->handler=&&load_byte_lsr;
             }
+            // Re-enter the keyboard scan after its indexed LDR at a slice edge.
+            if(op==0xe7103101 && region+idx*4==0x03824ae8 && active->key_ok){
+                q->arg=op;q->handler=&&key_load;
+            }
             if((key==0x68||key==0x6c)&&!(op&0x70)&&rm!=15&&rn!=15&&rd!=15)q->handler=&&direct;
             // LDR[B] Rd,[Rn, +/-imm]! commits writeback only after a successful load.
             if(((key&0xf3)==0x53) && rn!=15 && rd!=15 && rn!=rd)q->handler=&&direct;
@@ -2180,6 +2214,9 @@ device_decode:
                 q->handler=&&stack_word;
             if(region<HIGH && q->handler==&&logical_block && (op&0x0fffffff)==0x08bd8000)
                 q->handler=&&pop_pc;
+            if(op==0xe8bb0081 && region<HIGH && active->elite_media &&
+               ((region+idx*4)&4095)<=4096-112 && q->handler==&&logical_block)
+                q->handler=&&span_start;
             if(region<HIGH && op==0xe8be1800 && q->handler==&&logical_block)q->handler=&&span_row;
             if(region<HIGH && op==0xe8231fe0)q->handler=&&fill_blocks;
             if(region<HIGH && q->handler==&&logical_block && (op==0xe8ac0e00 || op==0xe89b0060 || op==0xe8bc0215 || op==0xe899003d || op==0xe8bc01ff || op==0xe89c0003 || op==0xe8935f00 || op==0xe89e003f || op==0xe891000e || op==0xe89601c0 || op==0xe89c0018 || op==0xe8ba0027))
@@ -2202,6 +2239,12 @@ device_decode:
         if(key==0x58 && q->handler==&&direct)q->handler=&&store_imm;
     }
 overrides:
+    // The firmware recognisers below live in ROM except for the three
+    // RISC OS transfer veneers. Bypass them for ordinary guest RAM.
+    if(region<HIGH){
+        if(active && op==0xe3a0c001)q->handler=&&unpack;
+        if(region<0x01f03380)goto decoded;
+    }
     if((region&~0x7ffu)==0x03819800 && active && active->line_ok){
         switch(region+idx*4){
         case 0x03819bc0:case 0x03819be4:case 0x03819bec:case 0x03819bf4:
@@ -2293,12 +2336,12 @@ overrides:
         if(here==0x01f033c0 && op==0xe92d1c00 && q->handler==&&logical_block){q->arg=op;q->handler=&&get_entry;}
         if(here==0x01f03390 && op==0xe8bd0800 && q->handler==&&logical_block){q->arg=op;q->handler=&&get_exit;}
     }
-    if(active && region<HIGH && op==0xe3a0c001)q->handler=&&unpack;
 #ifdef DISKS
     if(active&&active->wimp&&((region+idx*4)==0x038e673c||(region+idx*4)==0x038e628c||(region+idx*4)==0x038e62b4)){
         q->arg=op;q->handler=&&media;
     }
 #endif
+decoded:
 #if defined(__ARM_ARCH_8M_MAIN__) && defined(__thumb__)
     if((op>>28)!=14)q->handler=(void*)((uintptr_t)q->handler|0x80000000u);
 #endif

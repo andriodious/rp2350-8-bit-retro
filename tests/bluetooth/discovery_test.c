@@ -18,10 +18,17 @@ int main(void){
  keyboard_discovery_json(json,sizeof json);assert(strstr(json,"Bluetooth Keyboard"));assert(strstr(json,"\"hid_hint\":true"));assert(strstr(json,"\"truncated\":true"));assert(!strstr(json,"BLE"));
  bluetooth_setup_device_t view;assert(keyboard_discovery_count()==32);
  assert(keyboard_discovery_device(0,&view));assert(strlen(view.address)==17);
+ assert(view.scan_id==1 && view.route==2 && strstr(json,"\"scan_id\":1,"));
+ bd_addr_t keyboard={6,5,4,3,2,99};
+ assert(keyboard_discovery_matches(view.scan_id,keyboard));
+ assert(!keyboard_discovery_matches(0,keyboard) && !keyboard_discovery_matches(2,keyboard));
  assert(!keyboard_discovery_device(32,&view));
  uint8_t ble[]={GAP_EVENT_ADVERTISING_REPORT,0};assert(!keyboard_discovery_event(ble,sizeof ble));
  uint8_t done[]={GAP_EVENT_INQUIRY_COMPLETE,1,0};assert(keyboard_discovery_event(done,sizeof done));assert(!keyboard_discovery_busy());
- assert(keyboard_discovery_start()==200);test_time=15001;keyboard_discovery_frame();assert(!keyboard_discovery_busy()&&stops==1);
+ assert(keyboard_discovery_matches(view.scan_id,keyboard));
+ test_time=120000;assert(!keyboard_discovery_matches(view.scan_id,keyboard));
+ keyboard_discovery_frame();assert(!keyboard_discovery_count());
+ assert(keyboard_discovery_start()==200);test_time+=15001;keyboard_discovery_frame();assert(!keyboard_discovery_busy()&&stops==1);
  assert(keyboard_discovery_start()==200);keyboard_discovery_stop();assert(stops==2);
  puts("Classic discovery: bounds, crowded list, name retention, BLE ignored, completion and timeout passed");
 }

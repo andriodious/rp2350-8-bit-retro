@@ -20,9 +20,13 @@ bool live;
 #include "hardware/vreg.h"
 #include "hardware/clocks.h"
 #include "board.h"
+#if BT_MOUSE_BLE
+#include "arc_bt_memory.h"
+#endif
 #include "bus.h"
 #include "drive.h"
 #include "sd_persist.h"
+#include "sd_request.h"
 static unsigned adf,disc_crc,elite_crc;
 #include "trial.h"
 #include "net_if.h"
@@ -45,6 +49,11 @@ static union {
     struct { uint32_t guest[256][BOARD_DISPLAY_ROW_WORDS]; PollPoint points[PERIOD+1]; } run;
 } screen_store;
 #define fb screen_store.pixels
+#ifdef A3000_LIVE_LOG
+#define DIAG_VERSION "R50a-local"
+#else
+#define DIAG_VERSION "R50a-local-SD"
+#endif
 PollPoint *arc_poll_buffer(void){return screen_store.run.points;}
 static const uint16_t *rows[481];
 static atomic_uint ready;
@@ -52,12 +61,10 @@ static atomic_uint ready;
 #include "hang_trap.h"
 uint32_t sg_stack[64] __attribute__((aligned(8)));
 static atomic_bool arm_panel_trap;
-#define DIAG_VERSION "R47c-FS2"
 #define DIAG_REPORT ht_usb_summary()
 #define XIP_FIELDS "xip_acc=%u xip_hit=%u "
 #define XIP_ARGS xip_acc,xip_hit,
 #else
-#define DIAG_VERSION "R47c-FS2"
 #define DIAG_REPORT ""
 #define XIP_FIELDS ""
 #define XIP_ARGS
@@ -79,7 +86,7 @@ static void boot_connections(void){
     char wifi[32];
     net_boot_status(wifi,sizeof wifi);
     boot_status_rows(wifi,presto_bluetooth_boot_status(),presto_keyboard_boot_status(),
-                     net_boot_has_address());
+                     presto_mouse_boot_status(),net_boot_has_address());
 }
 // SD staging is over before the panel switches to the guest.
 uint8_t *boot_sector_buffer(void){return (uint8_t*)&shared_video;}
@@ -118,18 +125,46 @@ static bool pressed(void){
     return boot_button_press(&boot,!gpio_get(BOARD_BOOT_BUTTON_PIN),to_ms_since_boot(get_absolute_time()));
 }
 static void storage_poll(void){service();net_poll();}
-bool insert_sd(const char *name){
+static bool insert_media(const char *name,bool boot){
     machine.learning=machine.poll_phase=0;
+#ifdef A3000_PILOTLOG
+    if(!(boot ? boot_replace_adf(name,storage_poll) : replace_adf(name,storage_poll)))return false;
+#else
+    (void)boot;
     if(!replace_adf(name,storage_poll))return false;
+#endif
     adf=1;disc_crc=crc32(disc,819200);
     // FileCore updates the map, directory and commander. Identify the game
     // separately by its unchanged application area, never by the filename.
     elite_crc=crc32(disc+0x1000,0x47c00)==0xcf2e49e1u?0x156d7bd6u:0;
     return true;
 }
+bool insert_sd(const char *name){return insert_media(name,false);}
+#if defined(A3000_PILOTLOG) && defined(A3000_SD_PROMPT)
+static bool sd_boot_dialog(void);
+#endif
 #include "boot_media.inc"
 #include "elite_boot.inc"
 #include "ui.inc"
+#include "sd_dialog.inc"
+#ifdef A3000_PILOTLOG
+static bool __attribute__((noinline,section(".flashdata.sd_setup"))) sd_boot_dialog(void){
+    // Use the menu palette for this exceptional boot path. The diagnostic
+    // artwork in rows 400..440 is regenerated before scanout returns to it.
+    atomic_store(&boot_view,2);
+    sd_prompt_frame();
+    atomic_store(&boot_view,0);
+    while(sd_modal_active){
+        service();net_boot_poll();watchdog_update();
+        sd_prompt_frame();
+        sleep_ms(5);
+    }
+    atomic_store(&boot_view,2);
+    prepare_boot_logo();
+    atomic_store(&boot_view,1);
+    return sd_setup_approved();
+}
+#endif
 static bool down_web[128];
 static unsigned release_at;
 void release_web(void){
@@ -138,12 +173,12 @@ void release_web(void){
 }
 bool web_key(unsigned code,bool down){
     int k=code<104?(int)code:-1;
-    if(!live || k<0 || machine.tail-machine.head>=100)return false;
+    if(!live || (sd_modal_active && down) || k<0 || machine.tail-machine.head>=100)return false;
     if(down_web[k]!=down){machine_key(k,down);down_web[k]=down;}
     release_at=time_us_32()+3000000;return true;
 }
 bool web_pointer(unsigned x,unsigned y,unsigned k){
-    if(!live||x>=480||y>=256||k>3)return false;
+    if(!live||sd_modal_active||x>=480||y>=256||k>3)return false;
     aim(x,y,k?111+k:0);return true;
 }
 #include "render.inc"
@@ -154,7 +189,27 @@ static unsigned apps_start,apps_us,config_crc,drive_us,drive_steps,launch_steps;
 static void __attribute__((noinline,section(".flashdata.a3000_report")))
 emit_usb(const char *state,unsigned crc,unsigned sd,unsigned screen){
     extern unsigned arc_sd_stats[8];
+#if BT_MOUSE_BLE
+    // An early POST failure can occur before PSRAM is usable.
+    if(!board_psram() || board_psram_size() < (8u<<20)){
+        tud_cdc_write_str("A3000 PRESTO USB " DIAG_VERSION " ");
+        tud_cdc_write_str(state);tud_cdc_write_str("\r\n");tud_cdc_write_flush();return;
+    }
+    char *msg=(char *)board_psram()+ARC_USB_OFFSET;
+    const size_t msg_size=ARC_USB_BYTES;
+    // Only collect this in the existing 1.5 s USB report. hid/reports refer
+    // to keyboard and joystick. No BLE address or key material goes to USB.
+    bluetooth_setup_state_t bm;
+    presto_mouse_setup_state(&bm);
+#define BM_FIELDS "bmouse=%u,%u,%u,%u,%u,%u,%u "
+#define BM_ARGS (unsigned)bm.ble,(unsigned)bm.connected,(unsigned)bm.remembered,(unsigned)bm.saving,(unsigned)bm.save_error,bm.reports,bm.error,
+
+#else
+#define BM_FIELDS ""
+#define BM_ARGS
     static char msg[1900];
+    const size_t msg_size=sizeof msg;
+#endif
     extern void arc_net_counters(unsigned *);
     unsigned net[7];arc_net_counters(net);
 #ifdef A3000_HANG_TRAP
@@ -174,12 +229,14 @@ emit_usb(const char *state,unsigned crc,unsigned sd,unsigned screen){
         "A3000 PRESTO USB " DIAG_VERSION " SYS=%u psram_div=%u state=%s sd=%u sd_result=%u source=%s nvreads=%u nvwrites=%u crc=%08x\r\n"
         "steps=%u slots=%u pc=%08x psr=%08x high=%08x overlay=%u rom=%u RAM=%u/%u logical=%u\r\n"
         "MEMC=%u CAM=%u VIDC=%u IOC=%u/%u last=%08x:%08x faults=%u first=%08x traps=%u vector=%u at=%08x\r\n"
-        "vstart=%08x vend=%08x control=%08x frame_crc=%08x desktop_crc=%08x packed_crc=%08x vid_crc=%08x phase=1 idle_steps=%u stop=%u boot_checks=%u\r\nboot_us=%u decodes=%u slow=%u input_mode=%u keys=%u mouse=%u ack=%u proof=%08x hid=%u reports=%u err=%u pointer=%d,%d lcd=%u config_crc=%08x apps_us=%u drive_us=%u drive_steps=%u launch_steps=%u batched=%u scan=%u frames=%u rows=%u moves=%u adf=%u disc_crc=%08x disc_reads=%u disc_errors=%u probes=%u mode13=%u wait_steps=%u ram_steps=%u indexed=%u thumb=%u alu=%u motion=%u columns=%u fills=%u slopes=%u unpack=%u bget=%u poll_steps=%u poll_period=%u key_steps=%u os=%u,%u fingers=%u taps=%u missed=%u bonds=%u pwm=%u gain=%u vol=%u muted=%u snd=%u nz=%u out=%u drop=%u stall=%u depth=%u rate=%u paced_us=%u wifi=%u ntp=%u speed=%u host_us=%u guest_us=%u render_us=%u scan_us=%u audio_core=%u audio_us=%u dma_blocks=%u dma_late=%u plugin_calls=%u plugin_us=%u jr=%u seq=%u sdtime=%u,%u,%u,%u,%u,%u sdpatch=%u,%u net=%u,%u,%u,%u,%u,%u,%u " XIP_FIELDS "%s\r\nEND A3000\r\n";
-    int n=snprintf(msg,sizeof msg,fmt,
+        "vstart=%08x vend=%08x control=%08x frame_crc=%08x desktop_crc=%08x packed_crc=%08x vid_crc=%08x phase=1 idle_steps=%u stop=%u boot_checks=%u\r\nboot_us=%u decodes=%u slow=%u input_mode=%u keys=%u mouse=%u ack=%u proof=%08x hid=%u reports=%u err=%u pointer=%d,%d lcd=%u config_crc=%08x apps_us=%u drive_us=%u drive_steps=%u launch_steps=%u batched=%u scan=%u frames=%u rows=%u moves=%u adf=%u disc_crc=%08x disc_reads=%u disc_errors=%u probes=%u mode13=%u wait_steps=%u ram_steps=%u indexed=%u thumb=%u alu=%u motion=%u columns=%u fills=%u slopes=%u unpack=%u bget=%u poll_steps=%u poll_period=%u key_steps=%u os=%u,%u fingers=%u taps=%u missed=%u bonds=%u pwm=%u gain=%u vol=%u muted=%u snd=%u nz=%u out=%u drop=%u stall=%u depth=%u rate=%u paced_us=%u wifi=%u ntp=%u speed=%u host_us=%u guest_us=%u render_us=%u scan_us=%u audio_core=%u audio_us=%u dma_blocks=%u dma_late=%u plugin_calls=%u plugin_us=%u jr=%u seq=%u sdtime=%u,%u,%u,%u,%u,%u sdpatch=%u,%u net=%u,%u,%u,%u,%u,%u,%u " BM_FIELDS XIP_FIELDS "%s\r\nEND A3000\r\n";
+    int n=snprintf(msg,msg_size,fmt,
         clock_get_hz(clk_sys),probe_div,state,sd,sd_result,sd&&!sd_result?"SD":"NONE",b->nvreads,b->nvwrites,crc,b->ticks,b->slots,cpu.r[15],cpu.psr,b->high,b->overlay,b->romreads,b->ramreads,b->ramwrites,b->logical,
         b->memwrites,b->camwrites,b->vidwrites,b->ioread,b->iowrite,b->lastaddr,b->lastval,b->unmapped,b->firstfault,cpu.exceptions,b->firstvec,b->firstfaultpc,
-        b->reg[1],b->reg[2],b->vid[56],screen,desktop_crc,packed_crc,vid_crc,b->idle_steps,b->reason,b->high==HIGH+0x1ac&&b->camwrites&&b->logical&&b->vidwrites&&!b->unmapped,boot_us,stats.decodes,stats.slow,b->mode,b->keys,b->mouse,b->acks,proof,connected,reports,err,pointer_x(b),pointer_y(b),atomic_load(&display_request),config_crc,apps_us,drive_us,drive_steps,launch_steps,b->batched,b->scansteps,frames,rendered,moves,adf,disc_crc,drive_reads,drive_errors,b->probes,atomic_load(&game_mode),b->wait_steps,b->ram_steps,b->indexed_steps,b->thumb_steps,b->alu_steps,b->motion_steps,b->column_steps,b->fill_steps,b->slope_steps,b->unpack_steps,b->bget_steps,b->poll_steps,b->poll_period,b->key_steps,b->live?os_x():0,b->live?os_y():0,peak,clicks,missed,remembered,audio_ok,pwm_gain,volume,(unsigned)muted,b->samples,b->audible,played,drops,stalls,depth,step_q16,paced_us,net_boot_has_address(),clock_synced(),speed_pct, time_us_32(),guest_us,render_us,atomic_load(&scan_us),audio_core,atomic_load(&audio_us),atomic_load(&audio_blocks),atomic_load(&audio_late),plugin_calls,plugin_us,jameson_reads,commander_seq,arc_sd_stats[0],arc_sd_stats[1],arc_sd_stats[2],arc_sd_stats[3],arc_sd_stats[4],arc_sd_stats[5],arc_sd_stats[6],arc_sd_stats[7],net[0],net[1],net[2],net[3],net[4],net[5],net[6],XIP_ARGS DIAG_REPORT);
-    if(n>0 && n<(int)sizeof msg && tud_cdc_write_available()>=(unsigned)n){
+        b->reg[1],b->reg[2],b->vid[56],screen,desktop_crc,packed_crc,vid_crc,b->idle_steps,b->reason,b->high==HIGH+0x1ac&&b->camwrites&&b->logical&&b->vidwrites&&!b->unmapped,boot_us,stats.decodes,stats.slow,b->mode,b->keys,b->mouse,b->acks,proof,connected,reports,err,pointer_x(b),pointer_y(b),atomic_load(&display_request),config_crc,apps_us,drive_us,drive_steps,launch_steps,b->batched,b->scansteps,frames,rendered,moves,adf,disc_crc,drive_reads,drive_errors,b->probes,atomic_load(&game_mode),b->wait_steps,b->ram_steps,b->indexed_steps,b->thumb_steps,b->alu_steps,b->motion_steps,b->column_steps,b->fill_steps,b->slope_steps,b->unpack_steps,b->bget_steps,b->poll_steps,b->poll_period,b->key_steps,b->live?os_x():0,b->live?os_y():0,peak,clicks,missed,remembered,audio_ok,pwm_gain,volume,(unsigned)muted,b->samples,b->audible,played,drops,stalls,depth,step_q16,paced_us,net_boot_has_address(),clock_synced(),speed_pct, time_us_32(),guest_us,render_us,atomic_load(&scan_us),audio_core,atomic_load(&audio_us),atomic_load(&audio_blocks),atomic_load(&audio_late),plugin_calls,plugin_us,jameson_reads,commander_seq,arc_sd_stats[0],arc_sd_stats[1],arc_sd_stats[2],arc_sd_stats[3],arc_sd_stats[4],arc_sd_stats[5],arc_sd_stats[6],arc_sd_stats[7],net[0],net[1],net[2],net[3],net[4],net[5],net[6],BM_ARGS XIP_ARGS DIAG_REPORT);
+#undef BM_FIELDS
+#undef BM_ARGS
+    if(n>0 && n<(int)msg_size && tud_cdc_write_available()>=(unsigned)n){
         tud_cdc_write(msg,n);tud_cdc_write_flush();
     }
 }
@@ -188,7 +245,13 @@ emit_usb(const char *state,unsigned crc,unsigned sd,unsigned screen){
 // Format only on demand. A full ring fits the A3000 HTTP reply buffer.
 #include "api.h"
 enum { HISTORY=120 };
-static struct { unsigned us,steps,reads,mode; } history[HISTORY];
+typedef struct { unsigned us,steps,reads,mode; } ProfilePoint;
+#if BT_MOUSE_BLE
+_Static_assert(sizeof(ProfilePoint)*HISTORY<=ARC_PROFILE_BYTES,"Profile storage");
+#define history ((ProfilePoint *)(board_psram()+ARC_PROFILE_OFFSET))
+#else
+static ProfilePoint history[HISTORY];
+#endif
 static unsigned hist_next,hist_count;
 void arc_profile(api_req_t *r){
     api_reply(r,200,"{\"version\":\"" DIAG_VERSION "\",\"mhz\":%u,\"disc_crc\":\"%08x\","
@@ -407,8 +470,9 @@ int main(void){
         if(osd_open!=was_open){was_open=osd_open;if(osd_open)arc_notes_off();}
         if(arc_boost && machine.vsync!=plugin_vsync)plugin_frame();
         if(arc_boost && sd_persist_pending())arc_boost=false;
-        if(arc_boost!=accelerated){
-            plugin_audio_turbo(arc_boost);
+        bool quiet=arc_boost||sd_modal_active;
+        if(quiet!=accelerated){
+            plugin_audio_turbo(quiet);
             now=deadline=time_us_32();
         }
         if(!arc_boost && !osd_open && (pace_poll || machine.vid[56]==0xe000007c)){
@@ -422,7 +486,13 @@ int main(void){
         }else deadline=now;
         if(now-poll>=5000){
             if(!osd_open && machine.vsync!=plugin_vsync)plugin_frame();
-            sd_persist_frame();net_frame();if(!installing)boot_status_frame();poll=now;
+            if(!sd_modal_active)sd_persist_frame();
+            net_frame();
+            if(!installing){
+                if(sd_request_state()!=SD_PROMPT_IDLE && boot_status_visible())boot_status_interrupt();
+                if(!sd_prompt_frame())boot_status_frame();
+            }
+            poll=now;
             if(release_at && (int32_t)(now-release_at)>=0)release_web();
         }
         if(now-meter>=1000000){

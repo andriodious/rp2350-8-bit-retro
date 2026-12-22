@@ -1,9 +1,19 @@
 // Called synchronously by the core 0 HTTP handler. api_buffer() is the
 // aligned SRAM scratch buffer, never a live connection's reply storage.
 #include "api/api.h"
+#ifdef A3000_SD_PROMPT
+#include "sd_persist.h"
+#include <drive.h>
+#endif
 extern bool arc_install_ready(void);
 static uint8_t *const stage = (uint8_t *)APP_ARC_STAGE;
 bool app_install_begin(uint32_t size,char *why,uint32_t cap) {
+#ifdef A3000_SD_PROMPT
+    if(sd_persist_pending() || drive_saving()){
+        snprintf(why,cap,"Finish the pending disc save before installing.");
+        return false;
+    }
+#endif
     if (s_in.busy || s_builtin || size < sizeof(struct app_header) || size > APP_SLOT_SIZE) {
         snprintf(why,cap,"slot busy, built in, or invalid image length");
         return false;

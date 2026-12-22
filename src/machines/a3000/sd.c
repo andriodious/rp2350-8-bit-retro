@@ -97,6 +97,41 @@ static bool card_init(void) {
     return true;
 }
 
+#ifdef A3000_SD_PROMPT
+// No socket switch on this interface. Read the card's CID directly, bypassing
+// FatFs and any cached sector. A disconnected bus is pulled high.
+static bool sd_read_identity(uint8_t out[16]){
+    if(!card_ready)return false;
+    select_card(true);
+    uint8_t token=0xff;
+    if(command(10,0)==0){
+        absolute_time_t limit=make_timeout_time_ms(100);
+        while((token=xfer(0xff))==0xff && !time_reached(limit)){}
+    }
+    uint16_t wire=0;
+    if(token==0xfe){
+        spi_read_blocking(SD_SPI,0xff,out,16);
+        wire=(uint16_t)xfer(0xff)<<8;
+        wire|=xfer(0xff);
+    }
+    select_card(false);
+    if(token!=0xfe || !(out[15]&1))return false;
+    // Reject a floating bus or corrupt identity, even during hot removal.
+    uint16_t crc=0;
+    uint8_t all=0xff;
+    for(unsigned i=0;i<16;i++){
+        all&=out[i];
+        crc^=(uint16_t)out[i]<<8;
+        for(unsigned bit=0;bit<8;bit++)crc=(crc<<1)^((crc&0x8000)?0x1021:0);
+    }
+    return all!=0xff && crc==wire;
+}
+static bool sd_remount(void){
+    card_ready=false;
+    return f_mount(NULL,"",0)==FR_OK && f_mount(&fs,"",1)==FR_OK;
+}
+#endif
+
 static bool read_block(uint32_t lba, uint8_t *buf) {
     select_card(true);
     bool ok = false;
@@ -165,7 +200,12 @@ DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count) {
 
 DRESULT disk_ioctl(BYTE drive,BYTE cmd,void *buf){
     (void)buf;
-    return (!drive && cmd==CTRL_SYNC)?RES_OK:RES_PARERR;
+    if(drive || cmd!=CTRL_SYNC)return RES_PARERR;
+#ifdef A3000_SD_PROMPT
+    uint8_t cid[16];
+    if(!sd_read_identity(cid))return RES_NOTRDY;
+#endif
+    return RES_OK;
 }
 unsigned sd_result;
 unsigned read_sd_rom(uint8_t *dest){
@@ -197,7 +237,17 @@ char mounted[76];
 #include <stdatomic.h>
 extern atomic_bool turbo_audio;
 #define ADF_PAUSE_PCM
+#ifdef A3000_SD_PROMPT
+#include "sd_request.h"
+static uint8_t mounted_cid[16];
+#endif
+#ifdef A3000_PILOTLOG
+static const char *pl_status_name(void);
+#endif
 #include "adf_persist.inc"
+#ifdef A3000_PILOTLOG
+#include "pilotlog_sd.inc"
+#endif
 void *board_sd_discs_begin(void){
     DIR *dir=calloc(1,sizeof *dir);
     if(dir && f_opendir(dir,"/")==FR_OK)return dir;
@@ -222,11 +272,20 @@ bool board_sd_discs_next(void *dir,char *name,uint32_t len,uint32_t *size){
     return false;
 }
 // Only publish a complete, validated image. The other bank remains readable on failure.
-bool replace_adf(const char *name,void (*poll)(void)){
+static bool load_bank(const char *name,void (*poll)(void),bool boot){
     static unsigned bank;
     FILINFO info;
     static Image img;
-    if(!adf_name(name)||!sd_persist_sync()||!recover_adf(name,&info)||!image_open(&img,name,true))return false;
+    if(!adf_name(name)||!sd_persist_sync())return false;
+#ifdef A3000_SD_PROMPT
+    uint8_t cid[16];
+    if(!sd_read_identity(cid))return false;
+#ifdef A3000_PILOTLOG
+    // Close the gap between accepting Okay and the first recovery rename.
+    if(boot && setup_retry && memcmp(cid,mounted_cid,sizeof cid))return false;
+#endif
+#endif
+    if(!recover_adf(name,&info)||!image_open(&img,name,true))return false;
     busy=true;
     uint8_t *dst=board_psram()+0x400000+(bank<<20);
     for(unsigned i=0;i<800;i++){
@@ -236,9 +295,49 @@ bool replace_adf(const char *name,void (*poll)(void)){
         if(!(i&7))poll();
     }
     image_close(&img);
+#ifdef A3000_SD_PROMPT
+    uint8_t verify[16];
+    if(!sd_read_identity(verify)||memcmp(cid,verify,sizeof cid)){busy=false;return false;}
+#endif
+#ifdef A3000_PILOTLOG
+    pl_fresh=false;
+    pl_status=PL_OFF;
+    if(!strcasecmp(name,"Elite.adf")){
+        if(!pl_disjoint()){
+            pl_status=PL_CHECK_FAT;
+            info.fattrib|=AM_RDO;
+        }else if(boot && !disc){
+#ifdef A3000_SD_PROMPT
+            setup_retry=false;
+            memcpy(mounted_cid,cid,sizeof cid);
+#endif
+            if(!pl_boot(name,dst,board_psram()+0x400000+((bank^1u)<<20),!(info.fattrib&AM_RDO))){
+                busy=false;
+                return false;
+            }
+            if(pl_status==PL_IO_ERROR && !pl_disjoint()){
+                pl_status=PL_CHECK_FAT;
+                info.fattrib|=AM_RDO;
+            }
+        }
+    }
+#else
+    (void)boot;
+#endif
     busy=false;
     if(!(info.fattrib&AM_RDO)?!mount_floppy_rw(dst):!mount_floppy(dst))return false;
     bank^=1;
+#ifdef A3000_SD_PROMPT
+    memcpy(mounted_cid,cid,sizeof cid);
+#endif
     attach_adf(name);
     return true;
 }
+bool replace_adf(const char *name,void (*poll)(void)){
+    return load_bank(name,poll,false);
+}
+#ifdef A3000_PILOTLOG
+bool boot_replace_adf(const char *name,void (*poll)(void)){
+    return !disc && !strcasecmp(name,"Elite.adf") && load_bank(name,poll,true);
+}
+#endif

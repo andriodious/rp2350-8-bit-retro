@@ -6,7 +6,7 @@
 #include "clock.h"
 #include "drive.h"
 static void status_arc(api_req_t *r){
-    char sys[160],title[160],persist[180];
+    char sys[160],title[160],persist[224];
     sd_persist_json(persist,sizeof persist);
     system_status_json(sys,sizeof sys);
     api_json_str(title,sizeof title,mounted);

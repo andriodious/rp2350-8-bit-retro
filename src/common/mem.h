@@ -18,6 +18,8 @@ enum mem_flash_region {
     MEM_FLASH_WIFI,         // the WiFi network to join (a sector; a board with a network)
     MEM_FLASH_CONTROLLER_A, // redundant controller settings/bond copies
     MEM_FLASH_CONTROLLER_B,
+    MEM_FLASH_BLE_A,        // independent mouse bond, safe across older slot firmware
+    MEM_FLASH_BLE_B,
     MEM_FLASH_REGIONS
 };
 

@@ -6,7 +6,7 @@ The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It 
 
 [8bitkick and the contributors to **BBC Micro on the RP2350**](https://github.com/8bitkick/rp2350-bbc-micro) brought the BBC Model B and BBC Master 128 to the Presto, with a web page for switching between them. Andy Nightingale built the [touchscreen selector](#touchscreen-controls--bbc-master-examples) and added support for the Commodore 64 and ZX Spectrum 48K. The Acorn A3000 came later. [Full credits](CREDITS.md)
 
-**[Download v0.9.13](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
+**[Download v0.9.14](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
 
 <img src="presto-nimbus-elite.jpeg" alt="Pimoroni Presto running Elite with an original SteelSeries Nimbus controller" width="480">
 
@@ -14,7 +14,7 @@ The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It 
 
 ## Download and try it
 
-**[Download v0.9.13 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.13/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.13)
+**[Download v0.9.14 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.14/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.14)
 
 The firmware is the software that stays on the board. It includes an **emulator** for each computer, a program that lets the original games and applications run on the Presto. One download, a file ending in `.uf2`, installs all five. You can try the four 8-bit computers straight away. The A3000 also needs a copy of its operating system on a microSD card.
 
@@ -30,7 +30,7 @@ The firmware is the software that stays on the board. It includes an **emulator*
 <details>
 <summary>Already running 8-bit Retro? How to keep your saved games</summary>
 
-Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving. If you've already installed the five-machine RC3-FS2 test build, you have the v0.9.13 firmware.
+Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving. If you've already installed the five-machine v0.9.14 RC1 test build, you have the v0.9.14 firmware.
 
 </details>
 
@@ -57,7 +57,9 @@ The four 8-bit machines show the software version and controller status for abou
 
 </details>
 
-## v0.9.13 · Acorn Archimedes A3000 on Presto
+## v0.9.14 · Acorn Archimedes A3000 on Presto
+
+New in v0.9.14, the A3000 supports a BLE mouse alongside the Bluetooth keyboard and joystick. The boot screen reports each device separately. R50a also adds network clock synchronisation, PilotLog support and recovery after SD removal.
 
 The A3000 is the 32-bit member of the family. It boots into **RISC OS**, Acorn's mouse-driven desktop. You can open the Apps folder, draw in `!Draw`, or open a floppy disc and launch a game. The exclamation mark really is part of the application name.
 
@@ -99,13 +101,13 @@ With the card inserted and the BBC Master running, press **BOOT**, tap **NEXT** 
 |:---:|:---:|
 | ![Archimedes Elite title screen](docs/images/a3000-elite.png) | ![Elite equipment and ship display](docs/images/a3000-equipment.png) |
 
-**[Download Elite Agent B68.5 (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b68.5/elite-agent.bin)** · [Release notes and checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-b68.5) · [Previous Leesti release](https://github.com/andriodious/elite-agent/releases/tag/acorn-leesti-f2fd154)
+**[Download Elite Agent B70.1 Guard (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b70.1-guard/elite-agent.bin)** · [Release notes and checksum](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard) · [Previous Leesti release](https://github.com/andriodious/elite-agent/releases/tag/acorn-leesti-f2fd154)
 
 1. Install the five-machine firmware first. Set up the [web controls](#web-keyboards) and keep a copy of any previous plugin. Back up your commander disc before enabling automatic saves.
 2. With the BBC Model B, Master or A3000 running, open **Plugin → Install plugin** in the web panel and select `elite-agent.bin`. On the A3000 wait for the desktop and close any menus first.
 3. Let the installation finish and the Presto restart. Launch *Elite* if needed. On the A3000 choose **Classic**, **Explorer**, **Trader** or **Mercenary** in the Agent panel. Classic is the pilot used in the [flight tests](docs/a3000-dev/README.md#how-much-better-did-classic-get).
 
-The file contains a pilot for each of the three Acorn computers. Installing it replaces all three pilots. The C64 and Spectrum ignore it. Normal firmware updates preserve the installed plugin, saves and Wi-Fi settings. B68.5 checks the destination and fuel before launch and switches off automatic fast-forward during Game Over.
+The file contains a pilot for each of the three Acorn computers. Installing it replaces all three pilots. The C64 and Spectrum ignore it. Normal firmware updates preserve the installed plugin, saves and Wi-Fi settings. The BBC pilots wait for a confirmed commander load before trading or saving. The A3000 pilot adds PilotLog support.
 
 <details>
 <summary>What does the Agent panel show?</summary>
@@ -252,9 +254,9 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 
 The A3000's ARM2 processor and the two Arm cores on the Presto understand different instructions. The emulator remembers decoded instructions and translates frequently used sequences into code the Presto can run directly. If a program writes over its own instructions, the emulator discards the old translation.
 
-One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and disc image. In v0.9.13 the A3000 build is called R47c-FS2. It keeps the display steady during settings changes, speeds up repeat disc saves and improves sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
+One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and disc image. In v0.9.14 the A3000 build is called R50a. It keeps the display steady during settings changes, speeds up repeat disc saves and improves sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
 
-[Read how the emulator works](docs/a3000-dev/README.md) · [Compare desktop tests](docs/a3000-r40-desktop.md) · [Check the tested builds](docs/releases/v0.9.13.md)
+[Read how the emulator works](docs/a3000-dev/README.md) · [Compare desktop tests](docs/a3000-r40-desktop.md) · [Check the tested builds](docs/releases/v0.9.14.md)
 
 ## Build on a Raspberry Pi or Linux computer
 
@@ -263,7 +265,7 @@ This section is for developers who want to compile the software. If you're using
 Start in the extracted release source folder, or clone this version first.
 
 ```sh
-git clone --branch v0.9.13 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.14 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
@@ -288,7 +290,7 @@ for options and an explanation of the legacy build entry points.
 
 We retain the Git history, source notices and licences from [8bitkick's BBC Micro and Master project](https://github.com/8bitkick/rp2350-bbc-micro). The Model B uses Chris Evans' beebjit and the Master uses Kieran Connell's kc-beeb. The C64 uses FRANK C64 and Frodo, and the Spectrum uses chips. See the [credits](CREDITS.md), [contribution guide](CONTRIBUTING.md) and [original README](UPSTREAM-README.md).
 
-The v0.9.13 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.13.md) describe the tests, known limits and checksums.
+The v0.9.14 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.14.md) describe the tests, known limits and checksums.
 
 <details>
 <summary>Earlier releases and changes</summary>

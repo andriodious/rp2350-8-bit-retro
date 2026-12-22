@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <stdint.h>
 #include <stdbool.h>
 void presto_bluetooth_start(void);
 void presto_bluetooth_json(char *out, size_t size);
@@ -25,7 +26,21 @@ typedef struct {
     char address[18], pin[7];
     bool remembered, scanning, capturing, connected, connecting, reconnect;
     unsigned devices, captured_usage, reports;
+#if BT_MOUSE_BLE
+    bool ble,saving,save_error;
+    unsigned error;
+#endif
 } bluetooth_setup_state_t;
-typedef struct { char address[18], name[40]; } bluetooth_setup_device_t;
+typedef struct { char address[18], name[40];
+    uint32_t scan_id;
+    uint8_t route; // 0 public LE, 1 random LE, 2 Classic
+#if BT_MOUSE_BLE
+    bool ble;
+#endif
+} bluetooth_setup_device_t;
+#if BT_MOUSE_CLASSIC
+const char *presto_mouse_boot_status(void);
+void presto_mouse_setup_state(bluetooth_setup_state_t *out);
+#endif
 void presto_bluetooth_setup_state(bool keyboard, bluetooth_setup_state_t *out);
 bool presto_bluetooth_setup_device(bool keyboard, unsigned index, bluetooth_setup_device_t *out);

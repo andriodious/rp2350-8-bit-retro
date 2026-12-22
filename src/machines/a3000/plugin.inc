@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "app.h"
 #include "a3000_plugin.h"
+#ifdef A3000_LIVE_LOG
+#include "pl_live.h"
+#endif
 static bool arc_read_byte(uint32_t addr,uint8_t *out){
     if(!out || addr>=0x02000000u || machine.overlay)return false;
     unsigned shift=machine.shift;
@@ -42,7 +45,10 @@ static struct a3000_io plugin_io={
     .base={.version=MACHINE_HOOK_VERSION,.model=MACHINE_MODEL_A3000,
            .mos=311,.ram_size=RAM_SIZE,.key=arc_plugin_key},
     .size=sizeof(struct a3000_io),.read_byte=arc_read_byte, .mouse=arc_mouse,.button=arc_plugin_button,.save_window=save_window,
-    .audio_mute_ms=arc_audio_mute_ms,.note=arc_note
+    .audio_mute_ms=arc_audio_mute_ms,.note=arc_note,
+#ifdef A3000_PILOTLOG
+    .pilotlog_fresh=pilotlog_boot_fresh,
+#endif
 };
 // A turbo request expires at the next guest frame unless renewed.
 static bool arc_boost;
@@ -56,6 +62,11 @@ static void __attribute__((noinline,section(".flashdata.arc_plugin"))) plugin_fr
     bool running=app_active();
     if(mute_duration_us)plugin_audio_poll(running,time_us_32());
     if(!running)return;
+#ifdef A3000_SD_PROMPT
+    // Both paced and turbo dispatch paths come through this gate. Leave
+    // arc_boost cleared and never resubmit an already accepted Save.
+    if(sd_pilot_waiting())return;
+#endif
     plugin_io.x=pointer_x(&machine)+109;
     plugin_io.y=pointer_y(&machine);
     plugin_io.mode13=machine.vid[56]==0xe000007c;
@@ -67,7 +78,13 @@ static void __attribute__((noinline,section(".flashdata.arc_plugin"))) plugin_fr
     plugin_io.pc=cpu.r[15];
     plugin_io.psr=cpu.psr;
     unsigned start=time_us_32();
+#ifdef A3000_LIVE_LOG
+    plugin_io.local_files=pl_live_frame(true);
+#endif
     app_frame(&plugin_io.base);
+#ifdef A3000_LIVE_LOG
+    plugin_io.local_files=pl_live_frame(false);
+#endif
     plugin_us+=time_us_32()-start;
     plugin_calls++;
 }

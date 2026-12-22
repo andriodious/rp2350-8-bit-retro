@@ -2,6 +2,9 @@
 // Core 0, between guest slices. FileCore writes only to the selected PSRAM
 // bank. A checkpoint replaces the SD image after a byte-for-byte readback.
 #include "sd_persist.h"
+#ifdef A3000_LIVE_LOG
+#include "pl_live.h"
+#endif
 enum { ADF_BYTES=819200 };
 static uint8_t block[1024] __attribute__((aligned(4)));
 static unsigned saved_writes,seen,commits;
@@ -128,6 +131,9 @@ static bool checkpoint(void){
     if(delta)arc_sd_stats[7]++;
     source_hash=h;return true;
 }
+#ifdef A3000_SD_PROMPT
+#include "sd_request.inc"
+#endif
 static void attach_adf(const char *name){
     snprintf(mounted,76,"%s",name);
     reusable=false;memset(dirty_chunks,0,sizeof dirty_chunks);
@@ -137,6 +143,9 @@ static void attach_adf(const char *name){
 bool sd_persist_sync(void){
     if(busy||drive_saving())return false;
     if(drive_writes==saved_writes)return true;
+#ifdef A3000_LIVE_LOG
+    if(!pl_live_sync())return false;
+#endif
     busy=true;
     sd_stage=0;sd_begin=(unsigned)time_us_64();
     // Only core 0 writes turbo_audio. Fade and drain on core 1 while
@@ -144,7 +153,13 @@ bool sd_persist_sync(void){
 #ifdef ADF_PAUSE_PCM
     bool prior_audio_gate=atomic_exchange(&turbo_audio,true);
 #endif
+#ifdef A3000_SD_PROMPT
+    // Check only when there is a complete guest write to persist.
+    bool ok=sd_can_write() && checkpoint();
+    if(!ok && request==SD_PROMPT_IDLE)sd_save_error();
+#else
     bool ok=checkpoint();
+#endif
 #ifdef ADF_PAUSE_PCM
     atomic_store(&turbo_audio,prior_audio_gate);
 #endif
@@ -157,6 +172,9 @@ bool sd_persist_sync(void){
 bool sd_persist_pending(void){return busy||failed||saved_writes!=drive_writes;}
 void sd_persist_frame(void){
     if(saved_writes==drive_writes||busy)return;
+#ifdef A3000_SD_PROMPT
+    if(request!=SD_PROMPT_IDLE || sd_request_held())return;
+#endif
     uint64_t now=time_us_64();
     if(seen!=drive_writes){seen=drive_writes;changed_at=now;}
     if(now-changed_at>=1000000 && now>=retry_at)sd_persist_sync();
@@ -164,5 +182,17 @@ void sd_persist_frame(void){
 void sd_persist_json(char *out,uint32_t n){
     snprintf(out,n,",\"sd_save\":{\"enabled\":%s,\"pending\":%s,\"error\":%s,\"commits\":%u}",
         drive_writable()?"true":"false",saved_writes!=drive_writes?"true":"false",
+#ifdef A3000_SD_PROMPT
+        sd_request_held()?"\"Save in RAM only. Press BOOT to retry.\"":
+        request!=SD_PROMPT_IDLE?"\"Save paused. Check SD card on Presto.\"":
+#endif
         failed?"\"ADF save failed. Keep the card inserted and retry.\"":"null",commits);
+#ifdef A3000_PILOTLOG
+    size_t used=n?strlen(out):0;
+    if(used+34<n)snprintf(out+used,n-used,",\"pilotlog_boot\":\"%s\"",pl_status_name());
+#endif
+#ifdef A3000_LIVE_LOG
+    size_t pos=n?strlen(out):0;
+    if(pos+36<n)snprintf(out+pos,n-pos,",\"pilotlog_live\":\"%s\"",pl_live_status());
+#endif
 }

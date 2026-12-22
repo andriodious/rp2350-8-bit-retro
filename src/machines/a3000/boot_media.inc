@@ -14,7 +14,22 @@ static bool boot_rom_valid(unsigned size,unsigned crc){
 // FatFs resolves the preferred filename case-insensitively. The SD browser
 // filters hidden entries and sizes. insert_sd validates the E-format header.
 static void boot_floppy(void){
+#ifdef A3000_PILOTLOG
+    for(;;){
+        if(insert_media("ELITE.ADF",true))return;
+#ifdef A3000_SD_PROMPT
+        if(!sd_request_setup()){
+            if(sd_setup_approved())return;
+            break;
+        }
+        if(!sd_boot_dialog())return; // Cancel boots to the desktop with no disc.
+#else
+        break;
+#endif
+    }
+#else
     if(insert_sd("ELITE.ADF"))return;
+#endif
     void *dir=board_sd_discs_begin();
     if(!dir)return;
     char name[76];

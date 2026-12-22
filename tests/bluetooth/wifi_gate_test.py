@@ -24,6 +24,9 @@ static void presto_preferences_save(void){}
 #define BT_KEYBOARD_DISCOVERY 1
 static void keyboard_discovery_frame(void){}
 static bool keyboard_discovery_busy(void){return keyboard_busy;}
+static bool keyboard_choosing,joy_choice;
+static bool keyboard_discovery_choosing(void){return keyboard_choosing;}
+static bool joy_choosing(void){return joy_choice;}
 static uint32_t retry_at=3000,now;
 static bool wifi,configured=true;
 #define BT_KEYBOARD_CLASSIC 1
@@ -63,7 +66,9 @@ int main(void){
  scanning=true;now=100000;bluetooth_frame(true);assert(!keyboard_allowed&&attempts==1);
  scanning=false;connecting=true;bluetooth_frame(true);assert(!keyboard_allowed&&attempts==1);
  connecting=false;keyboard_busy=true;bluetooth_frame(true);assert(!keyboard_allowed&&attempts==1);
- keyboard_busy=false;host_busy=true;bluetooth_frame(true);assert(attempts==1);
+ keyboard_busy=false;keyboard_choosing=true;bluetooth_frame(true);assert(!keyboard_allowed&&attempts==1);
+ keyboard_choosing=false;joy_choice=true;bluetooth_frame(true);assert(!keyboard_allowed&&attempts==1);
+ joy_choice=false;host_busy=true;bluetooth_frame(true);assert(attempts==1);
  host_busy=false;bluetooth_frame(true);assert(attempts==2);
  reconnect=false;now=200000;bluetooth_frame(true);assert(attempts==2);
  // No credentials: allow offline pairing/reconnection without a grace period.

@@ -104,6 +104,9 @@ static void text(uint32_t *fb, int x, int y, const char *s) {
             }
     }
 }
+// Allow 32 bytes
+// per labelled row, including the separator or final terminator.
+enum { DEVICE_TEXT_BYTES=3*32 };
 static void read_status(char *value, size_t size, char *line, size_t line_size) {
 #if BOARD_HAS_NET
     net_boot_status(value, size);
@@ -111,32 +114,44 @@ static void read_status(char *value, size_t size, char *line, size_t line_size) 
     snprintf(value, size, "UNAVAILABLE");
 #endif
 #if NIMBUS_TEST
-    #if BT_KEYBOARD_CLASSIC
-    snprintf(line, line_size, "JOYSTICK: %s\nKEYBOARD: %s", presto_bluetooth_boot_status(), presto_keyboard_boot_status());
+    const char *joystick=presto_bluetooth_boot_status();
 #else
-    snprintf(line, line_size, "JOYSTICK: %s", presto_bluetooth_boot_status());
+    const char *joystick="DISABLED IN BUILD";
 #endif
+#if NIMBUS_TEST && BT_KEYBOARD_CLASSIC
+    const char *keyboard=presto_keyboard_boot_status();
 #else
-    snprintf(line, line_size, "JOYSTICK: DISABLED IN BUILD");
+    const char *keyboard="UNAVAILABLE";
 #endif
+#if NIMBUS_TEST && BT_MOUSE_CLASSIC
+    const char *mouse=presto_mouse_boot_status();
+#else
+    const char *mouse="UNAVAILABLE";
+#endif
+    snprintf(line,line_size,"JOYSTICK: %s\nKEYBOARD: %s\nMOUSE   : %s",
+             boot_device_label(joystick),boot_device_label(keyboard),boot_device_label(mouse));
+}
+static void device_rows(uint32_t *fb,int y,const char *labels) {
+    for(unsigned i=0;i<3;i++,y+=13){
+        char row[40];
+        size_t n=strcspn(labels,"\n");
+        if(n>=sizeof row)break;
+        memcpy(row,labels,n);row[n]=0;
+        text_ink=boot_status_ink(true,row,false);
+        text(fb,20,y,row);
+        if(!labels[n])break;
+        labels+=n+1;
+    }
+    text_ink=7;
 }
 #if !MACHINE_A3000
 static void status(uint32_t *fb, const char *value, const char *line, bool online) {
-    // Only rewrite status rows; the logo and build text stay stable.
-    for (int y = 110; y < 180; y++) memset(fb + y * BOARD_DISPLAY_ROW_WORDS, 0, ROW_BYTES - 4);
+    // The third device row ends at 187. Leave the web address at 196 intact.
+    for (int y = 110; y < 188; y++) memset(fb + y * BOARD_DISPLAY_ROW_WORDS, 0, ROW_BYTES - 4);
     text(fb, 20, 114, "DHCP IP ADDRESS");
     text_ink=boot_status_ink(false,value,online);
     text(fb, 20, 127, value);
-    const char *second = strchr(line, '\n');
-    char first[64];
-    snprintf(first, sizeof first, "%.*s", second ? (int)(second-line) : (int)strlen(line), line);
-    text_ink=boot_status_ink(true,first,false);
-    text(fb, 20, 155, first);
-    if(second){
-        text_ink=boot_status_ink(true,second+1,false);
-        text(fb, 20, 168, second+1);
-    }
-    text_ink=7;
+    device_rows(fb,155,line);
 }
 static void retire_display_table(void) {
     uint32_t frame = board_display_frames();
@@ -204,7 +219,7 @@ void boot_banner_show(void) {
     text(fb, 20, 86, __DATE__ " " __TIME__);
     text(fb, 20, 196, "WEB: 8BITRETRO.LOCAL");
     text(fb, 20, 216, "STARTING EMULATOR...");
-    char value[48], line[64], last_value[48], last_line[64];
+    char value[48], line[DEVICE_TEXT_BYTES], last_value[48], last_line[DEVICE_TEXT_BYTES];
     read_status(value, sizeof value, line, sizeof line);
     bool online=false;
 #if BOARD_HAS_NET
@@ -474,20 +489,18 @@ static void status_draw(unsigned buffer) {
     snprintf(line,sizeof line,"MACHINE: %s",machine_name());text(fb,20,33,line);
     text(fb,20,52,"IMAGE " RETRO_IMAGE_ID);
     // The paused status page has its own compact layout; startup reserves space for the logo.
-    char value[48],joystick[64];read_status(value,sizeof value,joystick,sizeof joystick);
+    char value[48],devices[DEVICE_TEXT_BYTES];read_status(value,sizeof value,devices,sizeof devices);
     text(fb,20,76,"DHCP IP ADDRESS");text(fb,20,89,value);
-    const char *keyboard=strchr(joystick,'\n');
-    snprintf(line,sizeof line,"%.*s",keyboard?(int)(keyboard-joystick):(int)strlen(joystick),joystick);
-    text_ink=boot_status_ink(true,line,false);
-    text(fb,20,115,line);
-    if(keyboard){
-        text_ink=boot_status_ink(true,keyboard+1,false);
-        text(fb,20,134,keyboard+1);
-    }
-    text_ink=7;
+    device_rows(fb,107,devices);
 #if NIMBUS_TEST && BT_KEYBOARD_CLASSIC
+#if BT_MOUSE_CLASSIC
+    ui_button(fb,8,147,148,23,"JOYSTICK",setup_focus==0?3:0);
+    ui_button(fb,166,147,148,23,"KEYBOARD",setup_focus==1?3:0);
+    ui_button(fb,324,147,148,23,"MOUSE",setup_focus==2?3:0);
+#else
     ui_button(fb,12,147,222,23,"JOYSTICK SETUP",setup_focus==0?3:0);
     ui_button(fb,246,147,222,23,"KEYBOARD SETUP",setup_focus==1?3:0);
+#endif
 #endif
     box(fb,12,175,456,30,0,7);centred_text(fb,180,"8BITRETRO.LOCAL",false);centred_text(fb,195,load_error?load_error:"EMULATION PAUSED",false);
 }
@@ -594,6 +607,12 @@ static bool status_open(void) {
 }
 #endif
 
+#ifdef A3000_SD_PROMPT
+#include "sd_request.h"
+void boot_status_interrupt(void){
+    if(status_visible)status_close();
+}
+#endif
 void boot_status_frame(void) {
 #if BOOT_STATUS_TRIAL
     static bool gpio_ready;
@@ -613,6 +632,12 @@ void boot_status_frame(void) {
     uint32_t frame = board_display_frames();
 #if MACHINE_A3000
     if(menu_edge){menu_edge=false;pending_toggle=true;}
+#ifdef A3000_SD_PROMPT
+    if(pending_toggle && !status_visible && sd_request_held() && sd_request_reopen()){
+        pending_toggle=false;
+        return;
+    }
+#endif
 #endif
     // Allow the previous scanout table/buffer to retire without blocking audio.
     if ((uint32_t)(frame - status_frame) < 2) return;
@@ -642,7 +667,11 @@ void boot_status_frame(void) {
         else setup_frame(tap,touched,tx,ty,now);
     }
     else if(status_visible&&!chooser&&!machine_chooser&&tap&&ty>=147&&ty<170) {
+#if BT_MOUSE_CLASSIC
+        setup_open(tx>=324?2:tx>=166?1:0);
+#else
         setup_open(tx>=246);
+#endif
     }
 #endif
     else if(status_visible&&touched) {
@@ -768,9 +797,15 @@ void boot_status_frame(void) {
         unsigned directions=0;bool fire=false;joystick_state(&directions,&fire);
         if(!fire)setup_fire_armed=true;
         int direction=(directions&1)?-1:(directions&2)?1:0;
-        if(direction&&direction!=setup_direction){setup_focus=direction>0?1:0;chooser_dirty=true;}
+        if(direction&&direction!=setup_direction){
+#if BT_MOUSE_CLASSIC
+            setup_focus=(setup_focus+(direction>0?1:2))%3;
+#else
+            setup_focus=direction>0?1:0;
+#endif
+            chooser_dirty=true;}
         setup_direction=direction;
-        if(fire&&setup_fire_armed){setup_fire_armed=false;setup_open(setup_focus==1);}
+        if(fire&&setup_fire_armed){setup_fire_armed=false;setup_open(setup_focus);}
     }
 #endif
     if (status_visible && (chooser_dirty || (!chooser && (uint32_t)(now - status_updated_ms) >= 1000))) {
