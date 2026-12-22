@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="396" viewBox="0 0 960 396" role="img" aria-labelledby="title desc">
+<title id="title">BBC Model B   /   Time spent busy on core 1</title>
+<desc id="desc">Mean core 1 load in three settled runs on each build. Lower means more spare time.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="394" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">BBC Model B   /   Time spent busy on core 1</text>
+<rect x="252" y="67" width="17" height="17" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="279" y="82" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Debug 2</text>
+<rect x="595" y="67" width="17" height="17" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="622" y="82" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Debug 3 · BBC P4</text>
+<text x="30" y="135" font-size="21" fill="#152129" text-anchor="start" font-weight="600">Solid Elite</text>
+<rect x="251" y="103" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="103" width="249.38" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="510.38" y="121" font-size="19" fill="#275695" text-anchor="start" font-weight="700">14.00%</text>
+<rect x="251" y="131" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="131" width="231.56" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="492.56" y="149" font-size="19" fill="#006962" text-anchor="start" font-weight="700">13.00%</text>
+<text x="30" y="213" font-size="21" fill="#152129" text-anchor="start" font-weight="600">Lander · option 3</text>
+<rect x="251" y="181" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="181" width="520.66" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="781.66" y="199" font-size="19" fill="#275695" text-anchor="start" font-weight="700">29.23%</text>
+<rect x="251" y="209" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="209" width="329.18" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="590.17" y="227" font-size="19" fill="#006962" text-anchor="start" font-weight="700">18.48%</text>
+<text x="30" y="291" font-size="21" fill="#152129" text-anchor="start" font-weight="600">Lander · option 4</text>
+<rect x="251" y="259" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="259" width="518.34" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="779.34" y="277" font-size="19" fill="#275695" text-anchor="start" font-weight="700">29.10%</text>
+<rect x="251" y="287" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="287" width="345.38" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="606.38" y="305" font-size="19" fill="#006962" text-anchor="start" font-weight="700">19.39%</text>
+<text x="30" y="373" font-size="18" fill="#43545e" text-anchor="start" font-weight="400">Presto at 250 MHz   /   Normal speed, muted   /   31 samples per run   /   Lower is better</text>
+</g></svg>

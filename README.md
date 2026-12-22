@@ -1,6 +1,10 @@
 # RP2350 8-bit Retro
 
-Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC Micro Model B, BBC Master 128, Commodore 64, ZX Spectrum 48K or Acorn Archimedes A3000. Pick a computer on the touchscreen and the Presto remembers it next time you switch on.
+Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC Micro Model B, BBC Master 128, Commodore 64, ZX Spectrum or Acorn Archimedes A3000. Pick a computer on the touchscreen and the Presto remembers it next time you switch on.
+
+**New in v0.9.15 · [Writable A3000 hard disc images](#a3000-sd-card)**
+
+Save a file in RISC OS and open it again on drive 4 after a restart. The floppy drive still works alongside it. [See the reboot test](docs/a3000-dev/README.md#a-hard-disc-for-six-characters) · [BBC results](#bbc-micro-and-master) · [Spectrum 128K paging](#spectrum-snapshots-and-turbo)
 
 The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It recreates one computer at a time, right down to the keyboard, display and sound. Once you've installed the software, all you need for a first play on the BBC Master is USB power. The games run on the Presto itself.
 
@@ -23,6 +27,7 @@ The firmware is the software that stays on the board. It includes an **emulator*
 | Play a built-in game | A Presto, a USB data cable and a computer to copy the firmware across once |
 | Load your own games | A microSD memory card with [files for the computer you choose](#machines-and-features), or the optional [web controls](#web-keyboards) on supported machines |
 | Start the A3000 desktop | A microSD card and your own [RISC OS 3.11 ROM image](#a3000-sd-card) |
+| Use a hard disc on the A3000 | The A3000 ROM and a working copy of a [FileCore hard disc image](docs/acorn-a3000.md#using-a-hard-disc-image) |
 | Watch a computer pilot fly *Elite* | The game and the separate [Elite Agent plugin](#elite-and-the-optional-three-machine-agent). You can play by hand without the plugin. |
 
 ## Install and use
@@ -65,19 +70,23 @@ The four 8-bit machines show the software version and controller status for abou
 
 The A3000 is the 32-bit member of the family. It boots into **RISC OS**, Acorn's mouse-driven desktop. You can open the Apps folder, draw in `!Draw`, or open a floppy disc and launch a game. The exclamation mark really is part of the application name.
 
-**New in v0.9.15** · The A3000 can read and write a compatible `HD4.IMG` on the microSD card. With drive 4 mounted, the recognised `ELITE.ADF` still launches automatically, with or without the optional pilot. To start at the desktop instead, keep the Elite disc under another name. Back up both images before testing writes.
+| Open a directory on drive 4 | Run `!2DWaves` from the hard disc |
+|:---:|:---:|
+| ![The RISC OS Demos directory with HardDisk4 and floppy drive 0 side by side](docs/a3000-dev/assets/hd4-demos.png) | ![Colour waves from the first application in Demos running on Presto](docs/a3000-dev/assets/hd4-waves.png) |
 
-![RISC OS 3.11 desktop with the Apps window open and the Apps icon at the bottom left](docs/images/a3000-desktop.png)
+*Presto captures from the development tests. The applications shown came from the test disc. Supply your own ROM and media.*
 
 **[Developer blog · How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md)**
 
 What does it take to squeeze a desktop computer into a four-inch touchscreen? Follow the first boot, a flight over the hills in *Star Fighter 3000* and the *Elite* pilot who learnt to brake before hitting the ship in front.
 
+**[22 December · A hard disc for six characters](docs/a3000-dev/README.md#a-hard-disc-for-six-characters)** · How a board with 8 MiB of external RAM handles a 488.74 MiB image, why the floppy moved and what survived a reboot.
+
 **[22 December · Two Jamesons on one floppy](docs/a3000-dev/README.md#two-jamesons-on-one-floppy)** · See how a saved commander and a flight log stay together, why a missing J mattered and [what slowed the Acorn down at the station](docs/a3000-dev/README.md#why-did-the-acorn-slow-down-at-the-station).
 
 ### A3000 SD card
 
-The A3000 kept its operating system in read-only memory (ROM). A **ROM image** is a file containing a copy of that memory. An **ADF** is the equivalent of a floppy disc. Put the files at the top level of the microSD card, outside any folders. Neither file below comes with the download.
+The A3000 kept its operating system in read-only memory (ROM). A **ROM image** is a file containing a copy of that memory. An **ADF** is the equivalent of a floppy disc. Put the files at the top level of the microSD card, outside any folders. Supply your own files. Only the ROM is required for the desktop.
 
 The codes marked CRC32 and SHA-256 are checksums. They let you check that your files match the ones we tested.
 
@@ -85,9 +94,13 @@ The codes marked CRC32 and SHA-256 are checksums. They let you check that your f
 |---|---|---|
 | `RISCOS.ROM` | Required to boot the A3000. Use one merged 2 MiB RISC OS 3.11 image, CRC32 `54c0c963`. | [RISC OS Classic ROMs](https://www.riscos.com/shop/products/101/index.htm) lists 3.11 in its collection for emulators. Check the extracted image against the CRC before renaming it. |
 | `ELITE.ADF` | Required for Archimedes Elite and its Agent. The desktop can boot without it. | On [Ian Bell’s Archimedes Elite page](http://www.elitehomepage.org/arc/index.htm) choose **Emulable Arc Elite** (`b5052420.zip`). Extract the 800 KiB `ELITE.ADF` from the ZIP. The SparkFS download is a different package. |
-| `HD4.IMG` | Optional RISC OS hard disk on drive 4. | Use your own compatible raw FileCore image with 512-byte sectors. Keep a backup. |
+| `HD4.IMG` | Optional writable hard disc on drive 4. | Use an existing raw FileCore image with 512-byte sectors, up to 512 MiB. [Setup and recovery](docs/acorn-a3000.md#using-a-hard-disc-image) |
 
-Keep a backup and use a writable copy on the card. Saving a game changes the file. **Keep your existing disc when upgrading** if it contains your saved commander. Use media you have permission to use.
+**To use drive 4**, put a working copy of `HD4.IMG` beside `RISCOS.ROM`. Open the hard disc icon at the bottom left of the desktop. In `!Edit`, type a few words, press **F3**, name the file and drag the file icon into a folder on the hard disc. [Follow the illustrated write test](docs/acorn-a3000.md#using-a-hard-disc-image).
+
+**To start at the desktop**, leave `ELITE.ADF` off the card or rename that floppy image. With its usual name, a recognised `ELITE.ADF` starts automatically even with drive 4 mounted. This works with or without Elite Agent. Your commander and PilotLog stay on the floppy.
+
+Back up both images before use. Let writes finish before removing the card or switching off. **Keep your existing disc when upgrading** if it contains your saved commander. Use media you have permission to use.
 
 <details>
 <summary>Check a fresh Elite disc image</summary>
@@ -149,11 +162,29 @@ Choose the machine first. The card browser lists the file types it understands. 
 | BBC Master 128 | BBC disc images from the card or web panel | Analogue joystick, fire button or keyboard mappings |
 | Commodore 64 PAL | D64/D81 discs, T64/P00 programs and supported CRT cartridges | Joystick port 1 or 2, or keyboard mappings |
 | ZX Spectrum 48K / 128K paging | SNA/Z80 snapshots and TAP/TZX tapes | Kempston joystick or keyboard mappings |
-| Archimedes A3000 | RISC OS 3.11 ROM and writable 800 KiB E-format ADF discs from the card | Touch pointer, web mouse and keyboard, Bluetooth controls |
+| Archimedes A3000 | RISC OS 3.11 ROM, writable 800 KiB E-format ADF floppies and an optional [writable hard disc](#a3000-sd-card) | Touch pointer, web mouse and keyboard, Bluetooth controls |
+
+A **Bluetooth Low Energy mouse** or the web mouse controls work on all five machines. The BBCs see an AMX mouse, the C64 a 1351 on port 1 and the A3000 a three-button desktop mouse. On the Spectrum, movement and fire act as a Kempston joystick. Choose software that supports the corresponding device.
 
 - **BBC games.** Save within the game before asking the Presto to write a built-in disc back to permanent memory. [Built-in disc saves](docs/flash-save.md) · [Saving to microSD](docs/master-sd-saving.md)
 - **Commodore 64.** For the supplied *Elite*, answer **N** when asked to use its fastloader. [T64 archives](docs/c64-t64.md) are read-only. You can load P00 files and eject standard 8 or 16 KiB and EasyFlash cartridges. EasyFlash saving is unsupported. [Cartridge and P00 guide](docs/c64-cartridge-p00.md)
-- **Spectrum.** Elite starts in 48K mode. Supported 128K SNA and Z80 snapshots switch memory paging automatically. Reset retains the selected model. Reload the 48K Elite snapshot to return to 48K. Both ROM slots use OpenSE, so some 128K titles and tape formats remain unsupported.
+- **Spectrum.** Start in 48K with *Elite*, or load a [supported 128K snapshot](#spectrum-snapshots-and-turbo).
+
+### BBC Micro and Master
+
+In v0.9.15 the Model B can send a complete row of VideoNuLA pixels to the display in packed form when the palette allows it. The Master has a different shortcut. If four groups of eight pixels match, it converts the pattern once and reuses it.
+
+| BBC Model B · *Lander* option 3 | BBC Master · *Solid Elite* |
+|:---:|:---:|
+| ![The purple craft above the landing pad on a Presto running Lander](docs/images/beeb-lander3.png) | ![Planet data on a Presto running Solid Elite on the Master](docs/images/master-inorle.png) |
+
+The Model B was already running *Lander* at about 99% speed. The gain shows up in how much time the second processor core has to spare. In option 3 its workload fell from **29.23% to 18.48%**. In both colour modes the stationary scene matched the earlier build pixel for pixel.
+
+![Model B core 1 load before and after BBC P4. Solid Elite fell from 14% to 13%, Lander option 3 from 29.23% to 18.48% and option 4 from 29.10% to 19.39%.](docs/images/beeb-core.svg)
+
+On the **Master**, *Solid Elite* held **100%** throughout a minute of normal flight, with average core loads of 40.6% and 31.9%. We have no matching earlier Master flight for comparison.
+
+*Presto development runs at 250 MHz with sound muted. The graph uses one settled 30-second sample window per game and build. Loading and Turbo are excluded.*
 
 ### VideoNuLA on the BBC Model B
 
@@ -166,6 +197,22 @@ VideoNuLA is a colour expansion for the BBC Micro. The emulator supports its ext
 ![Lander gameplay using the Archimedes-colour palette, option 4](docs/images/lander-videonula-archimedes.png)
 
 *Images from a computer replay of the emulator. Both colour modes were also checked on a Presto. Other VideoNuLA hardware features are outside this implementation.*
+
+### Spectrum snapshots and Turbo
+
+Load a supported **128K SNA or Z80 snapshot** and the Spectrum switches memory banks as the program requests them. Reset keeps the selected model. Reload the supplied *Elite* snapshot to return to 48K. Both ROM slots use OpenSE, so compatibility with 128K software is partial.
+
+| Screen bank 5 | Shadow screen bank 7 | Back in 48K · *Manic Miner* |
+|:---:|:---:|:---:|
+| ![Cyan 5 on the normal screen](docs/images/spectrum-bank5.png) | ![Yellow 7 on the shadow screen](docs/images/spectrum-bank7.png) | ![Central Cavern after loading all six TZX blocks](docs/images/spectrum-cavern.png) |
+
+The test program alternates a cyan **5** and a yellow **7**. Each digit lives in a different bank, so you can see the screen switch. The ordinary tape test was rather more entertaining. *Manic Miner* loaded all six TZX blocks and ran at **99.47%** in Central Cavern over 18 seconds.
+
+![Spectrum P3 and P4 on Presto. Elite and BASIC remain close to 100%. Turbo drops from 203.10% to 185.23% in Elite and from 221.81% to 201.77% in BASIC.](docs/images/spectrum-speed.svg)
+
+With P4, *Elite*, BASIC and the paging test all returned from Turbo without a timeout. The web status page responded within 0.53 seconds in each test. **Turbo itself is slower** than on P3. Normal play changed by less than a tenth of a percentage point.
+
+*Presto development runs at 250 MHz with sound muted. Each bar averages about 30 seconds. The paging test checks bank switching. Individual captures can't show whether the panel flickers.*
 
 ### Touchscreen and BOOT controls
 
@@ -265,7 +312,7 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 
 The A3000's ARM2 processor and the two Arm cores on the Presto understand different instructions. The emulator remembers decoded instructions and translates frequently used sequences into code the Presto can run directly. If a program writes over its own instructions, the emulator discards the old translation.
 
-One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and disc image. In v0.9.15 the A3000 build is called R52a-HD2. It speeds up the calculations that draw the edges of objects in *Elite*. Earlier changes keep the display steady during settings changes, speed up repeat disc saves and improve sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
+One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and floppy image. The hard disc stays on microSD. The emulator reads it in chunks of up to 512 bytes and [logs changes before writing them](docs/a3000-dev/README.md#what-if-i-pull-the-plug). In v0.9.15 the A3000 build is called R52a-HD2. It speeds up the calculations that draw the edges of objects in *Elite*. Earlier changes keep the display steady during settings changes, speed up repeat disc saves and improve sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
 
 [Read how the emulator works](docs/a3000-dev/README.md) · [Compare desktop tests](docs/a3000-r40-desktop.md) · [Check the tested builds](docs/releases/v0.9.15.md)
 
@@ -306,6 +353,10 @@ The v0.9.15 download is the five-machine build tested on Presto hardware. Rebuil
 <details>
 <summary>Earlier releases and changes</summary>
 
+[v0.9.14](docs/releases/v0.9.14.md) added A3000 Bluetooth mouse support and PilotLog, with extra checks when loading a BBC commander.
+
+[v0.9.13](docs/releases/v0.9.13.md) brought the Christmas A3000 update with faster floppy saves and recovery prompts.
+
 Version **v0.9.12** added the Acorn Archimedes A3000 as the fifth machine. [First A3000 release](docs/releases/v0.9.12.md)
 
 Version **v0.9.11** frees about 6 KiB of SRAM on each BBC machine and 1 KiB each on C64 and Spectrum before runtime allocations. It also verifies BBC save imports and reduces profiling overhead. The [release notes](docs/releases/v0.9.11.md) list the four image IDs and link to matching source and symbols. If you installed RC1, you already have this firmware.
@@ -341,8 +392,7 @@ Version **v0.6.0** adds Classic Bluetooth keyboards alongside Nimbus, saved per-
 Version **v0.5.0** adds the ZX Spectrum 48K, verified at 50 fps with Elite, with
 beeper audio, a grey-key web keyboard on a black rainbow-striped case, and
 Kempston controls. Reset returns to BASIC; Restart Elite loads the built-in snapshot.
-Elite, Manic Miner TZX and YU_SKOOL TAP have been tested on hardware. This is a
-48K machine; 128K snapshots and every possible TZX encoding are not supported.
+Elite, Manic Miner TZX and YU_SKOOL TAP have been tested on hardware. That first release was 48K only. [v0.9.15 adds 128K snapshot paging](#spectrum-snapshots-and-turbo).
 
 Version v0.3.0 adds read-only C64 `.t64` loading from SD or web upload, with a program selector for multi-entry archives. See [T64 support and limitations](docs/c64-t64.md).
 

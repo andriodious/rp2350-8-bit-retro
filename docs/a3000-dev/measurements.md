@@ -1,8 +1,8 @@
 # A3000 bench notes
 
-[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions)
+[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions) · [Drive 4](#drive-4-and-the-ripples)
 
-These are the figures behind my graphs, from 16–22 December 2026. Codex was my main programmer and tester. The Presto sent timing and error counts over a USB cable to my MacBook. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.14 release notes](../releases/v0.9.14.md) for the published firmware. I label later experimental versions separately.
+These are the figures behind my graphs, from 16–22 December 2026. Codex was my main programmer and tester. The Presto sent timing and error counts over a USB cable to my MacBook. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.15 release notes](../releases/v0.9.15.md) for the published firmware. I label later experimental versions separately.
 
 **What the clocks measure**
 
@@ -290,6 +290,54 @@ I used eight matching ten-leg runs per policy to choose a threshold. The usual r
 | **Combined** | **192** | **19,806.54** | **34.90** | **213** | **20,091.82** | **38.16** |
 
 The usual route recorded 16 deaths and the detour 11. I divided total banked points by total game hours, including losses and reloads. The second pair went the other way. These results are exploratory. The subsequent B71b-log integration had its own 40 paired save checks across nine local runs with nine cold restarts. Its first confirmed hardware save on a replacement card went from 2,172 to 2,177 banked points. I kept that new card out of the earlier comparisons.
+
+## Drive 4 and the ripples
+
+[Back to the chapter](README.md#a-hard-disc-for-six-characters) · [Set up a working copy](../acorn-a3000.md#using-a-hard-disc-image)
+
+### What survived a restart
+
+| Stage | What I tested | What I saw |
+|---|---|---|
+| R52a on the Mac | A raw 512,483,328-byte image, 512-byte sectors, with a separate ADF | 11 entries in `ADFS::4.$` and seven in `Demos`. Drive 0 still listed its own files. Writes returned **Protected disc**. |
+| First writable build on Presto | Save `Hello` in `PrestoTest`, reopen, shorten, reboot and reopen | Only `HD1 OK` remained. Zero hard disc errors. |
+| Second debug run on Presto | Save `P2TRIAL.HELLO` with `PRESTO DISK TEST`, reopen, shorten, reboot and reopen | Only `HD2 OK` remained. The test file and directory were removed. The screenshots in the chapter come from this run. |
+| R52a-HD2 startup on the Mac | [Run the title test](../../tests/a3000/elite_boot.c) with drive 4 and four distinct floppy checksums, repeating one with writes enabled | Each run reached the title with 125 hard disc reads, no errors, no writes and no commander load. |
+| [RC2 on Presto](../releases/v0.9.15.md) | Start with drive 4 and Elite Agent | The release check covered startup with the pilot. The file replacement and reboot tests above used development firmware. |
+
+The text **HD2 OK** was my second test message. Both the earlier hardware test series and its repeat identified the emulator as R52a-HD1. The HD2 firmware change fixed startup with the extra drive. A successful restart after saving doesn't establish what happens if the card loses power during a write.
+
+The [image checks](../../src/machines/a3000/harddisc.inc) read the boot block at byte 3,072. The test file occupied 488.7421875 MiB. FileCore declared 512,482,816 bytes, one sector less than the file. The [transfer code](../../src/machines/a3000/adf_transfer.inc) limits access to the declared size. The [journal](../../src/machines/a3000/hd_journal.inc) takes 36 bytes for the header, 520 per sector and 4 for the final checksum. That gives 560 bytes for one sector or 1,080 for two, before filesystem allocation. A whole save can use several logs in succession.
+
+### One minute of !2DWaves
+
+I ran Auto on a Presto at 266 MHz with sound muted. I used the difference between the first and last counters in 31 USB readings, about two seconds apart. The graph groups five intervals per point. The full-run speed is 100 × ARM2 steps ÷ (8 × elapsed microseconds). This differs slightly from averaging the rounded speed readings. Each run counted 3,579 display frames and zero additional drive 4 reads, writes or errors.
+
+| Development build | Elapsed seconds | ARM2 steps | Speed | Frames per second |
+|---|---:|---:|---:|---:|
+| Debug 1 | 60.002657 | 294,150,400 | 61.28% | 59.65 |
+| Debug 2 | 60.004621 | 279,450,400 | 58.21% | 59.65 |
+| Debug 2 repeat | 60.004908 | 277,552,800 | 57.82% | 59.65 |
+
+| Speed by interval | 0–10 s | 10–20 s | 20–30 s | 30–40 s | 40–50 s | 50–60 s |
+|---|---:|---:|---:|---:|---:|---:|
+| Debug 1 | 61.61% | 61.43% | 61.28% | 61.11% | 61.01% | 61.23% |
+| Debug 2 | 59.25% | 58.45% | 58.15% | 57.84% | 57.66% | 57.93% |
+| Debug 2 repeat | 57.83% | 57.82% | 57.91% | 57.91% | 57.93% | 57.51% |
+
+Neither the cause of the slowdown nor the speed of this demo on the final UF2 follows from these three runs.
+
+### What the idle input check saved
+
+Codex replayed the same work in QEMU on the Mac, comparing R51b with R51c. The latter skipped input handling when there was no pending response, key, poll or movement. The simulated counts measure work on the model of the Cortex-M33. I computed each combined reduction from the sums of the counts.
+
+| Replay | R51b | R51c | Reduction |
+|---|---:|---:|---:|
+| *Star Fighter 3000*, ten sections | 743,524,838 | 736,371,693 | 0.962% |
+| *Elite*, 120 windows | 5,407,781,000 | 5,359,295,900 | 0.897% |
+| Subset in the last half-second before the docking chord | 464,802,950 | 462,460,200 | 0.504% |
+
+All ten *Star Fighter* sections and all 120 *Elite* windows took less work. The independent *Star Fighter* replay matched the earlier R49-M6 reference at 34 checkpoints over 4.16 billion guest steps. I haven't converted these savings into a forecast of the docking speed on a Presto.
 
 ## Try a check yourself
 

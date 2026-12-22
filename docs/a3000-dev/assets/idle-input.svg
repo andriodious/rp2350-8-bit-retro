@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="391" viewBox="0 0 960 391" role="img" aria-labelledby="title desc">
+<title id="title">Star Fighter 3000   /   Ten sections of the same demo</title>
+<desc id="desc">R51c used between 0.84% and 1.08% less simulated M33 work than R51b. The pooled saving was 0.96%.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="389" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Star Fighter 3000   /   Ten sections of the same demo</text>
+<text x="30" y="84" font-size="22" fill="#152129" text-anchor="start" font-weight="700">Reduction in simulated Cortex-M33 work from R51b to R51c</text>
+<path d="M99 312 L932 312" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="83" y="318" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">0.0%</text>
+<path d="M99 262.5 L932 262.5" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="83" y="268.5" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">0.3%</text>
+<path d="M99 213 L932 213" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="83" y="219" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">0.6%</text>
+<path d="M99 163.5 L932 163.5" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="83" y="169.5" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">0.9%</text>
+<path d="M99 114 L932 114" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="83" y="120" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">1.2%</text>
+<rect x="114" y="138.62075274489948" width="52" height="173.37924725510052" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="140" y="129.62" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">1.05%</text>
+<text x="140" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">1</text>
+<rect x="197" y="144.0044981920019" width="52" height="167.9955018079981" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="223" y="135" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">1.02%</text>
+<text x="223" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">2</text>
+<rect x="280" y="156.71452231639137" width="52" height="155.28547768360863" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="306" y="147.71" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">0.94%</text>
+<text x="306" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">3</text>
+<rect x="363" y="159.51776451687616" width="52" height="152.48223548312384" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="389" y="150.52" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">0.92%</text>
+<text x="389" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">4</text>
+<rect x="446" y="160.7809871965259" width="52" height="151.2190128034741" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="472" y="151.78" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">0.92%</text>
+<text x="472" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">5</text>
+<rect x="529" y="140.51220412353683" width="52" height="171.48779587646317" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="555" y="131.51" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">1.04%</text>
+<text x="555" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">6</text>
+<rect x="612" y="161.92536096993697" width="52" height="150.07463903006303" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="638" y="152.93" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">0.91%</text>
+<text x="638" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">7</text>
+<rect x="695" y="134.44671694175497" width="52" height="177.55328305824503" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="721" y="125.45" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">1.08%</text>
+<text x="721" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">8</text>
+<rect x="778" y="148.78319087046305" width="52" height="163.21680912953695" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="804" y="139.78" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">0.99%</text>
+<text x="804" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">9</text>
+<rect x="861" y="173.01822994943035" width="52" height="138.98177005056965" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="887" y="164.02" font-size="17" fill="#006962" text-anchor="middle" font-weight="700">0.84%</text>
+<text x="887" y="338" font-size="18" fill="#152129" text-anchor="middle" font-weight="400">10</text>
+<text x="30" y="371" font-size="18" fill="#43545e" text-anchor="start" font-weight="400">QEMU on the Mac   /   Sections 1–10   /   Combined saving 0.96%</text>
+</g></svg>

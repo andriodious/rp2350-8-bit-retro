@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="372" viewBox="0 0 960 372" role="img" aria-labelledby="title desc">
+<title id="title">HD4.IMG   /   Writing one sector</title>
+<desc id="desc">For one 512-byte sector, a 36-byte header, 520-byte record and 4-byte seal make a 560-byte log. The firmware checks the log before touching the hard disc image.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="370" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">HD4.IMG   /   Writing one sector</text>
+<text x="30" y="84" font-size="23" fill="#152129" text-anchor="start" font-weight="700">One sector of data makes a 560-byte recovery file</text>
+<rect x="33" y="111" width="57.6" height="47" fill="#275695" stroke="none" stroke-width="1"/>
+<rect x="90.6" y="111" width="6.4" height="47" fill="#af421c" stroke="none" stroke-width="1"/>
+<rect x="97" y="111" width="819.2" height="47" fill="#006962" stroke="none" stroke-width="1"/>
+<rect x="916.2" y="111" width="6.4" height="47" fill="#af421c" stroke="none" stroke-width="1"/>
+<rect x="922.6" y="111" width="6.4" height="47" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="480" y="142" font-size="21" fill="#ffffff" text-anchor="middle" font-weight="700">512 bytes of new sector data</text>
+<rect x="32" y="182" width="17" height="17" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="59" y="197" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Header 36 B + seal 4 B</text>
+<rect x="336" y="182" width="17" height="17" fill="#af421c" stroke="none" stroke-width="1"/>
+<text x="363" y="197" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Two checksums of 4 B each</text>
+<rect x="685" y="182" width="17" height="17" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="712" y="197" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Sector data 512 B</text>
+<path d="M32 221 L928 221" stroke="#d0d6d1" stroke-width="2"/>
+<text x="32" y="261" font-size="21" fill="#152129" text-anchor="start" font-weight="700">1   Save the log</text>
+<text x="32" y="299" font-size="20" fill="#43545e" text-anchor="start" font-weight="400">Record the change</text>
+<text x="32" y="327" font-size="20" fill="#43545e" text-anchor="start" font-weight="400">and sync it to the card.</text>
+<text x="342" y="261" font-size="21" fill="#152129" text-anchor="start" font-weight="700">2   Check the target</text>
+<text x="342" y="299" font-size="20" fill="#43545e" text-anchor="start" font-weight="400">Match the card, image</text>
+<text x="342" y="327" font-size="20" fill="#43545e" text-anchor="start" font-weight="400">and sector contents.</text>
+<text x="652" y="261" font-size="21" fill="#152129" text-anchor="start" font-weight="700">3   Update HD4.IMG</text>
+<text x="652" y="299" font-size="20" fill="#43545e" text-anchor="start" font-weight="400">Read back and sync,</text>
+<text x="652" y="327" font-size="20" fill="#43545e" text-anchor="start" font-weight="400">then remove the log.</text>
+</g></svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="425" viewBox="0 0 960 425" role="img" aria-labelledby="title desc">
+<title id="title">!2DWaves   /   The display kept up. The Acorn didn’t.</title>
+<desc id="desc">Steps per elapsed second for each ten-second interval. All three runs refreshed the panel roughly 60 times a second, but emulated under 63% of the target ARM2 work.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="423" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">!2DWaves   /   The display kept up. The Acorn didn’t.</text>
+<text x="30" y="81" font-size="21" fill="#152129" text-anchor="start" font-weight="600">Emulated ARM2 speed   /   100% = 8 million steps per second</text>
+<path d="M90 341 L920 341" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="347" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">55%</text>
+<path d="M90 301 L920 301" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="307" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">57%</text>
+<path d="M90 261 L920 261" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="267" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">59%</text>
+<path d="M90 221 L920 221" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="227" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">61%</text>
+<path d="M90 181 L920 181" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="187" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">63%</text>
+<path d="M90 141 L920 141" stroke="#d0d6d1" stroke-width="1.4"/>
+<text x="77" y="147" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">65%</text>
+<text x="152" y="369" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">0–10 s</text>
+<text x="292" y="369" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">10–20 s</text>
+<text x="432" y="369" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">20–30 s</text>
+<text x="572" y="369" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">30–40 s</text>
+<text x="712" y="369" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">40–50 s</text>
+<text x="852" y="369" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">50–60 s</text>
+<polyline points="152,208.77 292,212.36 432,215.39 572,218.83 712,220.75 852,216.47" fill="none" stroke="#275695" stroke-linejoin="round" stroke-width="3"/>
+<circle cx="152" cy="208.77" r="6" fill="#275695" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="292" cy="212.36" r="6" fill="#275695" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="432" cy="215.39" r="6" fill="#275695" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="572" cy="218.83" r="6" fill="#275695" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="712" cy="220.75" r="6" fill="#275695" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="852" cy="216.47" r="6" fill="#275695" stroke="#fcfbf6" stroke-width="2"/>
+<rect x="42" y="103" width="17" height="17" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="69" y="118" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Debug 1   61.28%</text>
+<polyline points="152,255.92 292,272.08 432,277.92 572,284.26 712,287.79 852,282.33" fill="none" stroke="#006962" stroke-linejoin="round" stroke-width="3"/>
+<circle cx="152" cy="255.92" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="292" cy="272.08" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="432" cy="277.92" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="572" cy="284.26" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="712" cy="287.79" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="852" cy="282.33" r="6" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<rect x="305" y="103" width="17" height="17" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="332" y="118" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Debug 2   58.21%</text>
+<polyline points="152,284.42 292,284.62 432,282.84 572,282.73 712,282.42 852,290.72" fill="none" stroke="#af421c" stroke-linejoin="round" stroke-width="3"/>
+<circle cx="152" cy="284.42" r="6" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="292" cy="284.62" r="6" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="432" cy="282.84" r="6" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="572" cy="282.73" r="6" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="712" cy="282.42" r="6" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<circle cx="852" cy="290.72" r="6" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<rect x="581" y="103" width="17" height="17" fill="#af421c" stroke="none" stroke-width="1"/>
+<text x="608" y="118" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Debug 2 repeat   57.82%</text>
+<text x="30" y="405" font-size="18" fill="#43545e" text-anchor="start" font-weight="400">Presto at 266 MHz   /   Ten-second intervals   /   Legend shows the full minute for each run</text>
+</g></svg>

@@ -1,6 +1,8 @@
 # How I got an Acorn A3000 running on a Pimoroni Presto
 
-*Andy Nightingale · 16–20 December 2026 · Updated 22 December for v0.9.14*
+*Andy Nightingale · 16–20 December 2026 · Updated 22 December for v0.9.15*
+
+**[Latest chapter · A hard disc for six characters](#a-hard-disc-for-six-characters)** · My first writable hard disc on the Presto and the curious case of the moving floppy.
 
 I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Both the BBC Micro Model B and the BBC Master 128 were already on the board. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
 
@@ -38,7 +40,7 @@ By the following evening I could fly the ship. By the weekend I was trying to wo
 
 **22 December** · [Two Jamesons on one floppy](#two-jamesons-on-one-floppy) · [Docking speed](#why-did-the-acorn-slow-down-at-the-station) · [A season ticket to Riedquat](#a-season-ticket-to-riedquat)
 
-> **Fancy a go?** [Install the five-machine software](../../README.md#install-and-use), then [add your A3000 operating system and discs](../acorn-a3000.md). With [v0.9.14](../releases/v0.9.14.md) you can pair a Bluetooth mouse. The optional [Elite Agent](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard) will fly for you and keep a log on your game disc. You can play perfectly happily without it.
+> **Fancy a go?** [Install the five-machine software](../../README.md#install-and-use), then [add your A3000 operating system and discs](../acorn-a3000.md). With [v0.9.15](../releases/v0.9.15.md) you can pair a Bluetooth mouse and [add a writable hard disc](../acorn-a3000.md#using-a-hard-disc-image). The optional [Elite Agent B71b Guard](../../README.md#elite-and-the-optional-three-machine-agent) will fly for you and keep a log on the floppy.
 
 ## What was on the desk?
 
@@ -60,7 +62,7 @@ A **replay** meant restoring the contents of memory and feeding in the same mous
 
 A fast result on the Mac earned a trip down the USB cable. Every so often the Presto expressed a completely different opinion.
 
-I kept track of the test versions, or **builds**, by number. On the graphs **v** marks an early stand-alone prototype, **R** an A3000 build within the five-machine software and **B** an *Elite* autopilot build. The Christmas release paired R47c-FS2 with B68.5. Version 0.9.14 ships R50a and offers B70.1 Guard as a separate download. You can [inspect the measurements](measurements.md) without having to install any of them.
+I kept track of the test versions, or **builds**, by number. On the graphs **v** marks an early stand-alone prototype, **R** an A3000 build within the five-machine software and **B** an *Elite* autopilot build. The Christmas release paired R47c-FS2 with B68.5. Version 0.9.14 paired R50a with B70.1 Guard. Version 0.9.15 brings R52a-HD2 and a separate B71b Guard download. You can [inspect the measurements](measurements.md) without having to install any of them.
 
 ## An Arm emulating an ARM. How hard can it be?
 
@@ -616,11 +618,11 @@ In one 1½-second sample at Leesti on R49-M6 the speed fell to **58.54%**. Was m
 
 One expensive job was drawing a sloping edge. Imagine the side of the station cutting across successive rows of the screen. For each row, the game has to work out where that edge has got to. On the next row it's moved a little further along. I was paying to interpret the same little piece of arithmetic again and again.
 
-For **R50a**, the version in the download, Codex [recognised four of those loops](../../src/machines/a3000/edge.inc) and did the work directly. Unlike the general texture trick in *Star Fighter*, this one checks the *Elite* disc and the actual instructions. A write to the physical page holding the code means checking again. Across three local replays, the R50a changes together left the simulated Presto processor with about **7.2% fewer instructions** to execute. I still needed to see what that bought me on the board.
+For **R50a**, the version in v0.9.14, Codex [recognised four of those loops](../../src/machines/a3000/edge.inc) and did the work directly. Unlike the general texture trick in *Star Fighter*, this one checks the *Elite* disc and the actual instructions. A write to the physical page holding the code means checking again. Across three local replays, the R50a changes together left the simulated Presto processor with about **7.2% fewer instructions** to execute. I still needed to see what that bought me on the board.
 
 ### The last thirteen and a half seconds
 
-*Development tests on one Presto at 266 MHz, with the experimental Classic B71b-log pilot. The public download pairs R50a with the optional B70.1 Guard.*
+*Development tests on one Presto at 266 MHz, with the experimental Classic B71b-log pilot. The v0.9.14 download paired R50a with the optional B70.1 Guard.*
 
 I lined up three successful approaches per build by the moment *Elite* returned to the desktop to save. I took the last nine complete samples before that change. The card hadn't started writing yet.
 
@@ -665,6 +667,96 @@ One last request for Codex came out of watching Jameson die. I'd asked for turbo
 From B68.3, as soon as Jameson dies the pilot switches turbo off and cancels any temporary mute left over from a jump. Fast-forward can start again when the pilot asks the RISC OS file manager to reload the game. Codex ran six successful replays on the Mac. The listening test on the Presto is still on my list.
 
 I'll happily leave Codex to check the registers and count the frames. Having gone to all that trouble to get the sound working, I think I'm entitled to hear the explosion.
+
+## A hard disc for six characters
+
+*22 December · [v0.9.15](../releases/v0.9.15.md) · A3000 R52a-HD2*
+
+The most satisfying thing I saw on the Presto today was a mostly empty window containing six characters.
+
+**HD2 OK**
+
+I'd asked Codex to try saving a file. By the time I saw those six characters again, the Acorn had rebooted.
+
+| Before I shortened the file | After a restart and a fresh double-click |
+|:---:|:---:|
+| ![The first version of HELLO in Edit reads PRESTO DISK TEST](assets/hd4-first.png) | ![HELLO reopened from HardDisk4 after reboot. Only HD2 OK remains.](assets/hd4-reboot.png) |
+
+Look at the bottom left of either picture. There's a new neighbour to the left of the floppy drive. That little grey box marked **HardDisk4** was the reason I'd been so interested in a text file.
+
+### A rather large floppy
+
+I'd noticed that Arculator could use hard disc images. As it happened, I had one on my Mac called `hd4.img`. What would happen if I put it on the Presto's microSD card? More to the point, could I write to it from RISC OS?
+
+My usual *Elite* floppy was 800 KiB. Codex could fit the whole thing in the Presto's external memory. My hard disc image was **488.74 MiB**. I had **8 MiB** of external memory, with an Acorn already living in it.
+
+Fortunately, RISC OS seldom asks for half a gigabyte in one go. Its disc software, FileCore, asks for particular bits of the disc. Codex gave it drive 4 and fetched the data from the image on the card in chunks of at most 512 bytes. RISC OS got on with the job of making sense of the directories.
+
+| Seven diversions in the Demos directory | The first one, `!2DWaves` |
+|:---:|:---:|
+| ![HardDisk4 open at Demos, with 2DWaves at the top left and drive 0 still on the icon bar](assets/hd4-demos.png) | ![Coloured ripples in 2DWaves running on the Presto](assets/hd4-waves.png) |
+
+On the Mac, the first R52a test found eleven entries at the top of the disc, seven inside `Demos` and, reassuringly, Jameson on the floppy in drive 0. The first attempt to write produced exactly the result I'd hoped for.
+
+`Protected disc`
+
+I wanted to make quite sure we knew which disc was which before letting Codex loose with a pencil.
+
+### The bit left over at the end
+
+Once writes were enabled, Codex tried a little experiment on the Presto. Create a directory, open `!Edit`, type `PRESTO DISK TEST` and save it as `HELLO`. Close it. Open it again and replace the lot with `HD2 OK`.
+
+| Make a directory on drive 4 | Drag the file icon into it |
+|:---:|:---:|
+| ![RISC OS Filer menu with New directory selected in HardDisk4](assets/hd4-new.png) | ![Edit Save as dialogue over the new P2TRIAL directory](assets/hd4-save.png) |
+
+Why make the second message shorter? If I'd managed to change the contents without changing the length, I'd have got `HD2 OK DISK TEST`. A perfectly legible account of a failed test.
+
+After the restart, Codex opened `P2TRIAL` on the hard disc and double-clicked `HELLO`. There were my six characters, with nothing trailing behind them. Then it deleted the test file and directory. I'd acquired a hard disc and immediately used it to store absolutely nothing.
+
+### What if I pull the plug?
+
+I'd rather you didn't. But I did want to know what would happen to a write halfway through.
+
+Before changing the image, Codex writes a small recovery file alongside it. For each sector it keeps the **new contents** and checksums for both the old and new versions. Here's what that costs for a single sector.
+
+![Layout of a 560-byte journal for one 512-byte sector, including a header, old and new checksums and a final seal. Save the log, check the target, then update the image.](assets/hd4-log.svg)
+
+Suppose the first sector went through and the power failed before the second. On the next boot the Presto checks the card, the identity of the image and the whole log. If the first sector already contains the new data, it leaves it alone. If the second still matches the old checksum, it can finish the job. An unexpected third version is a good reason to stop.
+
+There's a limit here. The log covers one FileCore write request. Saving a document can take several requests, including changes to the directory. I still keep the original image safely on the Mac. [How to set up drive 4 and what to do if a log remains](../acorn-a3000.md#using-a-hard-disc-image)
+
+### Who moved the floppy?
+
+I had, apparently.
+
+I'd asked Codex to start *Elite* for me. The Presto used to move the pointer to the first drive on the icon bar and click. Now the first drive was the hard disc. The floppy was exactly where I'd expect to find it, one icon along. Unfortunately I'd neglected to tell the mouse.
+
+<img src="assets/hd4-floppy.png" width="640" alt="RISC OS test capture showing the Elite floppy window open, HardDisk4 first on the icon bar and drive 0 second">
+
+*From the startup test on the Mac. The title of the window says Elite. The first icon on the bar still says HardDisk4.*
+
+In **R52a-HD2**, with drive 4 present, the [startup code](../../src/machines/a3000/elite_boot.inc) checks the disc, the filename and the picture of the floppy. It moves the pointer, checks again and only then clicks. The optional pilot can take over later. Without him I get the title screen and the opportunity to demonstrate why I asked Codex for an autopilot.
+
+If I want the desktop, I simply give `ELITE.ADF` another name. `HD4.IMG` stays put.
+
+### A very colourful speed trap
+
+I went back to those ripples. On the face of it, `!2DWaves` was doing splendidly. The Presto was refreshing the display nearly 60 times a second. I had a look at how much Acorn work it was getting through between refreshes.
+
+![Three one-minute 2DWaves runs. Emulated speed fell from 61.28% on the first debug build to 58.21% and 57.82% on the second.](assets/hd4-speed.svg)
+
+In each minute the display counter advanced by **3,579 frames**. In the first minute the Acorn got through 294 million steps. In the last it managed 278 million. And my splendid new hard disc? **No reads and no writes** during any of those minutes. Once the demo was running, the disc had an excellent alibi.
+
+That's the awkward thing about optimising an emulator. Earlier that day Codex had found a little more time by leaving the keyboard and mouse alone when neither had anything to say. It kept the deadlines for sound, timers and interrupts. Codex tried the change against ten sections of the same *Star Fighter 3000* demo on a model of the Presto's processor.
+
+![All ten sections of Star Fighter needed less simulated processor work on R51c than R51b, with a combined saving of 0.96%.](assets/idle-input.svg)
+
+It saved work in every section, and in all 120 samples around *Elite* docking as well. I'd happily keep that change. I still had a slower set of ripples on the real board, and those tests couldn't tell me why.
+
+For years I've thought of a hard disc as a way of making a computer faster. The first thing mine did was provide me with a directory full of new ways of making it slow.
+
+[Drive 4 tests, timings and source](measurements.md#drive-4-and-the-ripples) · [Try it on your Presto](../acorn-a3000.md#using-a-hard-disc-image)
 
 ---
 

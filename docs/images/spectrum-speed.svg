@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="474" viewBox="0 0 960 474" role="img" aria-labelledby="title desc">
+<title id="title">Spectrum 48K   /   Normal play and Turbo</title>
+<desc id="desc">Mean emulated speed relative to the original Spectrum. P4 keeps normal speed but trades away some Turbo throughput.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="472" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Spectrum 48K   /   Normal play and Turbo</text>
+<rect x="252" y="67" width="17" height="17" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="279" y="82" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Debug 3 · P3</text>
+<rect x="595" y="67" width="17" height="17" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="622" y="82" font-size="19" fill="#152129" text-anchor="start" font-weight="600">Debug 4 · P4</text>
+<text x="30" y="135" font-size="21" fill="#152129" text-anchor="start" font-weight="600">Elite</text>
+<rect x="251" y="103" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="103" width="246.86" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="507.86" y="121" font-size="19" fill="#275695" text-anchor="start" font-weight="700">99.61%</text>
+<rect x="251" y="131" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="131" width="246.79" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="507.79" y="149" font-size="19" fill="#006962" text-anchor="start" font-weight="700">99.58%</text>
+<text x="30" y="213" font-size="21" fill="#152129" text-anchor="start" font-weight="600">BASIC</text>
+<rect x="251" y="181" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="181" width="246.81" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="507.81" y="199" font-size="19" fill="#275695" text-anchor="start" font-weight="700">99.59%</text>
+<rect x="251" y="209" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="209" width="246.64" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="507.64" y="227" font-size="19" fill="#006962" text-anchor="start" font-weight="700">99.52%</text>
+<text x="30" y="291" font-size="21" fill="#152129" text-anchor="start" font-weight="600">Elite · Turbo</text>
+<rect x="251" y="259" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="259" width="503.33" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="764.33" y="277" font-size="19" fill="#275695" text-anchor="start" font-weight="700">203.10%</text>
+<rect x="251" y="287" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="287" width="459.05" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="720.05" y="305" font-size="19" fill="#006962" text-anchor="start" font-weight="700">185.23%</text>
+<text x="30" y="369" font-size="21" fill="#152129" text-anchor="start" font-weight="600">BASIC · Turbo</text>
+<rect x="251" y="337" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="337" width="549.7" height="22" fill="#275695" stroke="none" stroke-width="1"/>
+<text x="810.7" y="355" font-size="19" fill="#275695" text-anchor="start" font-weight="700">221.81%</text>
+<rect x="251" y="365" width="570" height="22" fill="#ebede8" stroke="none" stroke-width="1"/>
+<rect x="251" y="365" width="500.04" height="22" fill="#006962" stroke="none" stroke-width="1"/>
+<text x="761.04" y="383" font-size="19" fill="#006962" text-anchor="start" font-weight="700">201.77%</text>
+<text x="30" y="451" font-size="18" fill="#43545e" text-anchor="start" font-weight="400">Presto at 250 MHz   /   Muted   /   30 seconds per run   /   100% is real time</text>
+</g></svg>
