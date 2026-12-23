@@ -120,6 +120,16 @@ static uint8_t *board_psram(void){return ram;}
 static size_t board_psram_size(void){return sizeof ram;}
 static const uint16_t *const *board_display_get_rows(void){return display;}
 static void board_display_set_rows(const uint16_t *const *p){display=p;}
+#if MACHINE_SPECTRUM
+static bool mock_rows_pending, mock_128, mock_rom_pair;
+static unsigned mock_preferred=48;
+bool spectrum_is_128(void){return mock_128;}
+bool spectrum_has_128_rom(void){return mock_rom_pair;}
+unsigned spectrum_preferred_kb(void){return mock_preferred;}
+bool board_display_rows_active(const uint16_t *const *rows){
+ return !mock_rows_pending && display==rows;
+}
+#endif
 static void board_display_backlight(unsigned b){(void)b;}
 static uint32_t board_display_frames(void){return frames;}
 static const char *mock_machine="test";
@@ -415,6 +425,18 @@ int main(void){
  step(true,1220,161);step(true,1260,163);assert(!status_visible && display==emulator && !muted);
 #if MACHINE_C64 || MACHINE_SPECTRUM
  assert(!render_held);
+#if MACHINE_SPECTRUM
+ assert(!runtime_rows);
+ assert(status_open());
+ const uint16_t **retained=runtime_rows;
+ mock_rows_pending=true;
+ status_close();
+ assert(runtime_rows==retained);
+ mock_rows_pending=false;
+ assert(status_open() && runtime_rows==retained);
+ status_close();
+ assert(!runtime_rows);
+#endif
  for(unsigned i=0;i<272*241;i++)assert(sram_pixels[i]==((i%241==240)?0:0x12345678));
 #endif
  step(false,1280,164);step(false,1320,166);
@@ -522,6 +544,8 @@ int main(void){
  step(false,6020,540);assert(touch_keyboard);touch_key_activate(TK_SETTINGS);while(title_iterator)titles_poll();touching=false;step(false,6060,550);loaded[0]=0;
  touching=true;touch_x=400;touch_y=390;
  step(false,6100,560);assert(!status_visible&&loaded[0]);
+ // File selection closed the menu and may have released its row table.
+ assert(status_open());
  // Every rendered row must reach scanout, even with filled button backgrounds.
  for(unsigned page=0;page<3;page++) {
    chooser=page==0;machine_chooser=page==1;title_count=8;title_selected=1;
@@ -543,7 +567,7 @@ int main(void){
  }
 
  // Every setup page and all key-picker pages fit the immutable scanout banks.
- chooser=machine_chooser=false;status_visible=true;bt_state.devices=32;bt_state.remembered=true;
+ chooser=machine_chooser=false;assert(status_visible);bt_state.devices=32;bt_state.remembered=true;
  strcpy(bt_state.address,"11:22:33:44:55:66");
  for(unsigned i=0;i<32;i++){bt_map[i*2]=i+4;bt_map[i*2+1]=setup_keys[i%(SETUP_KEY_COUNT)].code;}
  setup_defaults();
