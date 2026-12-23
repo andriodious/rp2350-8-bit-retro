@@ -38,12 +38,12 @@ int main(void){
     assert(!op(0x62,200,4096,5)&&!memcmp(disc+200,"Pilot",5));
     assert(!op(1,200,4201,5)&&!memcmp(data+4201,"Pilot",5));
     sd_persist_frame();now_us=999999;sd_persist_frame();assert(!commits);
-    fail_write=400;now_us++;sd_persist_frame();
-    status_check("\"pending\":true");status_check("ADF save failed");
+    assert(!radio_calls);fail_write=400;now_us++;sd_persist_frame();
+    assert(radio_calls && !periodic_save);radio_calls=0;status_check("\"pending\":true");status_check("ADF save failed");
     assert(file_matches("Elite.adf",original,0));
     fail_write=1;assert(!replace_adf("Elite.adf",poll_card));
     now_us+=4999999;sd_persist_frame();assert(!commits);
-    now_us++;sd_persist_frame();assert(commits==1);
+    now_us++;sd_persist_frame();assert(commits==1);assert(radio_calls>=2400 && !periodic_save);printf("Automatic checkpoint poll points %u\n",radio_calls);radio_calls=0;
     assert(file_matches("Elite.adf",disc,0)&&file_matches("Elite.adf.presto-bak",original,0));
     memcpy(prev,disc,ADF_BYTES);
     assert(!op(2,501,8191,5));
@@ -72,6 +72,6 @@ int main(void){
     FIL f;UINT put;assert(f_open(&f,"Elite.adf",FA_WRITE)==FR_OK);
     assert(f_write(&f,"X",1,&put)==FR_OK&&put==1&&f_close(&f)==FR_OK);
     prev[0]='X';assert(!sd_persist_sync()&&file_matches("Elite.adf",prev,0));
-    assert(arc_sd_stats[4] && arc_sd_stats[5]);
+    assert(!radio_calls);assert(arc_sd_stats[4] && arc_sd_stats[5]);
     puts("ADF transfer, protection, retry, rollback, recovery and external edit checks passed");
 }

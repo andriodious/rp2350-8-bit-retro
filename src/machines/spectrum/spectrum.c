@@ -151,6 +151,15 @@ extern const uint8_t spectrum_rom128[32768];
 #define ROM0 spectrum_rom
 #define ROM1 spectrum_rom
 #endif
+static unsigned preferred_kb=48;
+unsigned spectrum_preferred_kb(void){return preferred_kb;}
+bool spectrum_has_128_rom(void){
+#ifdef SPECTRUM_ROM128
+ return true;
+#else
+ return false;
+#endif
+}
 bool spectrum_is_128(void){return zx.type==ZX_TYPE_128;}
 unsigned spectrum_paging(void){return zx.last_mem_config;}
 static void init_model(bool banked){
@@ -168,10 +177,24 @@ static void reset_model(bool banked){
  memset(zx.physical_keys,0,sizeof zx.physical_keys);
 }
 void spectrum_init(uint8_t *external){
- external_memory=external;memset(&tape,0,sizeof tape);autoload_us=0;media_error=NULL;
+ preferred_kb=48;external_memory=external;memset(&tape,0,sizeof tape);autoload_us=0;media_error=NULL;
  memset(hot_ram,0,sizeof hot_ram);
  memset(external,0,131072+5*16384);
  init_model(false);total_frames=0;
+}
+// Explicit session preference. Media loaders only change the active model.
+bool spectrum_start_basic(unsigned kb){
+ if((kb!=48 && kb!=128) || !external_memory)return false;
+ memset(&tape,0,sizeof tape);
+ autoload_us=autoload_step=total_frames=0;
+ media_error=NULL;
+ init_model(kb==128);
+ for(unsigned b=0;b<(kb==128?8u:3u);b++)memset(zx.ram[b],0,16384);
+ zx_reset(&zx);
+ web_joystick=controller_joystick=0;mouse_clear();
+ memset(zx.physical_keys,0,sizeof zx.physical_keys);
+ preferred_kb=kb;
+ return true;
 }
 // Reset the emulated Spectrum to its ROM, without reloading the built-in snapshot.
 void spectrum_reset(void){

@@ -151,14 +151,19 @@ void sm_set_accepted_stk_generation_methods(uint8_t n) { assert(n == 0 || n == S
 void sm_allow_ltk_reconstruction_without_le_device_db_entry(int enable) { assert(!enable); }
 void sm_set_encryption_key_size_range(uint8_t lo, uint8_t hi) { assert(lo == 16 && hi == 16); }
 void gatt_client_init(void) { assert(++init_step == 2); }
+void att_server_init(const uint8_t *db, att_read_callback_t read, att_write_callback_t write){
+    assert(++init_step == 3 && db && db[0]==ATT_DB_VERSION && !read && !write);
+}
 void hids_client_init(uint8_t *storage, uint16_t len) {
-    assert(++init_step == 3);
+    assert(++init_step == 4);
     assert(storage == ram + ARC_BLE_OFFSET && len == ARC_BLE_BYTES && storage + len <= ram + sizeof ram);
 }
 void sm_add_event_handler(btstack_packet_callback_registration_t *h) { on_sm = h->callback; }
 void hci_add_event_handler(btstack_packet_callback_registration_t *h) { on_hci = h->callback; }
+static unsigned dials;
 uint8_t gap_connect(const bd_addr_t a, bd_addr_type_t t) {
     assert(!memcmp(a, target, sizeof target) && t == BD_ADDR_TYPE_LE_RANDOM);
+    ++dials;
     return fail;
 }
 uint8_t gap_connect_cancel(void) { cancels++; return 0; }
@@ -227,7 +232,7 @@ static uint8_t resolved[] = {SM_EVENT_IDENTITY_RESOLVING_SUCCEEDED, 18, 25, 0, 1
 static void boot(void) {
     mouse_ble_init();
     assert(on_hci && on_sm && !mouse_ble_active() && !mouse_ble_busy());
-    assert(mouse_ble_connect(target, 1) == 409);
+    assert(mouse_ble_connect(target, 1, false) == 409);
     uint8_t on[] = {BTSTACK_EVENT_STATE, 1, HCI_STATE_WORKING};
     simulate_sm_roots();
     SEND(on_hci, on);
@@ -237,11 +242,11 @@ static void boot(void) {
 }
 
 static void test_selection(void) {
-    assert(mouse_ble_connect(target, 2) == 400);
+    assert(mouse_ble_connect(target, 2, false) == 400);
     bd_addr_t empty = {0};
-    assert(mouse_ble_connect(empty, 0) == 400);
-    assert(mouse_ble_connect(target, 1) == 200 && mouse_ble_busy());
-    assert(mouse_ble_connect(target, 1) == 409);
+    assert(mouse_ble_connect(empty, 0, false) == 400);
+    assert(mouse_ble_connect(target, 1, false) == 200 && mouse_ble_busy());
+    assert(mouse_ble_connect(target, 1, false) == 409);
 
     cc[6] = HCI_ROLE_SLAVE; SEND(on_hci, cc); cc[6] = HCI_ROLE_MASTER;
     assert(!pairs);
@@ -274,6 +279,12 @@ static void test_selection(void) {
 }
 
 static void test_reports(void) {
+    unsigned prior_disconnects = disconnects;
+    for (unsigned i = 0; i < 12000; ++i) {
+        test_time += 10;
+        mouse_ble_frame();
+        assert(mouse_ble_active() && disconnects == prior_disconnects);
+    }
     report[3] = 56; SEND(on_hid, report); report[3] = 57;
     report[5] = 1; SEND(on_hid, report); report[5] = 0;
     report[7] = 32; SEND(on_hid, report); report[7] = 4;
@@ -299,7 +310,7 @@ static void test_reports(void) {
 static void reconnect(bool asynchronous) {
     unsigned before = pairs;
     identity = asynchronous ? IRK_LOOKUP_STARTED : IRK_LOOKUP_SUCCEEDED;
-    assert(mouse_ble_connect(target, 1) == 200 && !methods);
+    assert(mouse_ble_connect(target, 1, false) == 200 && !methods);
     SEND(on_hci, cc);
     if (asynchronous) {
         mouse_ble_frame();
@@ -337,11 +348,11 @@ static void test_forget(void) {
     assert(!mouse_bond_saved());
 }
 
-static void test_timeout(bool remembered) {
+static void test_timeout(bool remembered, bool probe, unsigned duration) {
     unsigned c = cancels, d = down, before = pairs;
     test_time = 0xfffffff0;
-    assert(mouse_ble_connect(target, 1) == 200);
-    test_time += remembered ? 2999 : 14999;
+    assert(mouse_ble_connect(target, 1, probe) == 200);
+    test_time += duration - 1;
     mouse_ble_frame();
     assert(cancels == c);
     test_time++;
@@ -355,12 +366,12 @@ static void test_timeout(bool remembered) {
 }
 
 static void test_cancellation(void) {
-    test_timeout(false);
+    test_timeout(false,true,15000);
     unsigned d = down, c = cancels;
     fail = 17;
-    assert(mouse_ble_connect(target, 1) == 500 && !mouse_ble_active() && down == d + 1 && last_error == 17);
+    assert(mouse_ble_connect(target, 1, false) == 500 && !mouse_ble_active() && down == d + 1 && last_error == 17);
     fail = 0;
-    assert(mouse_ble_connect(target, 1) == 200);
+    assert(mouse_ble_connect(target, 1, false) == 200);
     mouse_ble_disconnect();
     assert(cancels == c + 1 && down == d + 2);
     cc[3] = 2; SEND(on_hci, cc); cc[3] = 0;
@@ -369,7 +380,7 @@ static void test_cancellation(void) {
 
 static void test_unusable_peer(void) {
     // An unsupported HID can successfully exchange keys, but must not be saved.
-    assert(mouse_ble_connect(target, 1) == 200);
+    assert(mouse_ble_connect(target, 1, false) == 200);
     SEND(on_hci, cc);
     simulate_peer_bond();
     SEND(on_sm, smdone);
@@ -386,9 +397,9 @@ static void test_unusable_peer(void) {
 static void test_refused_repair(void) {
     // No other peer or changed address type may displace the remembered one.
     const bd_addr_t other = {0xc1, 5, 4, 3, 2, 1};
-    assert(mouse_ble_connect(target, 0) == 409 && mouse_ble_connect(other, 1) == 409);
+    assert(mouse_ble_connect(target, 0, false) == 409 && mouse_ble_connect(other, 1, false) == 409);
     identity = IRK_LOOKUP_FAILED;
-    assert(mouse_ble_connect(target, 1) == 200);
+    assert(mouse_ble_connect(target, 1, false) == 200);
     SEND(on_hci, cc);
     mouse_ble_frame();
     assert(last_error == MOUSE_BOND_LOST && !pairs && !confirms);
@@ -438,7 +449,7 @@ static void test_session_only(void) {
         if (i == 3) expected.key_size = 12;
         if (i == 4) target[0] = expected.address[0] = cc[13] = 0x41; // private
         identity = IRK_LOOKUP_FAILED;
-        assert(mouse_ble_connect(target, 1) == 200);
+        assert(mouse_ble_connect(target, 1, false) == 200);
         SEND(on_hci, cc);
         if (i != 0) simulate_peer_bond();
         SEND(on_sm, smdone);
@@ -450,10 +461,138 @@ static void test_session_only(void) {
     }
 }
 
+static void test_warm_repair(void) {
+    for (unsigned i=0;i<1852;i++) test_timeout(true,true,i%5 ? 300 : 750);
+    mouse_ble_forget();
+    commit();
+    check_forgotten();
+    assert(!persisted);
+    target[5] = cc[8] = expected.address[5] = 7;
+    identity = IRK_LOOKUP_FAILED;
+    unsigned errors=0;
+    for (unsigned i=0;i<4;i++) {
+        assert(mouse_ble_connect(target,1,false)==200);
+        SEND(on_hci,cc);
+        SEND(on_sm,pairing);
+        unsigned d=down, g=disconnects;
+        // The SDK emits a synthetic 0x13 before the actual HCI reason.
+        smdone[11]=0x13;
+        disc[5]=i%2 ? 0x13 : 0x08;
+        if (i<2) SEND(on_sm,smdone);
+        SEND(on_hci,disc);
+        if (i>=2) SEND(on_sm,smdone);
+        assert(down==d+1 && !mouse_ble_active() && !mouse_bond_pending());
+#if PRESTO_USB_LAB
+        extern uint8_t lab_sm_status, lab_hci_reason, lab_down_phase;
+        assert(lab_sm_status==(i<2?0x13:0) && lab_hci_reason==disc[5] && lab_down_phase==2);
+#endif
+        printf("SM %s, controller %u, reported %u, redundant disconnects %u\n",
+               i<2?"first":"last",disc[5],last_error,disconnects-g);
+        if(last_error!=disc[5] || disconnects!=g) errors++;
+    }
+    smdone[11]=0;
+    assert(mouse_ble_connect(target,1,false)==200);
+    SEND(on_hci,cc);
+    SEND(on_sm,pairing);
+    SEND(on_sm,prompt);
+    simulate_peer_bond();
+    SEND(on_sm,smdone);
+    SEND(on_hid,serv);
+    assert(up==1 && mouse_bond_pending());
+    commit();check_peer();
+    SEND(on_hci,disc);
+    test_reconnect(true);
+    SEND(on_hci,disc);
+    reconnect(false);
+    unsigned d=down, g=disconnects;
+    reencrypted[11]=0x13;
+    SEND(on_sm,reencrypted);
+    disc[5]=8;
+    SEND(on_hci,disc);
+    assert(down==d+1 && disconnects==g && last_error==8);
+    check_peer();
+    reconnect(false);
+    SEND(on_sm,reencrypted);
+    test_time+=30001;
+    mouse_ble_frame();
+    assert(disconnects==g+1 && last_error==255);
+    SEND(on_hci,disc);
+    check_peer();
+    printf("Warm repair and reconnect passed, %u teardown errors\n",errors);
+    fflush(stdout);
+    assert(!errors);
+}
+
+static void test_retry(void) {
+    uint8_t power[] = {BTSTACK_EVENT_STATE, 1, 0};
+    cc[3] = 0x3e;
+    for (unsigned i = 0; i < 4; ++i) {
+        assert(mouse_ble_connect(target,1,false)==200);
+        SEND(on_hci,cc);
+        unsigned before=dials;
+        assert(mouse_ble_busy() && !methods);
+        if (!i) mouse_ble_disconnect();
+        if (i==1) mouse_ble_forget();
+        if (i==2) { power[2]=0; SEND(on_hci,power); }
+        if (i==3) fail=17;
+        test_time+=2000;
+        mouse_ble_frame();
+        assert(!mouse_ble_active() && !cancels && dials==before+(i==3));
+        fail=0;
+        power[2]=HCI_STATE_WORKING;
+        SEND(on_hci,power);
+    }
+    unsigned start=dials;
+    assert(mouse_ble_connect(target,1,false)==200);
+    for (unsigned i=0;i<3;i++) {
+        SEND(on_hci,cc);
+        test_time+=2000;
+        mouse_ble_frame();
+    }
+    assert(!mouse_ble_active() && last_error==0x3e && dials==start+3);
+    cc[3]=0;
+    test_time=0xfffffff0;
+    disc[5]=0x3e;
+    unsigned losses=down;
+    start=dials;
+    assert(mouse_ble_connect(target,1,false)==200);
+    for (unsigned i=0;i<2;i++) {
+        SEND(on_hci,cc);
+        SEND(on_sm,pairing);
+        smdone[11]=0x13;
+        SEND(on_sm,smdone);
+        SEND(on_hci,disc);
+        assert(mouse_ble_busy() && !methods && down==losses && !mouse_bond_pending());
+        assert(mouse_ble_connect(target,1,false)==409);
+        test_time+=i ? 1499 : 499;
+        mouse_ble_frame();
+        assert(dials==start+i+1);
+        ++test_time;
+        mouse_ble_frame();
+        assert(dials==start+i+2);
+    }
+    smdone[11]=0;
+    SEND(on_hci,cc);
+    SEND(on_sm,pairing);
+    SEND(on_sm,prompt);
+    simulate_peer_bond();
+    SEND(on_sm,smdone);
+    SEND(on_hid,serv);
+    assert(up==1 && mouse_bond_pending() && down==losses);
+    commit();
+    check_peer();
+    SEND(on_hci,disc);
+    assert(!mouse_ble_active());
+    assert(mouse_ble_connect(target,1,true)==200);
+    cc[3]=0x3e;
+    SEND(on_hci,cc);
+    assert(!mouse_ble_active() && last_error==0x3e);
+}
+
 int main(int argc, char **argv) {
     assert(argc == 2 || argc == 3);
     const char *scenario = argv[1];
-    persisted = !strcmp(scenario, "legacy") || !strcmp(scenario, "secure");
+    persisted = !strcmp(scenario,"warm") || !strcmp(scenario, "legacy") || !strcmp(scenario, "secure");
     make_fixture(strcmp(scenario, "legacy") != 0);
     memset(flash, 0xff, sizeof flash);
     if (argc == 3) {
@@ -490,14 +629,16 @@ int main(int argc, char **argv) {
         writes = 0;
     }
     boot();
-    if (!strcmp(scenario, "fresh")) {
+    if (!strcmp(scenario,"retry")) test_retry(); else if (!strcmp(scenario,"warm")) { test_warm_repair(); } else if (!strcmp(scenario, "fresh")) {
         test_selection();
         test_reports();
         test_reconnect(false);
         test_forget();
         test_cancellation();
     } else if (!strcmp(scenario, "secure")) {
-        test_timeout(true);
+        test_timeout(true,false,3000);
+        for (unsigned i=0; i<20; ++i)
+            test_timeout(true,true,i%5 ? 300 : 750);
         test_reconnect(true);
         encryption = 0;
         SEND(on_hid, report);

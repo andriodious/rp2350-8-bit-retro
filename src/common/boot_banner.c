@@ -334,6 +334,13 @@ _Static_assert(2 * BANNER_ROWS * ROW_BYTES + TITLE_LIMIT * TITLE_NAME_BYTES + BO
 static unsigned title_count, title_selected;
 static bool chooser, chooser_dirty, title_limit, fire_armed;
 static bool machine_chooser;
+// Swap A3000 and Model in the Spectrum grid. The same swap maps taps back.
+static unsigned machine_grid_slot(unsigned slot) {
+#if MACHINE_SPECTRUM
+    if(slot==4 || slot==5)return 9-slot;
+#endif
+    return slot;
+}
 static bool touch_select;
 static unsigned machine_selected;
 static const char *const machine_ids[]={"master","beeb","c64","spectrum","a3000"};
@@ -363,7 +370,16 @@ static bool joystick_state(unsigned *directions,bool *fire) {
     *directions=0;*fire=false;return false;
 #endif
 }
+#if MACHINE_SPECTRUM
+extern bool spectrum_is_128(void);
+extern bool spectrum_has_128_rom(void);
+extern unsigned spectrum_preferred_kb(void);
+static unsigned model_choice;
+#endif
 static void machines_begin(void) {
+#if MACHINE_SPECTRUM
+    model_choice=0;
+#endif
     titles_end();chooser=false;machine_chooser=system_launched();
     machine_selected=0;
     for(unsigned i=0;i<5;i++)if(!strcmp(machine_name(),machine_ids[i]))machine_selected=i;
@@ -465,9 +481,30 @@ static void status_draw(unsigned buffer) {
     ui_button(fb,324,214,148,24,"EXIT",4);
     char line[64];
     if(machine_chooser) {
+#if MACHINE_SPECTRUM
+        if(model_choice){
+            centred_text(fb,14,"SPECTRUM HARDWARE",true);
+            snprintf(line,sizeof line,"ACTIVE %uK   PREFERRED %uK",spectrum_is_128()?128:48,spectrum_preferred_kb());
+            centred_text(fb,42,line,false);
+            centred_text(fb,60,spectrum_has_128_rom()?"128K ROM PAIR PRESENT":"128K USES OPENSE - NO 128K MENU",false);
+            centred_text(fb,78,"SNAPSHOTS AUTO SELECT - TAPES USE 48K",false);
+            ui_button(fb,12,97,222,30,"48K",model_choice==48?3:0);
+            ui_button(fb,246,97,222,30,"128K",model_choice==128?3:0);
+            centred_text(fb,139,"RESTART CLEARS RAM AND EJECTS TAPE",false);
+            ui_button(fb,12,164,222,34,"CANCEL",0);
+            snprintf(line,sizeof line,"RESTART %uK",model_choice);
+            ui_button(fb,246,164,222,34,line,4);
+            return;
+        }
+        snprintf(line,sizeof line,"MODEL %uK",spectrum_is_128()?128:48);
+        ui_button(fb,166,62,148,30,line,0);
+#endif
         centred_text(fb,8,"CONFIGURATION",true);
         const char *labels[]={"BBC MASTER","BBC MICRO","COMMODORE 64","ZX SPECTRUM","ACORN A3000"};
-        for(unsigned i=0;i<5;i++)ui_button(fb,12+(i%3)*154,28+(i/3)*34,148,30,labels[i],i==machine_selected?3:0);
+        for(unsigned i=0;i<5;i++) {
+            unsigned cell=machine_grid_slot(i);
+            ui_button(fb,12+(cell%3)*154,28+(cell/3)*34,148,30,labels[i],i==machine_selected?3:0);
+        }
         bool on,led,locks;unsigned vol,bright;
         audio_get(&on,&vol);board_leds_get(&led,&bright,&locks);
         ui_button(fb,12,104,170,24,on?"SOUND ON":"SOUND OFF",0);
@@ -573,6 +610,14 @@ static void status_close(void) {
 #endif
 #if BORROW_STATUS_FB
             retire_display_table();
+#if MACHINE_SPECTRUM
+            // Late vertical blanks can defer publication. Keep the allocation
+            // for reuse if the LCD has not switched back to the emulator yet.
+            if(board_display_rows_active(emulator_rows)){
+                free(runtime_rows);
+                runtime_rows=NULL;
+            }
+#endif
 #if !(PRESTO_NULA_DISPLAY_EXPERIMENT && MACHINE_BEEB)
             machine_status_framebuffer(false);
 #endif
@@ -680,6 +725,21 @@ void boot_status_frame(void) {
 #endif
     }
 #endif
+#if MACHINE_SPECTRUM
+    else if(status_visible && machine_chooser && model_choice && (pending_toggle || (tap && ty<214))){
+        if(pending_toggle){pending_toggle=false;model_choice=0;}
+        else if(ty>=97 && ty<127 && tx>=12 && tx<468 && (tx<234 || tx>=246))
+            model_choice=tx<234?48:128;
+        else if(ty>=164 && ty<198){
+            if(tx>=12 && tx<234)model_choice=0;
+            else if(tx>=246 && tx<468){
+                api_req_t req={.args=model_choice==128?"128 confirm":"48 confirm"};
+                if(api_call("spectrum/model",&req) && req.code==200){status_close();return;}
+            }
+        }
+        chooser_dirty=true;
+    }
+#endif
     else if(status_visible&&touched) {
         if(tap&&ty>=214) {
             if(tx>=320){status_close();return;}
@@ -695,7 +755,10 @@ void boot_status_frame(void) {
             }
         } else if(machine_chooser) {
             if(tap && ty>=28 && ty<92 && tx>=12 && tx<468 && (ty-28)%34<30 && (tx-12)%154<148){
-                unsigned hit=((ty-28)/34)*3+(tx-12)/154;
+                unsigned hit=machine_grid_slot(((ty-28)/34)*3+(tx-12)/154);
+#if MACHINE_SPECTRUM
+                if(hit==5){model_choice=spectrum_preferred_kb();chooser_dirty=true;fire_armed=false;}
+#endif
                 if(hit<5){machine_selected=hit;fire_armed=true;touch_select=true;}
             }
             else if((ty>=104&&ty<151)||(ty>=154&&ty<205)) {
@@ -744,7 +807,11 @@ void boot_status_frame(void) {
         }
         status_frame = frame; status_updated_ms = now;
     }
-    if(status_visible && machine_chooser) {
+    if(status_visible && machine_chooser
+#if MACHINE_SPECTRUM
+       && !model_choice
+#endif
+    ) {
         unsigned directions=0;bool fire=false;
         joystick_state(&directions,&fire);fire|=touch_select;touch_select=false;
         if(!fire)fire_armed=true;

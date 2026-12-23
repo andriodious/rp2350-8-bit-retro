@@ -137,6 +137,25 @@ if(C64_RESET_TRACE)
         ASSERT(__psram_last > __psram_first, \"Missing PSRAM setup code\")
     ")
 endif()
+# Opt-in P4 layout trial for the Debug 5 toolchain. Keep the C64 and Rust
+# bridge in place, then separate the drive core from hot XIP cache sets.
+option(C64_P7_FLASH_LAYOUT "Experimental P4 drive flash placement" OFF)
+if(C64_P7_FLASH_LAYOUT)
+    if(NOT (C64_FULL_1581 AND C64_1581_LOADING_SRAM AND C64_RAM_VIC))
+        message(FATAL_ERROR "C64 P7 requires the P4 1581 and VIC layout")
+    endif()
+    set(p7_rule "*(EXCLUDE_FILE(*libgcc.a: *libc.a:*lib_a-mem*.o *libm.a: *VIC.cpp${CMAKE_CXX_OUTPUT_EXTENSION}) .text*)")
+    string(REPLACE "${p7_rule}" "*(EXCLUDE_FILE(*.a: *VIC.cpp${CMAKE_CXX_OUTPUT_EXTENSION}) .text*)
+        . = ALIGN(. - 0x1250, 8192) + 0x1250;
+        *libretro_1581_loading_sram.a:retro_1581_firmware-*(.text*)
+        ASSERT((. & 0x1fff) == 0x4b4, \"P7 flash layout changed, reprofile\");
+        . += 3600;
+        ${p7_rule}" p7_linker "${C64_LINKER}")
+    if(p7_linker STREQUAL C64_LINKER)
+        message(FATAL_ERROR "C64 P7 linker rule missing")
+    endif()
+    set(C64_LINKER "${p7_linker}")
+endif()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/memmap_c64.ld "${C64_LINKER}")
 pico_set_linker_script(presto_c64 ${CMAKE_CURRENT_BINARY_DIR}/memmap_c64.ld)
 target_compile_definitions(presto_c64 PRIVATE $<$<COMPILE_LANGUAGE:ASM>:PICO_STACK_SIZE=0x4000>)

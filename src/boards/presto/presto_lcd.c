@@ -783,6 +783,13 @@ const uint16_t *const *board_display_get_rows(void) {
     return pending?pending:row_table;
 }
 
+#if MACHINE_SPECTRUM
+// get_rows() also returns queued tables. Check the actual DMA handoff here.
+bool board_display_rows_active(const uint16_t *const *rows) {
+    return !__atomic_load_n(&pending_rows,__ATOMIC_ACQUIRE) && row_table==rows;
+}
+#endif
+
 void board_display_set_rows(const uint16_t *const *rows) {
     __atomic_store_n(&pending_rows,rows,__ATOMIC_RELEASE);
 }

@@ -25,7 +25,9 @@ bool mouse_discovery_le_type(const uint8_t *a,uint8_t *t){
     *t=scan_type;return true;
 }
 bool mouse_discovery_classic(const uint8_t *a){return !allow_le&&!memcmp(target,a,6);}
-int mouse_ble_connect(const bd_addr_t a,uint8_t t){
+static bool short_probe;
+int mouse_ble_connect(const bd_addr_t a,uint8_t t,bool probe){
+    short_probe=probe;
     assert(!le_active&&t==1&&!memcmp(target,a,6));attempts++;le_active=true;return 200;
 }
 bool mouse_ble_busy(void){return le_active&&!connected;}
@@ -175,13 +177,14 @@ int main(void){
     test_time+=5499;mouse_host_frame(true);assert(attempts==prior);
     test_time++;mouse_host_frame(false);assert(attempts==prior);
     mouse_host_frame(true);assert(attempts==++prior);
+    assert(!short_probe);
     for(unsigned i=0;i<4;i++){
         le_active=false;mouse_ble_link(false,255);
         assert(enabled&&!connecting);
         assert(!strcmp(mouse_host_boot_status(),"WAITING TO CONNECT"));
-        test_time+=(i==0?5000:i==1?10000:30000)-1;
+        test_time+=(i==0?2500:4800)-1;
         mouse_host_frame(true);assert(attempts==prior);
-        test_time++;mouse_host_frame(true);assert(attempts==++prior);
+        test_time++;mouse_host_frame(false);assert(attempts==prior);mouse_host_frame(true);assert(attempts==++prior&&short_probe);
     }
     ready_input(0);
     mouse_host_json(json,sizeof json);
@@ -193,7 +196,7 @@ int main(void){
     save_error=false;
     assert(mouse_host_command("disconnect",true,&db)==200&&!enabled&&le_saved);
     test_time+=60000;mouse_host_frame(true);assert(attempts==prior);
-    assert(mouse_host_command("reconnect",true,&db)==200&&attempts==++prior);
+    assert(mouse_host_command("reconnect",true,&db)==200&&attempts==++prior&&!short_probe);
     le_active=false;mouse_ble_link(false,MOUSE_BOND_LOST);
     assert(!enabled&&!strcmp(mouse_host_boot_status(),"PAIR AGAIN"));
     test_time+=60000;mouse_host_frame(true);assert(attempts==prior);

@@ -92,6 +92,12 @@ uint8_t *drive0_staging(void) {
     return s_staging;
 }
 
+#if MACHINE_SPECTRUM
+void drive0_spectrum_rom(unsigned kb){
+    s_persist=false;
+    snprintf(s_name,sizeof s_name,"%uK ROM",kb);
+}
+#endif
 const char *drive0_name(void) {
     return s_name[0] ? s_name : NULL;
 }

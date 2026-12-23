@@ -6,6 +6,10 @@
 #include "clock.h"
 #include "boot_button.h"
 #include "hardware/watchdog.h"
+#if PRESTO_USB_LAB
+#include "hardware/structs/watchdog.h"
+static unsigned lab_reset_reason, lab_wdt_expired;
+#endif
 const char *machine_name(void){return "a3000";}
 unsigned speed_pct;
 bool live;
@@ -395,6 +399,10 @@ void start_desktop(uint8_t *ram,size_t bytes,unsigned *crc_out,unsigned *sd_out,
 }
 
 int main(void){
+#if PRESTO_USB_LAB
+    lab_reset_reason = watchdog_hw->reason;
+    lab_wdt_expired = watchdog_enable_caused_reboot();
+#endif
     vreg_set_voltage(VREG_VOLTAGE_1_25);
     sleep_ms(10);
     slow_flash_timing();

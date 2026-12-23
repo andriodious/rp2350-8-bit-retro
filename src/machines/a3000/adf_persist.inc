@@ -15,7 +15,13 @@ static bool failed,busy,reusable;
 static uint8_t dirty_chunks[ADF_BYTES/sizeof block/8];
 static unsigned chunk_mask(unsigned off){return 1u<<((off/sizeof block)&7);}
 
+#ifdef ADF_RADIO_POLL
+static bool periodic_save;
+#endif
 static void adf_beat(void){
+#ifdef ADF_RADIO_POLL
+    if (periodic_save && busy) ADF_RADIO_POLL();
+#endif
     watchdog_update();
 #ifdef A3000_HANG_TRAP
     extern volatile uint32_t ht_beat0;
@@ -177,7 +183,15 @@ void sd_persist_frame(void){
 #endif
     uint64_t now=time_us_64();
     if(seen!=drive_writes){seen=drive_writes;changed_at=now;}
-    if(now-changed_at>=1000000 && now>=retry_at)sd_persist_sync();
+    if(now-changed_at>=1000000 && now>=retry_at){
+#ifdef ADF_RADIO_POLL
+        periodic_save=true;
+#endif
+        sd_persist_sync();
+#ifdef ADF_RADIO_POLL
+        periodic_save=false;
+#endif
+    }
 }
 void sd_persist_json(char *out,uint32_t n){
     snprintf(out,n,",\"sd_save\":{\"enabled\":%s,\"pending\":%s,\"error\":%s,\"commits\":%u}",

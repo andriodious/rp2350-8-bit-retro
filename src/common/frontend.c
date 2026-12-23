@@ -152,8 +152,9 @@ static char lab_pending[20];
 int lab_stats(char *out,size_t size){
     unsigned a,b,s;
     machine_perf_get(&a,&b,&s);
-    return snprintf(out,size,"{\"v\":1,\"machine\":\"%s\",\"us\":%u,\"speed\":%u,\"core0\":%u,\"core1\":%u,\"turbo\":%s}",
+    int n=snprintf(out,size,"{\"v\":1,\"machine\":\"%s\",\"us\":%u,\"speed\":%u,\"core0\":%u,\"core1\":%u,\"turbo\":%s}",
         machine_name(),(unsigned)time_us_32(),s,a,b,machine_turbo_get()?"true":"false");
+    return lab_mouse_stats(out,size,n);
 }
 void lab_row(unsigned y,uint16_t *row){
     const uint16_t *src=board_display_row_rgb565(y,row);
@@ -165,7 +166,7 @@ static void usb_command(char *cmd) {
     if(is(cmd,"lab")){
         const char *op=after(cmd,"lab");
         if(!strcmp(op,"stats")){
-            char stats[160];
+            char stats[512];
             int n=lab_stats(stats,sizeof stats);
             if(n>0 && (size_t)n<sizeof stats)printf("LAB %s\n",stats);
             else puts("LAB ERR");

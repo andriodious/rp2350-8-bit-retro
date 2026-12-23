@@ -52,6 +52,20 @@ pub mod idle_validation {
     }
     #[cfg(feature="delay-loop")]
     fn validate_delay() {
+        // Entry directly at BNE must use Z even if it disagrees with X.
+        for x in 0..=255u8 {
+            for z in [0,1] {
+                for len in 1..=10 {
+                    let mut a=delay_fixture(x,100);
+                    let mut b=delay_fixture(x,100);
+                    for d in [&mut a,&mut b] {
+                        d.core.reg_pc=0xad38;
+                        d.core.flag_z=z;
+                    }
+                    run::<true>(&mut a,100+len);run::<false>(&mut b,100+len);equal(&a,&b);
+                }
+            }
+        }
         // Every X, all short slice tails, and clocks across the 32-bit boundary.
         for base in [100, u32::MAX as u64-20, u32::MAX as u64+100] {
             for x in 0..=255u8 {
@@ -88,7 +102,7 @@ pub mod idle_validation {
                 2 => {d.int.global_pending_int |= crate::drive_6510core::IK_NMI;d.int.nmi_clk=100;},
                 3 => d.core.is_jammed=true,
                 4 => d.core.d_bank_limit=0x1000,
-                5 => d.core.reg_x=1,
+                5 => d.core.reg_pc=0xad39,
                 6..=9 => if let Rom1581::Owned(ref mut rom)=d.rom {rom[0x2d37+kind-6]^=1;},
                 _ => (),
             }
@@ -290,6 +304,33 @@ pub mod idle_validation {
         assert!(loops>10000 && tails>1000,"serial shortcut and tails must execute");
     }
     pub fn validate() {
+        // Exercise every IEC unit against a changing external bus.
+        for unit in 0..4 {
+            let mut d=fixture();
+            let mut slots=[0u8;16];
+            for seed in 0..=255u8 {
+                for i in 0..16 {slots[i]=seed.wrapping_add(i as u8);}
+                let mut expected=d.iecbus.drv_bus;
+                for i in 4..12 {if i!=8+unit {expected[i]=slots[i];}}
+                d.run_cycles(0,66517,unit,0xff,0xff,&slots);
+                assert_eq!(d.iecbus.drv_bus,expected);
+            }
+        }
+        let mut d=fixture();
+        let mut acc=0u32;
+        let mut stop=d.stop_clk;
+        for n in [0u64,1,3,4,8,63,1008,9999,10000,10001,20000,65537] {
+            let mut remaining=n;
+            while remaining!=0 {
+                let chunk=remaining.min(10000) as u32;
+                acc=acc.wrapping_add(133034*chunk);
+                stop+= (acc>>16) as u64;
+                acc &= 65535;
+                remaining-=chunk as u64;
+            }
+            d.advance_stop_clk(n,133034);
+            assert_eq!((d.sync_accum,d.stop_clk),(acc,stop));
+        }
         // Exercise every opcode in plain RAM, ROM, both last legal
         // triples, open-bus crossings and the 16-bit PC wrap.
         let mut cases=0;

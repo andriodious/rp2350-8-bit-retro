@@ -842,6 +842,14 @@ static void cmd_tape_load(api_req_t *r) {
 #endif
 
 #if MACHINE_SPECTRUM
+static void cmd_spectrum_model(api_req_t *r){
+ extern bool spectrum_start_basic(unsigned);
+ extern void drive0_spectrum_rom(unsigned);
+ unsigned kb=!strcmp(r->args,"48 confirm")?48:!strcmp(r->args,"128 confirm")?128:0;
+ if(!kb || !spectrum_start_basic(kb)){api_error(r,400,"Expected 48 confirm or 128 confirm");return;}
+ drive0_spectrum_rom(kb);
+ api_reply(r,200,"{}");
+}
 static void cmd_spectrum_tape(api_req_t *r){
  extern bool spectrum_tape_command(const char *);
  if(!spectrum_tape_command(r->args)){api_error(r,400,"Mount a tape first; commands: load, play, stop, rewind");return;}
@@ -860,6 +868,7 @@ static const api_cmd_t s_cmds[] = {
     {"c64-runtime", NULL, false, cmd_c64_runtime},
 #endif
 #if MACHINE_SPECTRUM
+    {"spectrum/model", NULL, true, cmd_spectrum_model},
     {"spectrum/tape", NULL, true, cmd_spectrum_tape},
 #endif
 #if MACHINE_C64

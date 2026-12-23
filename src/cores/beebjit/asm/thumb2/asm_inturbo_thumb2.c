@@ -85,7 +85,14 @@ void asm_inturbo_sram_dispatch_init(void* bank_hot) {
   enum { slow = 112, boundary = 128 };
   unsigned at = util_buffer_get_pos(b);
   t2_cbz_skip(b, 1, T, slow - at - 2);
+#if BEEBJIT_HOT_MAP
+  /* The SRAM buffer is word-aligned. A Thumb literal load uses
+   * Align(PC + 4, 4). Keep constants clear of both exit stubs. */
+  enum { hot_ptr = 144, table_ptr = 148 };
+  t2_ldr(b, T, k_t2_pc, hot_ptr - ((util_buffer_get_pos(b) + 4) & ~3u));
+#else
   t2_mov32(b, T, (uintptr_t) bank_hot);
+#endif
   t2_ldrb(b, T, T, 0);
   at = util_buffer_get_pos(b);
   t2_cbz_skip(b, 0, T, slow - at - 2);
@@ -104,7 +111,11 @@ void asm_inturbo_sram_dispatch_init(void* bank_hot) {
 #else
   t2_ldrb_reg(b, T, REG_MEM, PC);
 #endif
+#if BEEBJIT_HOT_MAP
+  t2_ldr(b, EA, k_t2_pc, table_ptr - ((util_buffer_get_pos(b) + 4) & ~3u));
+#else
   t2_mov32(b, EA, (uintptr_t) beebjit_inturbo_targets);
+#endif
   t2_ldst_reg(b, 1, 2, T, EA, T, 2);
   t2_bx(b, T);
 #if BEEBJIT_HOT_MAP
@@ -128,6 +139,12 @@ void asm_inturbo_sram_dispatch_init(void* bank_hot) {
   util_buffer_set_pos(b, boundary);
   t2_mov16(b, T, PC);
   t2i_jump_region(b, g_t2.p_stub_inturbo_interp);
+  assert(util_buffer_get_pos(b) <= hot_ptr);
+  util_buffer_set_pos(b, hot_ptr);
+  t2_h(b, (uintptr_t)bank_hot & 0xffff);
+  t2_h(b, (uintptr_t)bank_hot >> 16);
+  t2_h(b, (uintptr_t)beebjit_inturbo_targets & 0xffff);
+  t2_h(b, (uintptr_t)beebjit_inturbo_targets >> 16);
 #endif
   assert(util_buffer_get_pos(b) <= sizeof(beebjit_inturbo_dispatch));
   util_buffer_destroy(b);

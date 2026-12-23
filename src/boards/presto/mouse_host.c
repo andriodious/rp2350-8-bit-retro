@@ -6,6 +6,12 @@
 #include "mouse_bond_store.h"
 // BLE uses a separate key store. Never put its keys in the Classic link DB.
 static unsigned le_misses;
+#if PRESTO_USB_LAB
+static unsigned attempts,links,losses,started_ms,ready_ms,down_ms,input_ms;
+static bool radio_available;
+extern uint8_t lab_sm_event, lab_sm_status, lab_sm_reason, lab_hci_reason, lab_down_phase;
+extern unsigned lab_pair_retries(void),lab_ble_phase(void),lab_ble_timeout(void);
+#endif
 static bool le_selected,le_established;
 static uint8_t le_type;
 #else
@@ -190,12 +196,18 @@ bool mouse_ble_layout(const uint8_t *desc,unsigned len){
     return le_selected&&enabled&&connecting&&layout(desc,len);
 }
 void mouse_ble_input(const uint8_t *p,unsigned len){
+#if PRESTO_USB_LAB
+    if(le_selected&&connected)input_ms=now();
+#endif
     if(le_selected&&connected)decode_report(p,len,true);
 }
 void mouse_ble_link(bool up,unsigned status){
     if(!le_selected)return;
     error=status;
     if(up&&enabled&&connecting){
+#if PRESTO_USB_LAB
+        links++;ready_ms=now();
+#endif
         valid=connected=le_established=true;
         le_misses=0;
         connecting=false;
@@ -204,17 +216,25 @@ void mouse_ble_link(bool up,unsigned status){
         if(!le_established || status==254 || status==MOUSE_BOND_LOST)enabled=false;
         // Sleep and loss of range are normal. Keep the radio free between
         // bounded retries, with the shortest wait after a live disconnect.
-        unsigned wait=5000;
+#if PRESTO_USB_LAB
+        if(connected){losses++;down_ms=now();}
+#endif
+        // Short automatic probes leave Classic free between attempts.
+        // Five probes total 1950 ms in 25950 ms vs 750 in 9000.
+        unsigned wait=1000;
         if(enabled&&le_established&&!connected){
             if(le_misses<3)le_misses++;
-            wait=le_misses==1?5000:le_misses==2?10000:30000;
+            wait=le_misses==1?2500:4800;
         }
         retry(wait);
     }
 }
-static int connect_le(void){
+static int connect_le(bool probe){
     reset_input();enabled=connecting=true;error=0;
-    int result=mouse_ble_connect(address,le_type);
+#if PRESTO_USB_LAB
+    attempts++;started_ms=now();
+#endif
+    int result=mouse_ble_connect(address,le_type,probe);
     if(result!=200&&connecting)mouse_ble_link(false,255);
     return result;
 }
@@ -227,9 +247,12 @@ static void connect_mouse(void){
 void mouse_host_frame(bool available){
 #if BT_MOUSE_BLE
     if(le_selected||mouse_ble_active()){
+#if PRESTO_USB_LAB
+        radio_available=ready&&available;
+#endif
         mouse_ble_frame();
         if(ready&&available&&le_selected&&le_established&&enabled&&!connected&&
-           !connecting&&!mouse_ble_active()&&(int32_t)(now()-deadline)>=0)connect_le();
+           !connecting&&!mouse_ble_active()&&(int32_t)(now()-deadline)>=0)connect_le(le_misses!=0||error!=0);
         return;
     }
 #endif
@@ -256,7 +279,7 @@ int mouse_host_command(const char *s,bool available,const btstack_link_key_db_t 
         if(!strcmp(s,"reconnect")){
             if(!ready||!available||mouse_ble_active())return 409;
             le_misses=0;
-            return connect_le();
+            return connect_le(false);
         }
         // A failed first attempt may be replaced by a fresh scan selection.
         // Keep an established session until the user explicitly forgets it.
@@ -295,7 +318,7 @@ int mouse_host_command(const char *s,bool available,const btstack_link_key_db_t 
     bool le_match=mouse_discovery_le_type(a,&type_from_scan);
     if(le_established){
         if(!le_match || type_from_scan!=le_type || memcmp(address,a,6))return 409;
-        return connect_le(); // The selected, established peer only.
+        return connect_le(false); // The selected, established peer only.
     }
     if(bonded&&le_match)return 409;
     if(!bonded){
@@ -303,7 +326,7 @@ int mouse_host_command(const char *s,bool available,const btstack_link_key_db_t 
             if(le_selected&&(type_from_scan!=le_type||memcmp(address,a,6)))mouse_ble_forget();
             le_type=type_from_scan;
             memcpy(address,a,6);le_selected=true;le_established=false;
-            return connect_le();
+            return connect_le(false);
         }
         if(!mouse_discovery_classic(a))return 409;
         if(le_selected){mouse_ble_forget();le_selected=false;}
@@ -413,6 +436,23 @@ void mouse_host_json(char *out,size_t size){
         s.remembered?"true":"false",enabled?"true":"false",reports,error,invalid,dropped,storage,session);
 }
 
+#if PRESTO_USB_LAB && BT_MOUSE_BLE
+int lab_mouse_stats(char *out,size_t size,int n){
+    if(n<1 || (size_t)n>=size || out[n-1]!='}')return -1;
+    uint32_t ms=now();
+    int32_t left=(int32_t)(deadline-ms);
+    unsigned retry_ms=le_selected&&enabled&&!connecting&&!connected&&left>0?(unsigned)left:0;
+    int k=snprintf(out+n-1,size-n+1,
+        ",\"ble\":{\"ms\":%u,\"phase\":%u,\"timeout_phase\":%u,\"radio_ok\":%u,"
+        "\"retry_ms\":%u,\"misses\":%u,\"attempts\":%u,\"links\":%u,\"losses\":%u,"
+        "\"start_ms\":%u,\"ready_ms\":%u,\"down_ms\":%u,\"input_ms\":%u,\"error\":%u,\"reports\":%u,"
+        "\"pair_retries\":%u,\"security\":[%u,%u,%u,%u,%u]}}",
+        (unsigned)ms,lab_ble_phase(),lab_ble_timeout(),(unsigned)radio_available,
+        retry_ms,le_misses,attempts,links,losses,started_ms,ready_ms,down_ms,input_ms,error,reports,
+        lab_pair_retries(),lab_sm_event,lab_sm_status,lab_sm_reason,lab_hci_reason,lab_down_phase);
+    return k<0?-1:n-1+k;
+}
+#endif
 #if PRESTO_MOUSE_ROUTER
 #include "mouse_router.inc"
 #endif

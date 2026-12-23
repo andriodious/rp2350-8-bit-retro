@@ -482,6 +482,10 @@ static const uint16_t idle_steps[Z80_M1_T4+1] = {
 };
 // Each span ends at a sample, scanline, INT release or caller boundary.
 static inline unsigned zx_span(zx_t *sys, uint64_t pins, unsigned left) {
+    // The ULA changes INT after the CPU samples it. Run the first tick
+    // after either edge alone so a fetch still sees the previous sample.
+    // INT is then constant until the end of the next bounded span.
+    if (sys->cpu.int_bits != (pins & Z80_INT)) return 1;
     if (sys->beeper.counter <= 0) return 1; // Initial sample is due on tick one.
     unsigned n = (sys->beeper.counter + BEEPER_FIXEDPOINT_SCALE-1)/BEEPER_FIXEDPOINT_SCALE;
     if ((unsigned)sys->scanline_counter < n) n = sys->scanline_counter;
@@ -493,7 +497,22 @@ static inline unsigned zx_span(zx_t *sys, uint64_t pins, unsigned left) {
 static __attribute__((noinline)) void zx_ay_advance(zx_t *sys,unsigned ticks){
     unsigned count = (ticks + 1 - (sys->tick_count & 1)) / 2;
     sys->tick_count += ticks;
-    while(count--) ay38910_tick(&sys->ay);
+    // Tone/noise events occur every eight AY clocks, envelope events
+    // every sixteen. Only skip clocks strictly before the next event.
+    ay38910_t *ay = &sys->ay;
+    while (count) {
+        unsigned next = 8 - (ay->tick & 7);
+        unsigned sample = (ay->sample_counter + AY38910_FIXEDPOINT_SCALE-1) / AY38910_FIXEDPOINT_SCALE;
+        if (sample < next) next = sample;
+        unsigned skip = count < next ? count : next-1;
+        ay->tick += skip;
+        ay->sample_counter -= skip * AY38910_FIXEDPOINT_SCALE;
+        count -= skip;
+        if (count) {
+            ay38910_tick(ay);
+            --count;
+        }
+    }
 }
 #define ZX_SPAN_ARGS , unsigned elapsed, bool last, unsigned *ay_done
 #else
@@ -509,6 +528,7 @@ ZX_INLINE_TICK uint64_t _zx_tick(zx_t* sys, uint64_t pins ZX_SPAN_ARGS) {
         // No NMI edge detector in this path. Publish the raw CPU pins
         // before any observer (scanline, audio, return to caller) can run.
         sys->cpu.pins = pins;
+        sys->cpu.int_bits = pins & Z80_INT;
         // Account for earlier cycles before processing the final tick normally.
         sys->scanline_counter -= elapsed;
         if (pins & Z80_INT) sys->int_counter -= elapsed;
@@ -680,7 +700,6 @@ static uint32_t zx_exec_ticks(zx_t* sys, uint32_t num_ticks) {
                     pins = _z80_refresh(cpu,pins) & ~Z80_CTRL_PIN_MASK;
                     cpu->addr = cpu->hl;
                     cpu->step = cpu->opcode;
-                    cpu->int_bits = pins & Z80_INT;
                     i += 3;
                 }
                 // Unconditional transitions may end with a mapped memory read.
@@ -696,7 +715,6 @@ static uint32_t zx_exec_ticks(zx_t* sys, uint32_t num_ticks) {
                         pins = _z80_set_ab_db(pins,addr,ZX_MEM_RD(sys,addr));
                     }
                     cpu->step = idle & 2047;
-                    cpu->int_bits = pins & Z80_INT;
                     i += count;
                 }
                 pins = _zx_tick(sys,pins,i,i+1==span,&ay_done);

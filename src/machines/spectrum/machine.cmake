@@ -21,6 +21,12 @@ if(SPECTRUM_128_ROM)
  if(NOT rom_bytes EQUAL 32768)
   message(FATAL_ERROR "Expected two consecutive 16 KiB ROM banks")
  endif()
+ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${SPECTRUM_128_ROM}")
+ file(READ "${SPECTRUM_128_ROM}" bank0 LIMIT 16384 HEX)
+ file(READ "${SPECTRUM_128_ROM}" bank1 OFFSET 16384 HEX)
+ if(bank0 STREQUAL bank1 OR bank0 MATCHES "^0+$|^f+$" OR bank1 MATCHES "^0+$|^f+$")
+  message(FATAL_ERROR "Expected distinct nonblank 128K ROM banks")
+ endif()
  target_compile_definitions(presto_spectrum PRIVATE SPECTRUM_ROM128=1)
  add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/spectrum_rom128.c
   COMMAND python3 ${TOP_DIR}/src/machines/master/embed.py ${CMAKE_CURRENT_BINARY_DIR}/spectrum_rom128.c "spectrum_rom128=${SPECTRUM_128_ROM}"

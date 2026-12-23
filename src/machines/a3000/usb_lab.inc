@@ -3,18 +3,22 @@
 #include "usb_lab.h"
 #define LAB_COLD __attribute__((noinline,section(".flashdata.lab")))
 _Static_assert(ARC_USB_BYTES>=960,"USB lab_buf too small");
+extern unsigned peer_requests,peer_last_opcode,peer_last_response,peer_ms;
 LAB_COLD int lab_stats(char *out,size_t size){
-    return snprintf(out,size,"{\"v\":1,\"machine\":\"a3000\",\"build\":\"" DIAG_VERSION "\","
+    int n=snprintf(out,size,"{\"v\":1,\"machine\":\"a3000\",\"build\":\"" DIAG_VERSION "\","
+        "\"reset_hw\":%u,\"wdt_marker\":%u,\"att\":[%u,%u,%u,%u],"
         "\"mhz\":%u,\"us\":%u,\"speed\":%u,\"steps\":%u,\"frames\":%u,\"guest_us\":%u,"
         "\"render_us\":%u,\"scan_us\":%u,\"faults\":%u,\"drop\":%u,\"stall\":%u,"
         "\"dma_late\":%u,\"pointer\":[%d,%d],\"keys\":%u,\"mouse\":%u,\"ack\":%u,"
         "\"disc_errors\":%u,\"hd4\":{\"mounted\":%s,\"writable\":%s,\"reads\":%u,\"writes\":%u,\"errors\":%u}}",
+        lab_reset_reason,lab_wdt_expired,peer_requests,peer_last_opcode,peer_last_response,peer_ms,
         (unsigned)clock_get_hz(clk_sys)/1000000u,(unsigned)time_us_32(),speed_pct,
         (unsigned)machine.ticks,frames,guest_us,render_us,atomic_load(&scan_us),
         (unsigned)machine.unmapped,drops,stalls,atomic_load(&audio_late),
         pointer_x(&machine),pointer_y(&machine),(unsigned)machine.keys,(unsigned)machine.mouse,
         (unsigned)machine.acks,drive_errors,hd_capacity()?"true":"false",hd_writable()?"true":"false",
         hd_reads,hd_writes,hd_errors);
+    return lab_mouse_stats(out,size,n);
 }
 LAB_COLD void lab_row(unsigned y,uint16_t *row){
     // Use core 0's published view. Do not touch core 1's latch or DMA buffers.
