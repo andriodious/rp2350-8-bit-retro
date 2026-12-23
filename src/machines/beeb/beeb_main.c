@@ -90,6 +90,25 @@ static uint32_t s_fb[k_beebjit_panel_rows][k_beebjit_panel_row_words];
 static const uint16_t* s_row_table[BOARD_DISPLAY_HEIGHT + 1];
 static struct beebjit_panel s_panel;
 
+/* Read the immutable packed picture from the validated plugin slot. */
+static bool beeb_splash(const struct machine_boot_image *im) {
+  uintptr_t addr = (uintptr_t)im;
+  if (!im || (addr & 3) || addr < APP_SLOT_XIP ||
+      addr > APP_SLOT_XIP + APP_SLOT_SIZE - sizeof(*im)) return false;
+  if (im->w != 480 || im->h != 256 ||
+      (uintptr_t)im->px < APP_SLOT_XIP ||
+      (uintptr_t)im->px > APP_SLOT_XIP + APP_SLOT_SIZE - 61440) return false;
+  for (unsigned y = 0; y < 256; ++y) {
+    const uint8_t *s = im->px + y * 240;
+    for (unsigned x = 0; x < 60; ++x, s += 4) {
+      s_fb[y][x] = (s[0] | s[1] << 8 | s[2] << 16 |
+                    (uint32_t)s[3] << 24) & 0x77777777u;
+    }
+    s_fb[y][60] = BOARD_DISPLAY_ROW_END;
+  }
+  return true;
+}
+
 #if BOOT_STATUS_TRIAL && PRESTO_BEEBJIT_WIRE
 uint32_t *machine_status_framebuffer(bool active) {
   // Called at a stopped producer boundary. Sync waits until all queued drawing
@@ -1177,6 +1196,8 @@ run_beebjit(void) {
 #else
     presto_machine_init(p_bbc, NULL);
 #endif
+    /* Before guest execution, even NuLA builds scan the classic rows. */
+    if (beeb_splash(app_boot_image())) sleep_ms(750);
 #if PRESTO_BEEB_FAST_READS
 #if PRESTO_BEEB_DISC_DIAG
     s_disc_blanks.blank = 0;

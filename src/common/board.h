@@ -35,6 +35,9 @@ void board_init(void);
 // any time (pointer writes are atomic).
 void board_display_init(const uint16_t *const *rows);
 const uint16_t *const *board_display_get_rows(void);
+#if MACHINE_SPECTRUM
+bool board_display_rows_active(const uint16_t *const *rows);
+#endif
 void board_display_set_rows(const uint16_t *const *rows);
 void board_display_backlight(uint8_t brightness);
 // a row's pixels as byte swapped RGB565 (screenshots); buf holds BOARD_DISPLAY_WIDTH

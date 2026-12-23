@@ -14,7 +14,7 @@ mkdir -p out
     src/boards/presto/mouse_bond_store.c "$BT/src/btstack_tlv.c" "$BT/src/ble/le_device_db_memory.c" \
     -o out/mouse_ble
 # Start each boot with fresh BSS, exactly as on a reset.
-for scenario in fresh legacy secure rejected session; do
+for scenario in fresh legacy secure rejected session warm retry; do
     ./out/mouse_ble "$scenario"
 done
 tmp=$(mktemp -d)

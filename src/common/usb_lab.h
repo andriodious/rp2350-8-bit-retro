@@ -18,5 +18,10 @@ static inline bool lab_is_power(const char *op){
     return !strcmp(op,"reset") || !strncmp(op,"machine ",8);
 }
 int lab_stats(char *out,size_t size);
+#if BT_MOUSE_BLE
+int lab_mouse_stats(char *out,size_t size,int n);
+#else
+static inline int lab_mouse_stats(char *out,size_t size,int n){(void)out;(void)size;return n;}
+#endif
 void lab_row(unsigned y,uint16_t *row);
 #endif

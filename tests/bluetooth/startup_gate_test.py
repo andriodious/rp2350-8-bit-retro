@@ -25,6 +25,7 @@ static bool remembered(bd_addr_t a){(void)a;return bonded;}
 #define CYW43_NONE_PM 0
 static int cyw43_state;
 static bool server_pending;
+static void wifi_card_import(void){} // No SD credential file in this radio fixture.
 static void start_server(void){}
 static void startup_diag_mark(int n){(void)n;}
 static struct {uint32_t polls,poll_at,poll_gap,poll_cost;} nd;

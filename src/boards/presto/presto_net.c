@@ -656,6 +656,19 @@ typedef struct conn {
 #define MAX_CONNS 6
 static conn_t *conns;           // all of them
 static int conn_count;
+#if MACHINE_A3000
+// Core 0, automatic ADF checkpoints only. Keep commands deferred to net_frame.
+// A sent callback may continue a directory walk. Upload callbacks program flash.
+static bool checkpoint_polling;
+void arc_checkpoint_poll(void) {
+    if (checkpoint_polling) return;
+    for (conn_t *c = conns; c; c = c->next)
+        if (c->listing || c->list_dir || c->route == R_APP) return;
+    checkpoint_polling = true;
+    net_poll();
+    checkpoint_polling = false;
+}
+#endif
 static bool upload_busy;        // one disc upload at a time (into the PSRAM's staging area)
 static struct {
     bool pending, save, boot, import;   // (import: as the built-in disc's save disc, drive0_import)
@@ -1068,6 +1081,13 @@ static void route(conn_t *c) {
 #endif
     if (c->route == R_APP) {
         char why[96];
+#if MACHINE_A3000
+        if (checkpoint_polling) {
+            c->route = R_TOOBIG;
+            respond_error(c, 409, "SD save in progress. Retry installation.");
+            return;
+        }
+#endif
         if (!app_install_begin(c->length, why, sizeof why)) {
             c->route = R_TOOBIG;
             respond_error(c, 409, why);

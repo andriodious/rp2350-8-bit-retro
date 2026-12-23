@@ -186,7 +186,7 @@ progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent
 /* 48K Spectrum: rubber-grey keys, black case and the original colour motif. */
 #kbcase.spectrum{background:#121315;border:1px solid #303238;border-radius:13px;padding:26px 20px 48px;position:relative;isolation:isolate;min-width:640px!important;overflow:hidden;box-shadow:inset 0 2px 2px #45464b}
 #kbcase.spectrum::after{content:"";position:absolute;right:23px;bottom:0;width:125px;height:100%;transform:skew(-26deg);transform-origin:50% 100%;z-index:0;pointer-events:none;background:linear-gradient(90deg,#eb3034 0 25%,#ffd539 25% 50%,#42bd5a 50% 75%,#28a9e0 75%)}
-#kbcase.spectrum::before{position:relative;z-index:1;content:"ZX Spectrum 48K";display:block;color:#e6e6e6;font:italic 600 17px Arial,sans-serif;margin-bottom:22px;letter-spacing:1px}
+#kbcase.spectrum::before{position:relative;z-index:1;content:attr(data-model);display:block;color:#e6e6e6;font:italic 600 17px Arial,sans-serif;margin-bottom:22px;letter-spacing:1px}
 #kbcase.spectrum #kb{position:relative;z-index:1;display:grid;grid-template-columns:repeat(10,minmax(0,1fr))!important;grid-auto-rows:69px;gap:22px 11px;padding:0;background:none}
 #kbcase.spectrum .k{position:relative;min-width:0;height:69px;background:linear-gradient(#999da1,#777b80);border:1px solid #b0b3b6;border-bottom:5px solid #55595e;border-radius:8px;color:#fff;padding:5px 3px;align-items:flex-start;margin:0;text-align:left;box-shadow:0 3px 3px #0009;font:20px Arial,sans-serif;display:flex;flex-direction:column;justify-content:space-between}
 #kbcase.spectrum .k .zx-command{font:bold 9px Arial,sans-serif;color:white;align-self:flex-end;white-space:nowrap}
@@ -283,6 +283,15 @@ select:disabled { color: #777; background: #eee; opacity: 1; }
   <div id="sthfind" hidden>
     <input type="search" id="sthq" placeholder="Search the archive: a title or a publisher" autocomplete="off">
     <select id="sthres" size="8" title="Click one to boot it"></select>
+  </div>
+  <div id="zxHardware" hidden>
+    <p id="zxActive"></p>
+    <div class="row"><label for="zxModel">Spectrum model</label>
+      <select id="zxModel"><option value="48">48K</option><option value="128">128K</option></select>
+      <button id="zxApply">Apply and restart</button></div>
+    <p id="zxRom"></p>
+    <p>Snapshots select their own model. Tapes load in 48K. Power-on default is 48K.</p>
+    <p id="zxError" role="alert"></p>
   </div>
   <div id="spectrumTapePanel" hidden>
     <p id="spectrumTapeInfo" role="status"></p>
@@ -876,7 +885,7 @@ $('profilesave').onclick=()=>{
 };
 
 const BOARDS = {presto: 'Pimoroni Presto'};
-const MACHINES = {a3000:"Acorn A3000",spectrum:'ZX Spectrum 48K',master: 'BBC Master', beeb: 'BBC Model B', c64: 'Commodore 64'};
+const MACHINES = {a3000:"Acorn A3000",spectrum:'ZX Spectrum',master: 'BBC Master', beeb: 'BBC Model B', c64: 'Commodore 64'};
 let builtFor, switchingTo;
 let btFormMachine=null;
 const btLabels=['Up','Down','Left','Right','A','B','X','Y','Left shoulder','Right shoulder','Left trigger','Right trigger','Menu'];
@@ -1255,10 +1264,10 @@ function show(s,pairingAtRequest=pairingRevision) {
     const c64=s.machine==='c64', zx=s.machine==='spectrum';
     $('file').accept=zx?'.sna,.z80,.tap,.tzx,.zip':c64?'.d64,.d81,.t64,.p00,.crt,.zip':'.ssd,.dsd,.zip';
     $('sthsel').hidden=c64||zx; $('sthfind').hidden=true; $('app').hidden=c64||zx;
-    $('drop').title=zx?'Choose a 48K .sna/.z80 snapshot, .tap/.tzx tape or .zip file':c64?'Choose a .d64, .d81, .t64, .p00, .crt or .zip file':'Choose a .ssd, .dsd or .zip file';
+    $('drop').title=zx?'Choose a 48K or 128K .sna/.z80 snapshot, .tap/.tzx tape or .zip file':c64?'Choose a .d64, .d81, .t64, .p00, .crt or .zip file':'Choose a .ssd, .dsd or .zip file';
     $('boot').textContent=zx?'Restart Elite':'Boot';
     $('boot').title=zx?'Restart the built-in Elite snapshot':'Boot the disc';
-    $('sdsel').title=zx?'Load a 48K snapshot or tape from the SD card':'Boot a disc image from the SD card';
+    $('sdsel').title=zx?'Load a 48K or 128K snapshot or tape from the SD card':'Boot a disc image from the SD card';
     $('typeit').placeholder=zx?'Send individual Spectrum keys':c64?'LOAD"*",8,1':'CHAIN"ELITE"';
     $('soundon').title = `Play ${name} sound through the speaker`;
     if(arc){
@@ -1295,6 +1304,7 @@ function show(s,pairingAtRequest=pairingRevision) {
   }
   showFlash(s);
   showTape(s);
+  showSpectrumModel(s);
   const zxt=s.spectrum_tape;
   $('spectrumTapePanel').hidden=s.machine!=='spectrum'||!zxt||zxt.state==='none';
   if(zxt)$('spectrumTapeInfo').textContent=`Tape: ${zxt.state} · block ${zxt.block} of ${zxt.blocks}`+(zxt.error?` · ${zxt.error}`:'');
@@ -1334,6 +1344,25 @@ function show(s,pairingAtRequest=pairingRevision) {
 function esc(s) { return s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]); }
 let pollFails = 0, pollTimer;
 // soon after a key, so the LEDs follow CAPS LOCK and SHIFT LOCK
+function showSpectrumModel(s){
+  const zx=s.machine==='spectrum';
+  $('zxHardware').hidden=!zx || !s.spectrum_preferred_kb;
+  if(!zx){delete $('zxModel').dataset.preferred;return;}
+  $('kbcase').dataset.model='ZX Spectrum '+(s.spectrum_kb||48)+'K';
+  const pref=String(s.spectrum_preferred_kb), select=$('zxModel');
+  if(select.dataset.preferred!==pref) select.value=select.dataset.preferred=pref;
+  $('zxActive').textContent='Active '+s.spectrum_kb+'K · Preferred this session '+pref+'K';
+  $('zxRom').textContent=s.spectrum_has_128_rom?'128K ROM pair installed.':'128K uses OpenSE with banked RAM. No 128K menu. Some software requires the original ROMs.';
+}
+$('zxApply').onclick=async()=>{
+  const kb=$('zxModel').value;
+  if(!confirm('Restart in '+kb+'K? This clears RAM and ejects the tape.'))return;
+  $('zxApply').disabled=true;
+  $('zxError').textContent='';
+  try{await api('/api/spectrum/model',kb+' confirm');}
+  catch(e){$('zxError').textContent=e.message;}
+  finally{$('zxApply').disabled=false;pollSoon();}
+};
 function pollSoon() { clearTimeout(pollTimer); pollTimer = setTimeout(poll, 250); }
 async function poll() {
   clearTimeout(pollTimer);
@@ -1545,7 +1574,7 @@ async function unzip(buf) {
 async function bootImage(name, buf, toCard = false) {
   let data = new Uint8Array(buf);
   if (/\.zip$/i.test(name) || (data[0] === 0x50 && data[1] === 0x4b)) ({name, data} = await unzip(buf));
-  if (!(builtFor==='spectrum'?/\.(sna|z80|tap|tzx)$/i:builtFor==='c64'?/\.(d64|d81|t64|p00|crt)$/i:/\.(ssd|dsd)$/i).test(name)) throw new Error('Choose a supported image (48K .sna/.z80 or .tap/.tzx for Spectrum)');
+  if (!(builtFor==='spectrum'?/\.(sna|z80|tap|tzx)$/i:builtFor==='c64'?/\.(d64|d81|t64|p00|crt)$/i:/\.(ssd|dsd)$/i).test(name)) throw new Error('Choose a supported image (48K/128K .sna/.z80 or .tap/.tzx for Spectrum)');
   if (data.length > ((builtFor==='c64'||builtFor==='spectrum')?1048576:409600)) throw new Error('too big for a disc image');
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();

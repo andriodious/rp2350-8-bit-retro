@@ -48,7 +48,15 @@ static FRESULT test_rename(const char *a,const char *b){
 #define f_rename test_rename
 #include <stdatomic.h>
 atomic_bool turbo_audio;
+static unsigned radio_calls;
+static void radio_test(void);
+#define ADF_RADIO_POLL() radio_test()
 #include "card_source.inc"
+static void radio_test(void){
+    assert(busy && periodic_save);
+    assert(!sd_persist_sync());
+    radio_calls++;
+}
 #undef f_write
 #undef f_rename
 static void open_card(const uint8_t *adf){

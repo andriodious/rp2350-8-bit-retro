@@ -33,6 +33,28 @@ for name in modules:
     lines.insert(index, '#[allow(unused_imports)]\nuse alloc::{boxed::Box, vec::Vec, string::{String, ToString}, format, vec};\n')
     text = ''.join(lines).replace(', serde::Serialize, serde::Deserialize', '')
     if name == 'drive1581':
+        # A slice usually spans only a handful of cycles. Keep the original
+        # chunking for long intervals and all wrapping arithmetic.
+        marker = '        let mut remaining = c64_cycles;'
+        assert text.count(marker) == 1
+        text = text.replace(marker, """        if c64_cycles <= 10000 {
+            let ticks = self.sync_accum.wrapping_add(sync_factor.wrapping_mul(c64_cycles as u32));
+            self.stop_clk = self.stop_clk.wrapping_add((ticks >> 16) as u64);
+            self.sync_accum = ticks & 0xffff;
+            return;
+        }
+""" + marker)
+        # Refresh the contiguous IEC device range, preserving this drive's
+        # own output and every slot outside the device range.
+        start = text.index('        let bus_slots = 4..')
+        end = text.index('        let stop_clk = self.stop_clk;', start)
+        text = text[:start] + """        const END: usize = 8 + crate::iec::NUM_DISK_UNITS;
+        let own_data = self.iecbus.drv_bus.get(own).copied();
+        self.iecbus.drv_bus[4..END].copy_from_slice(&drv_bus[4..END]);
+        if let Some(value) = own_data {
+            self.iecbus.drv_bus[own] = value;
+        }
+""" + text[end:]
         text = text.replace('Box::new([0u8; 0x2000])', 'vec![0u8; 0x2000].into_boxed_slice().try_into().unwrap()')
         text = text.replace('Box::new([0u8; 0x8000])', 'vec![0u8; 0x8000].into_boxed_slice().try_into().unwrap()')
         text = text.replace('let mut rom = vec![0u8; 0x8000].into_boxed_slice()', 'let mut rom: Box<[u8; 0x8000]> = vec![0u8; 0x8000].into_boxed_slice()')
@@ -121,7 +143,7 @@ for name in modules:
         assert needle in text
         text = text.replace(needle, '        #[cfg(feature="drive-profile")] crate::profile::mark(2);\n' + needle.replace('{ continue; }', '{ #[cfg(feature="drive-profile")] crate::profile::mark(0); continue; }'))
         text = text.replace('        drive_6510core_execute(core, &mut bus, int);',
-            '        #[cfg(feature="delay-loop")]\n        if OPT && core.reg_pc == 0xad37 && skip_rom_delay(core, int, stop_clk, &mut bus) { continue; }\n        drive_6510core_execute(core, &mut bus, int);')
+            '        #[cfg(feature="delay-loop")]\n        if OPT && matches!(core.reg_pc, 0xad37 | 0xad38) && skip_rom_delay(core, int, stop_clk, &mut bus) { continue; }\n        drive_6510core_execute(core, &mut bus, int);')
         text = text.replace('        drive_6510core_execute(core, &mut bus, int);',
             '        #[cfg(feature="job-scan")]\n        if OPT && core.reg_pc == 0xb117 && skip_job_scan(core, int, stop_clk, &mut bus) { continue; }\n        drive_6510core_execute(core, &mut bus, int);')
         text = text.replace('        drive_6510core_execute(core, &mut bus, int);',

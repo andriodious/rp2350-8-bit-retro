@@ -106,3 +106,8 @@ if(A3000_HANG_TRAP)
     target_sources(a3000 PRIVATE ${COMMON}/hang_trap.c)
     target_compile_definitions(a3000 PRIVATE A3000_HANG_TRAP=1)
 endif()
+
+if(PRESTO_USB_LAB)
+    target_sources(a3000 PRIVATE peer_trace.c)
+    target_link_options(a3000 PRIVATE -Wl,--wrap=att_handle_request)
+endif()

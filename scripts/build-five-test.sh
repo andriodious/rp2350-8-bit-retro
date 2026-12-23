@@ -16,7 +16,7 @@ from pathlib import Path
 import hashlib,sys
 root=Path(sys.argv[1])
 d=hashlib.sha256()
-for top in ['CMakeLists.txt','pico_sdk_import.cmake','scripts','src','tools','experiments/c64-1581/firmware','roms','discs','test-assets/elite48']:
+for top in ['CMakeLists.txt','pico_sdk_import.cmake','scripts','src','tools','experiments/c64-1581/firmware','experiments/c64-1581/portable','roms','discs','test-assets/elite48']:
     p=root/top
     for f in sorted(p.rglob('*')) if p.is_dir() else [p]:
         if not f.is_file() or f.name.startswith('.') or '__pycache__' in f.parts:continue

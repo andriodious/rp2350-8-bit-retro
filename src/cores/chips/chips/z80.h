@@ -975,7 +975,11 @@ static inline uint64_t _z80_fetch(z80_t* cpu, uint64_t pins) {
                 case 2: cpu->step = Z80_INT_IM2_STEP; break;
                 default: _Z80_UNREACHABLE;
             }
+            // On the Spectrum, INT is level-sensitive. When pin updates are
+            // deferred, the span publishes the sampled level at its end.
+#ifndef Z80_DEFER_PINS
             cpu->int_bits = 0;
+#endif
             if (pins & Z80_HALT) {
                 pins &= ~Z80_HALT;
                 cpu->pc++;
@@ -2817,8 +2821,8 @@ step_to: {
 #ifdef Z80_INT_ONLY
 #ifndef Z80_DEFER_PINS
         cpu->pins = pins;
-#endif
         cpu->int_bits = pins & Z80_INT;
+#endif
 #else
         const uint64_t rising_nmi = (pins ^ cpu->pins) & pins; // NMI 0 => 1
         cpu->pins = pins;

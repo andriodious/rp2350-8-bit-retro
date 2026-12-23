@@ -2,7 +2,9 @@
 
 Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC Micro Model B, BBC Master 128, Commodore 64, ZX Spectrum or Acorn Archimedes A3000. Pick a computer on the touchscreen and the Presto remembers it next time you switch on.
 
-**New in v0.9.15 · [Writable A3000 hard disc images](#a3000-sd-card)**
+**New in v0.9.16 · [BLE mouse pairing and Spectrum model controls](docs/releases/v0.9.16.md)**
+
+**[Writable A3000 hard disc images](#a3000-sd-card)**
 
 Save a file in RISC OS and open it again on drive 4 after a restart. The floppy drive still works alongside it. [See the reboot test](docs/a3000-dev/README.md#a-hard-disc-for-six-characters) · [BBC results](#bbc-micro-and-master) · [Spectrum 128K paging](#spectrum-snapshots-and-turbo)
 
@@ -10,7 +12,7 @@ The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It 
 
 [8bitkick and the contributors to **BBC Micro on the RP2350**](https://github.com/8bitkick/rp2350-bbc-micro) brought the BBC Model B and BBC Master 128 to the Presto, with a web page for switching between them. Andy Nightingale built the [touchscreen selector](#touchscreen-controls--bbc-master-examples) and added support for the Commodore 64 and ZX Spectrum 48K. The Acorn A3000 came later. [Full credits](CREDITS.md)
 
-**[Download v0.9.15](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
+**[Download v0.9.16](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
 
 <img src="presto-nimbus-elite.jpeg" alt="Pimoroni Presto running Elite with an original SteelSeries Nimbus controller" width="480">
 
@@ -18,7 +20,7 @@ The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It 
 
 ## Download and try it
 
-**[Download v0.9.15 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.15/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.15)
+**[Download v0.9.16 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.16/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.16)
 
 The firmware is the software that stays on the board. It includes an **emulator** for each computer, a program that lets the original games and applications run on the Presto. One download, a file ending in `.uf2`, installs all five. You can try the four 8-bit computers straight away. The A3000 also needs a copy of its operating system on a microSD card.
 
@@ -37,7 +39,7 @@ The firmware is the software that stays on the board. It includes an **emulator*
 <details>
 <summary>Already running 8-bit Retro? How to keep your saved games</summary>
 
-Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving. If you've already installed the five-machine v0.9.15 RC2 test build, you have the v0.9.15 firmware.
+Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving. If you've already installed the five-machine v0.9.16 RC2 test build, you have the v0.9.16 firmware.
 
 </details>
 
@@ -46,7 +48,7 @@ Save your game first. Wait for disc writes to finish and back up writable discs.
 3. On a fresh installation the **BBC Master** starts. Tap the screen to bring up its keyboard. Tap a key to send it to the Master. The keyboard disappears and your game resumes.
 4. To try a different computer, follow the appropriate row below. Wait for the selected machine to restart.
 
-**Already flashed v0.9.15 RC2?** You have the release firmware. The A3000 reports `R52a-HD2`.
+**Already flashed v0.9.16 RC2?** You have the release firmware. The A3000 reports `R52a-HD2`.
 
 | Currently running | Open the keyboard | Browse the microSD card | Change computer |
 |---|---|---|---|
@@ -200,6 +202,8 @@ VideoNuLA is a colour expansion for the BBC Micro. The emulator supports its ext
 
 ### Spectrum snapshots and Turbo
 
+Select **Model** beside ZX Spectrum on the touchscreen or use **Spectrum model** in the web panel. Confirming a restart clears RAM and ejects the tape. The preference defaults to 48K at power-up.
+
 Load a supported **128K SNA or Z80 snapshot** and the Spectrum switches memory banks as the program requests them. Reset keeps the selected model. Reload the supplied *Elite* snapshot to return to 48K. Both ROM slots use OpenSE, so compatibility with 128K software is partial.
 
 | Screen bank 5 | Shadow screen bank 7 | Back in 48K · *Manic Miner* |
@@ -323,14 +327,14 @@ This section is for developers who want to compile the software. If you're using
 Start in the extracted release source folder, or clone this version first.
 
 ```sh
-git clone --branch v0.9.15 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.16 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
 ```sh
 scripts/setup.sh --no-build --roms
 . deps/env.sh
-EXTRA_OS_CMAKE_ARGS="-DC64_1581_SERIAL_WAIT=ON" scripts/build-five-test.sh build-release
+EXTRA_OS_CMAKE_ARGS="-DC64_1581_SERIAL_WAIT=ON -DC64_P7_FLASH_LAYOUT=ON" scripts/build-five-test.sh build-release
 ```
 
 On Debian/Raspberry Pi OS, add `--apt` to the setup command if host packages need
@@ -348,7 +352,7 @@ for options and an explanation of the legacy build entry points.
 
 We retain the Git history, source notices and licences from [8bitkick's BBC Micro and Master project](https://github.com/8bitkick/rp2350-bbc-micro). The Model B uses Chris Evans' beebjit and the Master uses Kieran Connell's kc-beeb. The C64 uses FRANK C64 and Frodo, and the Spectrum uses chips. See the [credits](CREDITS.md), [contribution guide](CONTRIBUTING.md) and [original README](UPSTREAM-README.md).
 
-The v0.9.15 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.15.md) describe the tests, known limits and checksums.
+The v0.9.16 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.16.md) describe the tests, known limits and checksums.
 
 <details>
 <summary>Earlier releases and changes</summary>

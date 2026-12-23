@@ -562,6 +562,14 @@ timing_advance_time(struct timing_struct* p_timing, int64_t countdown_target) {
 int64_t
 timing_advance_time_delta(struct timing_struct* p_timing, uint64_t delta) {
   uint64_t countdown = p_timing->countdown;
+#if BEEBJIT_ASM_THUMB2
+  /* Keep expiry and overshoot on the full callback path. */
+  if (delta < countdown) {
+    p_timing->total_timer_ticks += delta;
+    timing_set_countdown(p_timing, countdown - delta);
+    return countdown - delta;
+  }
+#endif
   countdown -= delta;
   return timing_advance_time(p_timing, countdown);
 }

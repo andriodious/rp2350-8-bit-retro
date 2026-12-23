@@ -4,6 +4,7 @@
 #include "mouse_ble.h"
 #if MACHINE_A3000
 #include "arc_bt_memory.h"
+#include "mouse_gap.inc"
 #define BLE_MAP (board_psram() + ARC_BLE_OFFSET)
 #elif PRESTO_MOUSE_POOL
 #include "mouse_pool.h"
@@ -23,8 +24,17 @@ static uint8_t report_map_buffer[ARC_BLE_BYTES];
 #error "The mouse uses one live BTstack LE entry"
 #endif
 
-enum phase { IDLE, DIALING, SECURING, DISCOVERING, LIVE, CLOSING };
+enum phase { IDLE, DIALING, SECURING, DISCOVERING, LIVE, CLOSING, RETRY_WAIT };
 static enum phase phase;
+static uint8_t probe_index, pair_retries;
+#if PRESTO_USB_LAB
+static unsigned timeout_phase;
+// Last security exchange and disconnection. Never record keys or peer identity.
+uint8_t lab_sm_event, lab_sm_status, lab_sm_reason, lab_hci_reason, lab_down_phase;
+unsigned lab_pair_retries(void){return pair_retries;}
+unsigned lab_ble_phase(void){return phase;}
+unsigned lab_ble_timeout(void){return timeout_phase;}
+#endif
 static bd_addr_t peer;
 static uint8_t peer_type, service;
 static hci_con_handle_t link_handle = HCI_CON_HANDLE_INVALID;
@@ -109,10 +119,27 @@ static void closed(unsigned error) {
     if (notify) mouse_ble_link(false, error);
 }
 
+// Only the controller can establish that the link failed to establish
+// (0x3E). Never retry SM rejection, a bonded reconnect or a live link loss.
+// Keep the selected peer and radio ownership until the next frame deadline.
+static void controller_closed(unsigned reason) {
+    if (reason == 0x3e && !trusted && (phase == DIALING || phase == SECURING)
+        && pair_retries < 2) {
+        link_handle = HCI_CON_HANDLE_INVALID;
+        sm_set_accepted_stk_generation_methods(0);
+        clear_entry();
+        phase = RETRY_WAIT;
+        deadline = now() + (pair_retries ? 1500 : 500);
+        return;
+    }
+    closed(reason);
+}
+
 // Drop held buttons immediately. Retain ownership until the adapter confirms
 // cancellation or disconnection. Both calls may emit an event synchronously.
 static void stop(unsigned error) {
     if (phase == IDLE || phase == CLOSING) return;
+    if (phase == RETRY_WAIT) { closed(error); return; }
     phase = CLOSING;
     deadline = now() + 5000;
     mouse_ble_link(false, error);
@@ -132,25 +159,40 @@ void mouse_ble_forget(void) {
     }
 }
 
-int mouse_ble_connect(const bd_addr_t address, uint8_t type) {
-    static const bd_addr_t zero;
-    if (!powered || phase != IDLE) return 409;
-    if (type > BD_ADDR_TYPE_LE_RANDOM || !memcmp(address, zero, sizeof zero)) return 400;
-    if (trusted && (type != peer_type || memcmp(peer, address, 6))) return 409;
+static int dial(bool probe) {
     if (!trusted) clear_entry();
     sm_set_accepted_stk_generation_methods(trusted ? 0 : SM_STK_GENERATION_METHOD_JUST_WORKS);
+#if PRESTO_USB_LAB
+    lab_sm_event = lab_sm_status = lab_sm_reason = 0;
+#endif
     security_requested = false;
-    memcpy(peer, address, sizeof peer);
-    peer_type = type;
     phase = DIALING;
     // Don't block a keyboard or joystick for 15 s while a saved mouse sleeps.
-    deadline = now() + (trusted ? 3000 : 15000);
-    uint8_t status = gap_connect(peer, (bd_addr_type_t)type);
+    // Keep a long first window after sleep and one in five thereafter
+    // for slower advertisers. Only shorten the pre-link phase.
+    unsigned dial_ms = trusted ? 3000 : 15000;
+    if (trusted && probe) {
+        dial_ms = probe_index ? 300 : 750;
+        if (++probe_index == 5) probe_index = 0;
+    } else probe_index = 0;
+    deadline = now() + dial_ms;
+    uint8_t status = gap_connect(peer, (bd_addr_type_t)peer_type);
     if (status) {
         closed(status);
         return 500;
     }
     return 200;
+}
+
+int mouse_ble_connect(const bd_addr_t address, uint8_t type, bool probe) {
+    static const bd_addr_t zero;
+    if (!powered || phase != IDLE) return 409;
+    if (type > BD_ADDR_TYPE_LE_RANDOM || !memcmp(address, zero, sizeof zero)) return 400;
+    if (trusted && (type != peer_type || memcmp(peer, address, 6))) return 409;
+    memcpy(peer, address, sizeof peer);
+    peer_type = type;
+    pair_retries = 0;
+    return dial(probe);
 }
 
 static bool encrypted(void) {
@@ -178,6 +220,7 @@ static void hid_event(uint8_t kind, uint16_t channel, uint8_t *p, uint16_t n) {
                 if (!trusted) remember_valid_mouse();
                 trusted = true;
                 sm_set_accepted_stk_generation_methods(0);
+                probe_index = 0;
                 phase = LIVE;
                 mouse_ble_link(true, 0);
                 return;
@@ -214,12 +257,32 @@ static void security_event(uint8_t kind, uint16_t channel, uint8_t *p, uint16_t 
     (void)channel;
     if (kind != HCI_EVENT_PACKET || n < 4 || link_handle == HCI_CON_HANDLE_INVALID ||
         little_endian_read_16(p, 2) != link_handle) return;
+#if PRESTO_USB_LAB
+    if (phase == SECURING) {
+        if (p[0] == SM_EVENT_PAIRING_STARTED || p[0] == SM_EVENT_JUST_WORKS_REQUEST)
+            lab_sm_event = p[0];
+        if ((p[0] == SM_EVENT_PAIRING_COMPLETE && n >= 13) ||
+            (p[0] == SM_EVENT_REENCRYPTION_COMPLETE && n >= 12)) {
+            lab_sm_event = p[0];
+            lab_sm_status = p[11];
+            lab_sm_reason = p[0] == SM_EVENT_PAIRING_COMPLETE ?
+                sm_event_pairing_complete_get_reason(p) : 0;
+        }
+    }
+#endif
     if (trusted && ((p[0] == SM_EVENT_PAIRING_STARTED && n >= 11) ||
                     (p[0] == SM_EVENT_JUST_WORKS_REQUEST && n >= 12))) {
         stop(MOUSE_BOND_LOST);
         return;
     }
     if (phase != SECURING || n < 12) return;
+    // BTstack sm.c emits 0x13 while dispatching Disconnection Complete.
+    // Let the matching controller event close the link with its real reason.
+    // Keep the existing security deadline if that event never arrives.
+    if ((p[0] == SM_EVENT_PAIRING_COMPLETE && n >= 13 &&
+         sm_event_pairing_complete_get_status(p) == ERROR_CODE_REMOTE_USER_TERMINATED_CONNECTION) ||
+        (p[0] == SM_EVENT_REENCRYPTION_COMPLETE &&
+         sm_event_reencryption_complete_get_status(p) == ERROR_CODE_REMOTE_USER_TERMINATED_CONNECTION)) return;
     uint8_t status;
     switch (p[0]) {
     case SM_EVENT_JUST_WORKS_REQUEST:
@@ -258,7 +321,11 @@ static void hci_event(uint8_t kind, uint16_t channel, uint8_t *p, uint16_t n) {
     if (p[0] == HCI_EVENT_DISCONNECTION_COMPLETE && n >= 6 && !p[2] &&
         link_handle != HCI_CON_HANDLE_INVALID &&
         hci_event_disconnection_complete_get_connection_handle(p) == link_handle) {
-        closed(hci_event_disconnection_complete_get_reason(p));
+#if PRESTO_USB_LAB
+        lab_hci_reason = hci_event_disconnection_complete_get_reason(p);
+        lab_down_phase = phase;
+#endif
+        controller_closed(hci_event_disconnection_complete_get_reason(p));
         return;
     }
     if (p[0] != HCI_EVENT_META_GAP || p[2] != GAP_SUBEVENT_LE_CONNECTION_COMPLETE ||
@@ -266,7 +333,7 @@ static void hci_event(uint8_t kind, uint16_t channel, uint8_t *p, uint16_t n) {
     uint8_t status = gap_subevent_le_connection_complete_get_status(p);
     if (status) {
         if (phase == DIALING || (phase == CLOSING && link_handle == HCI_CON_HANDLE_INVALID))
-            closed(status);
+            controller_closed(status);
         return;
     }
     hci_con_handle_t h = gap_subevent_le_connection_complete_get_connection_handle(p);
@@ -288,13 +355,21 @@ static void hci_event(uint8_t kind, uint16_t channel, uint8_t *p, uint16_t n) {
 void mouse_ble_frame(void) {
     if (phase == SECURING && !security_requested) secure_link();
     if (!mouse_ble_busy() || (int32_t)(now() - deadline) < 0) return;
-    if (phase == CLOSING) {
+    if (phase == RETRY_WAIT) {
+        ++pair_retries;
+        dial(false);
+    } else if (phase == CLOSING) {
         if (link_handle == HCI_CON_HANDLE_INVALID) closed(0);
         else {
             deadline = now() + 5000;
             gap_disconnect(link_handle);
         }
-    } else stop(255);
+    } else {
+#if PRESTO_USB_LAB
+        timeout_phase=phase;
+#endif
+        stop(255);
+    }
 }
 
 void mouse_ble_init(void) {
@@ -326,6 +401,11 @@ void mouse_ble_init(void) {
     sm_set_authentication_requirements(SM_AUTHREQ_BONDING);
 #endif
     gatt_client_init();
+#if MACHINE_A3000
+    // A peripheral may itself query its host. Reply to ATT requests even
+    // when a requested service is absent. No advertising or writable values.
+    att_server_init(mouse_gap_db, NULL, NULL);
+#endif
     hids_client_init(BLE_MAP, ARC_BLE_BYTES);
     hci_reg.callback = hci_event;
     hci_add_event_handler(&hci_reg);

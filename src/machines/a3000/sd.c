@@ -231,6 +231,8 @@ unsigned read_sd_rom(uint8_t *dest){
 #include "images.h"
 #include <strings.h>
 #include "drive.h"
+extern void arc_checkpoint_poll(void);
+#define ADF_RADIO_POLL() arc_checkpoint_poll()
 static bool adf_name(const char *s){
     size_t n=strlen(s);
     return n>4 && n<76 && s[0]!='.' && !strpbrk(s,"/:\\") && !strcasecmp(s+n-4,".adf");

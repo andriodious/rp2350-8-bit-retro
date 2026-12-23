@@ -72,6 +72,7 @@ void spectrum_status_json(char *dst,uint32_t size){
 #endif
  n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_tape\":{\"state\":\"%s\",\"block\":%lu,\"blocks\":%lu,\"error\":\"%s\"}",spectrum_tape_state(),(unsigned long)spectrum_tape_block(),(unsigned long)spectrum_tape_blocks(),spectrum_tape_error());
  n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_kb\":%u,\"spectrum_7ffd\":%u",spectrum_is_128()?128u:48u,spectrum_paging());
+ n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_preferred_kb\":%u,\"spectrum_has_128_rom\":%s",spectrum_preferred_kb(),spectrum_has_128_rom()?"true":"false");
  n=strlen(dst);if(n<size)spectrum_diag_status(dst+n,size-n);
 }
 static void submit_line(unsigned y,const spectrum_line_t *line){
