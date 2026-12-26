@@ -648,6 +648,32 @@ These were tests of the route choice in isolation. The later B71b-log test pilot
 
 [Docking measurements and matched patrols](measurements.md#docking-and-diversions)
 
+## Who's got the throttle?
+
+*23 December 2026 · A3000 development tests. The public download was still [B71b Guard](https://github.com/andriodious/elite-agent/releases/tag/acorn-b71b-guard).*
+
+Codex reproduced a missed docking at Lave on my Mac. After four abandoned approaches, Jameson assumed the Cobra was down to minimum speed and opened the throttle.
+
+I'd have been happier if he'd consulted the speedometer.
+
+The Cobra was still closing on the station about **six times** as fast as the pilot thought. Codex made him brake on the way back and check how quickly he was actually closing on the station before accelerating again. In the longer test that check intervened on **13 approaches**. All 13 ended with a saved commander.
+
+### A BBC Master to the rescue
+
+That left the small matter of getting to the station. The Cobra has a shield at each end. When either gave out, I tried lending the controls to the BBC Master.
+
+Codex had adapted some of the Master's pilot code to fly the Archimedes version of *Elite*. We called it **Interceptor**. In my experimental **B81H**, Interceptor got the steering and throttle when a shield collapsed. Classic kept the guns, decided when to make a run for it and did the docking. All of this ran inside the A3000 pilot. I didn't need a second computer to turn left.
+
+On my Mac, Codex started 24 new commanders for each of three pilots and kept each going until he'd saved 66 times. Classic B79F banked **35.75 combat points per hour** on the game's clock. B81H managed **37.58**. Deaths per hour fell from **2.04 to 1.86**. I'd have settled for getting him killed less often without costing me any points.
+
+I then asked what happened when he tried to get away. Of the 105 occasions when B81H died within three seconds of an escape manoeuvre, **96 followed repeated attempts**. That seemed a fairly broad hint.
+
+Codex tried turning away earlier. In the first test the rate of fatal repeat escapes fell by 8%, at the cost of some points. When we tried another 16 careers, the survival benefit disappeared. I'm glad we ran the second test.
+
+On a **physical Presto**, B81H picked up the commander saved by B79F at Quator and saved him again at Reorte. When I next switched off and back on I got him back at Lave, equipment intact and two unsaved points missing. I can vouch for the handover. The extra 5.1% came from the Mac.
+
+[Three pilots, 4,752 saves and the follow-up tests](measurements.md#who-had-the-controls)
+
 ## Did he ever make Elite?
 
 | Mostly Harmless at Uszaa | Elite at Lave |

@@ -291,6 +291,44 @@ I used eight matching ten-leg runs per policy to choose a threshold. The usual r
 
 The usual route recorded 16 deaths and the detour 11. I divided total banked points by total game hours, including losses and reloads. The second pair went the other way. These results are exploratory. The subsequent B71b-log integration had its own 40 paired save checks across nine local runs with nine cold restarts. Its first confirmed hardware save on a replacement card went from 2,172 to 2,177 banked points. I kept that new card out of the earlier comparisons.
 
+## Who had the controls?
+
+*23 December 2026 · [Back to the flight](README.md#whos-got-the-throttle)*
+
+### Endurance on the Mac
+
+I used the end-of-run figures for three development pilots. Each flew 24 fresh careers to 66 saves apiece. That's **1,584 saves per pilot**, or **4,752** in about 420 emulated hours of *Elite*. I kept this separate from the earlier six-leg patrols. The pilots had time to buy equipment, lose it and take quite different routes.
+
+| A3000 pilot | Banked combat points per game hour | Deaths | Deaths per game hour |
+|---|---:|---:|---:|
+| B79F · Classic | 35.75 | 285 | 2.04 |
+| B81H · Interceptor takes over steering and speed when a shield fails | 37.58 | 261 | 1.86 |
+| B81P · Classic keeps control with four or more points at risk | 36.60 | 264 | 1.89 |
+
+For B81H I get **5.1%** more points per hour from (37.58 ÷ 35.75 − 1) × 100. I counted **24 fewer deaths**. The pilots took slightly different times to finish, so I've given both the counts and the hourly rates.
+
+The 13 docking approaches are the ones where the closing-speed check intervened. They all ended in saves. I can't say how many of those 13 would have missed without it.
+
+### Trying to get away
+
+I counted backwards from the deaths. Of B81H's 261 deaths, 105 came within three seconds of an escape manoeuvre. In 96 of those 105 he'd tried to escape more than once. That tells me how often he'd been trying to get away just before he died. It doesn't tell me how often he got away.
+
+With an earlier evasive turn (B83C), fatal repeat escapes per hour fell by 8.0% and banked points per hour fell by 2.45%. A separate 16-career check lost the survival gain.
+
+Next we tried hanging on to speed for longer. Codex tested the change on eight previously unused starts. Each pilot made 528 saves on those starts. I used B81H's figures from those same eight starts as the comparison.
+
+| Mac test | Banked points per game hour | Deaths per game hour | Fatal repeat escapes per game hour |
+|---|---:|---:|---:|
+| B81H | 36.28 | 2.20 | 1.42 |
+| B84 · held speed for longer | 35.22 | 2.44 | 1.61 |
+| B84A · rear turns only | 35.71 | 2.14 | 1.31 |
+
+B84A did a little better on both measures of survival but gave up 0.57 points per hour. I kept B81H on the Presto.
+
+### Changing pilots on the Presto
+
+On one board B81H loaded B79F's save #564 at Quator. Save #565 at Reorte completed with no outstanding writes or card errors. After switching off, I recovered #566 at Lave with the equipment intact. The two points earned since that save were gone. I left the other board on B79F and used neither board in the Mac figures.
+
 ## Drive 4 and the ripples
 
 [Back to the chapter](README.md#a-hard-disc-for-six-characters) · [Set up a working copy](../acorn-a3000.md#using-a-hard-disc-image)
