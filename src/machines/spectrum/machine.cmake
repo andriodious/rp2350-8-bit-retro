@@ -46,6 +46,9 @@ string(REPLACE "ORIGIN = 0x20081000, LENGTH = 4k" "ORIGIN = 0x2007c000, LENGTH =
 string(REPLACE "EXCLUDE_FILE(*libgcc.a: *libc.a:*lib_a-mem*.o *libm.a:) .text*" "EXCLUDE_FILE(*libgcc.a: *libc.a:*lib_a-mem*.o *libm.a: *spectrum.c.o) .text*" SPECTRUM_LINKER "${SPECTRUM_LINKER}")
 # Keep the Z80 flag and indirect-register lookup tables beside its SRAM code.
 string(REPLACE "*libm.a:) .rodata*" "*libm.a: *spectrum.c.o) .rodata*" SPECTRUM_LINKER "${SPECTRUM_LINKER}")
+# Leave startup and snapshot handlers in flash. The execution loop, paging
+# and lookup tables stay in SRAM, including while tape transport is active.
+string(REPLACE "*(.init)" "*(.init)\n        *spectrum.c.o(.text.spectrum_load_* .text.z80_pages* .text.z80_unpack* .text.zx_init .text.init_model* .text.reset_model* .text.spectrum_start_basic* .text.spectrum_probe_roms* .text.spectrum_init .text.spectrum_rom_source)" SPECTRUM_LINKER "${SPECTRUM_LINKER}")
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/memmap_spectrum.ld "${SPECTRUM_LINKER}")
 pico_set_linker_script(presto_spectrum ${CMAKE_CURRENT_BINARY_DIR}/memmap_spectrum.ld)
 target_compile_definitions(presto_spectrum PRIVATE $<$<COMPILE_LANGUAGE:ASM>:PICO_STACK_SIZE=0x4000>)

@@ -151,9 +151,15 @@ extern const uint8_t spectrum_rom128[32768];
 #define ROM0 spectrum_rom
 #define ROM1 spectrum_rom
 #endif
+static const uint8_t *sd48,*sd128;
+static bool valid_bank(const uint8_t *bank){
+ for(unsigned i=1;i<16384;i++)if(bank[i]!=bank[0])return true;
+ return false;
+}
 static unsigned preferred_kb=48;
 unsigned spectrum_preferred_kb(void){return preferred_kb;}
 bool spectrum_has_128_rom(void){
+ if(sd128)return true;
 #ifdef SPECTRUM_ROM128
  return true;
 #else
@@ -162,22 +168,37 @@ bool spectrum_has_128_rom(void){
 }
 bool spectrum_is_128(void){return zx.type==ZX_TYPE_128;}
 unsigned spectrum_paging(void){return zx.last_mem_config;}
+// OpenSE accepts the typed LOAD sequence used by the tape transport.
+static const uint8_t *rom48(void){return sd48 && !tape.mounted ? sd48 : spectrum_rom;}
+const char *spectrum_rom_source(void){
+ if(!spectrum_is_128())return rom48()==sd48?"SD":"OpenSE";
+ return sd128?"SD":spectrum_has_128_rom()?"Built-in":"OpenSE";
+}
 static void init_model(bool banked){
  zx_desc_t d={.type=banked?ZX_TYPE_128:ZX_TYPE_48K,.joystick_type=ZX_JOYSTICKTYPE_KEMPSTON,
   .audio={.callback={.func=audio_cb},.num_samples=128,.sample_rate=44100,.beeper_volume=0.5f},
-  .roms={.zx48k={.ptr=(void*)spectrum_rom,.size=16384},
-         .zx128_0={.ptr=(void*)ROM0,.size=16384},.zx128_1={.ptr=(void*)ROM1,.size=16384}}};
+  .roms={.zx48k={.ptr=(void*)rom48(),.size=16384},
+         .zx128_0={.ptr=(void*)(sd128?sd128:ROM0),.size=16384},.zx128_1={.ptr=(void*)(sd128?sd128+16384:ROM1),.size=16384}}};
  zx_init(&zx,&d);
+}
+void spectrum_probe_roms(uint8_t *storage,bool (*read_bank)(const char *,uint8_t *)){
+ uint8_t *lo=storage+16384,*hi=lo+16384;
+ sd48=read_bank("/roms/spectrum/48.rom",storage) && valid_bank(storage)?storage:NULL;
+ sd128=read_bank("/roms/spectrum/128-0.rom",lo) && valid_bank(lo) &&
+       read_bank("/roms/spectrum/128-1.rom",hi) && valid_bank(hi) &&
+       memcmp(lo,hi,16384)!=0?lo:NULL;
+ init_model(false);
 }
 static void reset_model(bool banked){
  // Restoring a 128K snapshot must not inherit oscillator phase from a previous file.
  if(banked || spectrum_is_128())init_model(banked);
+ else if(sd48)memcpy(hot_rom,rom48(),16384);
  zx_reset(&zx);
  web_joystick=controller_joystick=0;mouse_clear();
  memset(zx.physical_keys,0,sizeof zx.physical_keys);
 }
 void spectrum_init(uint8_t *external){
- preferred_kb=48;external_memory=external;memset(&tape,0,sizeof tape);autoload_us=0;media_error=NULL;
+ sd48=sd128=NULL;preferred_kb=48;external_memory=external;memset(&tape,0,sizeof tape);autoload_us=0;media_error=NULL;
  memset(hot_ram,0,sizeof hot_ram);
  memset(external,0,131072+5*16384);
  init_model(false);total_frames=0;

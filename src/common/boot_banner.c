@@ -373,6 +373,7 @@ static bool joystick_state(unsigned *directions,bool *fire) {
 #if MACHINE_SPECTRUM
 extern bool spectrum_is_128(void);
 extern bool spectrum_has_128_rom(void);
+extern const char *spectrum_rom_source(void);
 extern unsigned spectrum_preferred_kb(void);
 static unsigned model_choice;
 #endif
@@ -486,7 +487,9 @@ static void status_draw(unsigned buffer) {
             centred_text(fb,14,"SPECTRUM HARDWARE",true);
             snprintf(line,sizeof line,"ACTIVE %uK   PREFERRED %uK",spectrum_is_128()?128:48,spectrum_preferred_kb());
             centred_text(fb,42,line,false);
-            centred_text(fb,60,spectrum_has_128_rom()?"128K ROM PAIR PRESENT":"128K USES OPENSE - NO 128K MENU",false);
+            snprintf(line,sizeof line,"ROM %s   %s",spectrum_rom_source(),
+                     spectrum_has_128_rom()?"128K PAIR PRESENT":"128K OPENSE - NO MENU");
+            centred_text(fb,60,line,false);
             centred_text(fb,78,"SNAPSHOTS AUTO SELECT - TAPES USE 48K",false);
             ui_button(fb,12,97,222,30,"48K",model_choice==48?3:0);
             ui_button(fb,246,97,222,30,"128K",model_choice==128?3:0);

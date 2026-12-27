@@ -1352,7 +1352,8 @@ function showSpectrumModel(s){
   const pref=String(s.spectrum_preferred_kb), select=$('zxModel');
   if(select.dataset.preferred!==pref) select.value=select.dataset.preferred=pref;
   $('zxActive').textContent='Active '+s.spectrum_kb+'K · Preferred this session '+pref+'K';
-  $('zxRom').textContent=s.spectrum_has_128_rom?'128K ROM pair installed.':'128K uses OpenSE with banked RAM. No 128K menu. Some software requires the original ROMs.';
+  const source=s.spectrum_rom_source?'Active ROM: '+s.spectrum_rom_source+'. ':'';
+  $('zxRom').textContent=source+(s.spectrum_has_128_rom?'128K ROM pair installed.':'128K uses OpenSE with banked RAM. No 128K menu. Some software requires the original ROMs.')+' Tape autoload uses OpenSE.';
 }
 $('zxApply').onclick=async()=>{
   const kb=$('zxModel').value;

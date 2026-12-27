@@ -125,6 +125,7 @@ static bool mock_rows_pending, mock_128, mock_rom_pair;
 static unsigned mock_preferred=48;
 bool spectrum_is_128(void){return mock_128;}
 bool spectrum_has_128_rom(void){return mock_rom_pair;}
+const char *spectrum_rom_source(void){return mock_128 && mock_rom_pair?"SD":"OpenSE";}
 unsigned spectrum_preferred_kb(void){return mock_preferred;}
 bool board_display_rows_active(const uint16_t *const *rows){
  return !mock_rows_pending && display==rows;

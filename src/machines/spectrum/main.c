@@ -73,6 +73,7 @@ void spectrum_status_json(char *dst,uint32_t size){
  n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_tape\":{\"state\":\"%s\",\"block\":%lu,\"blocks\":%lu,\"error\":\"%s\"}",spectrum_tape_state(),(unsigned long)spectrum_tape_block(),(unsigned long)spectrum_tape_blocks(),spectrum_tape_error());
  n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_kb\":%u,\"spectrum_7ffd\":%u",spectrum_is_128()?128u:48u,spectrum_paging());
  n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_preferred_kb\":%u,\"spectrum_has_128_rom\":%s",spectrum_preferred_kb(),spectrum_has_128_rom()?"true":"false");
+ n=strlen(dst);if(n<size)snprintf(dst+n,size-n,",\"spectrum_rom_source\":\"%s\"",spectrum_rom_source());
  n=strlen(dst);if(n<size)spectrum_diag_status(dst+n,size-n);
 }
 static void submit_line(unsigned y,const spectrum_line_t *line){
@@ -162,7 +163,14 @@ int main(void){
 #endif
  for(int y=0;y<480;y++)rows[y]=(y<48||y>=432)?black:pixels[(y-48)*2/3];
  rows[480]=NULL;board_display_init(rows);
- spectrum_init(board_psram());spectrum_media_storage(board_psram()+2097152,DRIVE_IMAGE_MAX);drive0_init(spectrum_elite,spectrum_elite_size,board_psram()+262144);
+ spectrum_init(board_psram());
+ // Upload staging ends at or below 1536 KiB. Tape storage begins at 2 MiB.
+ enum { ROM_OFFSET=1600*1024 };
+ _Static_assert(262144+PRESTO_DISC_STAGE_OFFSET+DRIVE_IMAGE_MAX<=ROM_OFFSET &&
+                ROM_OFFSET+3*16384<=2097152,"Spectrum ROM cache overlaps media");
+ extern void board_spectrum_roms(uint8_t *);
+ board_spectrum_roms(board_psram()+ROM_OFFSET);
+ spectrum_media_storage(board_psram()+2097152,DRIVE_IMAGE_MAX);drive0_init(spectrum_elite,spectrum_elite_size,board_psram()+262144);
  multicore_launch_core1(core1);spectrum_set_line_sink(submit_line);frontend_init();
  uint64_t due=time_us_64();uint32_t window=time_us_32(),busy=0,draw=0,frames=0,guest_us=0;
 #ifdef SPECTRUM_PROFILE

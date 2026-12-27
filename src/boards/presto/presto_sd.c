@@ -187,6 +187,21 @@ static bool mount(void) {
     return mounted;
 }
 
+#if MACHINE_SPECTRUM
+// Called before the frontend starts, with no SD directory iterator open.
+static bool read_spectrum_bank(const char *path,uint8_t *dst){
+    FIL f;
+    UINT got=0;
+    if(f_open(&f,path,FA_READ)!=FR_OK)return false;
+    bool ok=f_size(&f)==16384 && f_read(&f,dst,16384,&got)==FR_OK && got==16384;
+    return f_close(&f)==FR_OK && ok;
+}
+void board_spectrum_roms(uint8_t *storage){
+    extern void spectrum_probe_roms(uint8_t *,bool (*)(const char *,uint8_t *));
+    if(mount())spectrum_probe_roms(storage,read_spectrum_bank);
+}
+#endif
+
 bool presto_wifi_mount(void){return mount();}
 
 static bool is_disc_name(const char *name) {
