@@ -808,6 +808,10 @@ Remember the [two files called Jameson](#two-jamesons-on-one-floppy)? I now had 
 
 I put a spare card in the Mac. Codex copied both files into the *Elite* floppy image on that card, read the image back and booted it in the emulator on the Mac. There he was at **Relaes**, still **Elite**, with **21,218.2 credits** and log entry **#2262**. Both files matched the originals byte for byte.
 
+![Commander Jameson docked at Relaes with a clean legal status, 21,218.2 credits and a combat rating of Elite](assets/elite-relaes.png)
+
+*The game's own Status screen, captured on my Mac after loading the commander's save from the Presto. The important “Elite” is the one beside “Combat Rating”. The one under the scanner was there when I was Harmless.*
+
 That last session on the Presto began with a well-equipped commander on **4,891** points. He banked another **4,909** in **126 hours, 40 minutes and 54 seconds** of game time. He made **1,457 saves** and died **296 times**. He also reloaded **296 times**. I have never been so pleased to see two numbers agree.
 
 <details>
