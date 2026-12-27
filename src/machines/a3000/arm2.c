@@ -610,6 +610,18 @@ unsigned mask_copy(Bus *b,u32 *r,u32 psr,unsigned slots){
 }
 
 #include "indexed.inc"
+
+// A reused physical page may still have its historical code bit. Preserve
+// specialised runs and check every reverse owner before clearing that bit.
+// Stale owners are harmless only when their source no longer matches.
+static __attribute__((noinline)) unsigned page_live(Bus *b,unsigned page){
+ if(b->code_pages[page]!=1)return b->code_pages[page];
+ for(unsigned i=page*32;i<page*32+32;i++){
+   if(cache[owner[i]].ops[WORDS].source==b->ram+i*WORDS)return 1;
+ }
+ b->code_pages[page]=0;
+ return 0;
+}
 #include "blit.inc"
 #include "edge.inc"
 #include "rle.inc"

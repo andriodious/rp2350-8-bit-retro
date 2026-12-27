@@ -1875,13 +1875,15 @@ const eliteActionHelp = {
   level: 'Cycle docking music through 25%, 50%, 75% and 100%. Game volume stays unchanged.',
   pace: 'Turn off turbo now and prevent the pilot from switching it on automatically.',
   boost: 'Let the pilot speed up suitable approaches, loads and saves automatically.',
+  show: 'Allow rear and side checks in quiet flight. Celebrate good shooting with victory rolls when space is clear.',
+  plain: 'Turn off optional views and victory rolls. Defensive checks stay active.',
   start: 'Start the pilot with Jameson docked and a writable disc. This resets session statistics.',
   save: 'Save Jameson to the writable disc while docked. The pilot stops after saving.',
   stop: 'Release the controls immediately without saving. The game keeps running.'
 };
-// Fixed controls first. Hiding the volume control must not move other buttons.
+// Keep fixed controls ahead of the optional volume button and flourishes last.
 const eliteActionOrder = ['start','save','stop','classic','explorer','trader','mercenary',
-  'standard','quick','tune','music','pace','boost','level'];
+  'standard','quick','tune','music','pace','boost','level','show','plain'];
 let lastProgramActions;
 function renderProgramActions(pj) {
   const elite = builtFor === 'a3000' && pj.title === 'Elite Agent';

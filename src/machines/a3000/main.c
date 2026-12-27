@@ -54,9 +54,9 @@ static union {
 } screen_store;
 #define fb screen_store.pixels
 #ifdef A3000_LIVE_LOG
-#define DIAG_VERSION "R52a-HD2"
+#define DIAG_VERSION "R52a-HD2-RC2"
 #else
-#define DIAG_VERSION "R52a-HD2-SD"
+#define DIAG_VERSION "R52a-HD2-RC2-SD"
 #endif
 PollPoint *arc_poll_buffer(void){return screen_store.run.points;}
 static const uint16_t *rows[481];
