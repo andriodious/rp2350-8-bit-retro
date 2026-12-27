@@ -1,10 +1,10 @@
 # How I got an Acorn A3000 running on a Pimoroni Presto
 
-*Andy Nightingale · 16–20 December 2026 · Updated 22 December for v0.9.15*
+*Andy Nightingale · Started 16 December 2026 · Updated 27 December 2026*
 
-**[Latest chapter · A hard disc for six characters](#a-hard-disc-for-six-characters)** · My first writable hard disc on the Presto and the curious case of the moving floppy.
+**[Did he ever make Elite?](#did-he-ever-make-elite)** On the Presto, Commander Jameson finally reached the top rank. For a short while I had two different answers to that question, depending on whether I asked the spaceship or the floppy disc.
 
-I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Both the BBC Micro Model B and the BBC Master 128 were already on the board. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
+I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Their software already ran both the BBC Micro Model B and the BBC Master 128. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
 
 It did occur to me that I had a perfectly good touchscreen under my nose. Why was I reaching for another screen to tell the Presto which BBC to be?
 
@@ -36,11 +36,11 @@ A word about the “I” in the title. **Codex was my main programmer and tester
 
 By the following evening I could fly the ship. By the weekend I was trying to work out why flying it was quicker than scrolling through the instructions.
 
-[First boot](#no-keyboard-present) · [Star Fighter 3000](#enter-star-fighter-3000) · [Biggest gains](#which-changes-actually-paid-for-themselves) · [The desktop](#the-most-demanding-part-of-elite) · [Elite Agent](#teaching-jameson-to-fly) · [Pilot results](#how-much-better-did-classic-get) · [Repair flights](#the-long-way-to-the-shops)
+**Building the Acorn** · [First boot](#no-keyboard-present) · [Star Fighter 3000](#enter-star-fighter-3000) · [Biggest gains](#which-changes-actually-paid-for-themselves) · [The desktop](#the-most-demanding-part-of-elite) · [A writable hard disc](#a-hard-disc-for-six-characters)
 
-**22 December** · [Two Jamesons on one floppy](#two-jamesons-on-one-floppy) · [Docking speed](#why-did-the-acorn-slow-down-at-the-station) · [A season ticket to Riedquat](#a-season-ticket-to-riedquat)
+**Flying the Cobra** · [Elite Agent](#teaching-jameson-to-fly) · [Combat trials](#how-much-better-did-classic-get) · [Repair flights](#the-long-way-to-the-shops) · [Two Jamesons](#two-jamesons-on-one-floppy) · [Docking](#why-did-the-acorn-slow-down-at-the-station) · [Who had the throttle?](#whos-got-the-throttle) · [Relaes](#did-he-ever-make-elite) · [Ribiso](#a-postcard-from-ribiso)
 
-> **Fancy a go?** [Install the five-machine software](../../README.md#install-and-use), then [add your A3000 operating system and discs](../acorn-a3000.md). With [v0.9.15](../releases/v0.9.15.md) you can pair a Bluetooth mouse and [add a writable hard disc](../acorn-a3000.md#using-a-hard-disc-image). The optional [Elite Agent B71b Guard](../../README.md#elite-and-the-optional-three-machine-agent) will fly for you and keep a log on the floppy.
+> **Fancy a go?** [Install the five-machine firmware](../../README.md#install-and-use) and [add your A3000 operating system and discs](../acorn-a3000.md). [Version 0.9.16](../releases/v0.9.16.md) supports a Bluetooth mouse and a [writable hard disc](../acorn-a3000.md#using-a-hard-disc-image). The optional [Elite Agent B71b Guard](../../README.md#elite-and-the-optional-three-machine-agent) flies the ship and keeps a log. The later pilots in this story are development versions.
 
 ## What was on the desk?
 
@@ -62,7 +62,7 @@ A **replay** meant restoring the contents of memory and feeding in the same mous
 
 A fast result on the Mac earned a trip down the USB cable. Every so often the Presto expressed a completely different opinion.
 
-I kept track of the test versions, or **builds**, by number. On the graphs **v** marks an early stand-alone prototype, **R** an A3000 build within the five-machine software and **B** an *Elite* autopilot build. The Christmas release paired R47c-FS2 with B68.5. Version 0.9.14 paired R50a with B70.1 Guard. Version 0.9.15 brings R52a-HD2 and a separate B71b Guard download. You can [inspect the measurements](measurements.md) without having to install any of them.
+I numbered the test versions, or **builds**, as I went along. On the graphs **v** marks an early stand-alone prototype, **R** an A3000 build within the five-machine software and **B** an *Elite* autopilot build. The pilot has its own number because I can replace it without touching the emulator. I've put the [measurements and test conditions](measurements.md) on a separate page.
 
 ## An Arm emulating an ARM. How hard can it be?
 
@@ -187,7 +187,7 @@ I now had my desktop in just over 21 seconds. To check it was the *same* desktop
 |:---:|:---:|
 | ![The RISC OS Configuration window open over Apps](assets/configure.png) | ![Archimedes Elite title screen from the v12.1 local replay](../images/a3000-elite.png) |
 
-Warren Burch and Clive Gringras had very kindly provided an entire galaxy with which to test the floppy drive.
+Warren Burch and Clive Gringras, the authors of the Archimedes version of *Elite*, had very kindly provided an entire galaxy with which to test the floppy drive.
 
 I started as Commander Jameson, trading cargo and fighting pirates in a Cobra Mk III. My copy of *Elite* was in an Archimedes disc image (ADF), a file containing every sector of a floppy. An 800 KiB E-format disc has 80 tracks, two sides and five 1 KiB sectors per track. FileCore is the part of RISC OS that looks after discs. The prototype [virtual drive](../../src/machines/a3000/drive.c) answered its requests using a read-only copy of the image in external memory.
 
@@ -339,6 +339,8 @@ Codex ran each action seven times with each version on the Mac. I've shown the m
 
 One of my best display tests came free with the operating system. Press F12 to bring up the command line, type `HELP` and press Return. The list of commands makes the screen scroll. RISC OS can do this by moving the start of the display through a circular buffer. In this case there were 235 complete lines and **64 bytes of the next one** before the wrap. The emulator had to finish that line from the start of the buffer. Against a simple linear reference, 21 wrong rows became zero. [The test is here if you'd like to try it.](../a3000-r40-desktop.md)
 
+So, had I got my Acorn running at full speed? In ordinary *Elite* flight, yes. *Star Fighter* averaged a shade over 98% in the full demo, with slower patches. If you're testing your own emulator, by all means fly under the bridge. Then try scrolling the instructions.
+
 ## Why playing Elite cost Star Fighter 48 seconds
 
 [Version 0.9.12](../releases/v0.9.12.md) shipped with R40.8. The switching tests on the Presto showed the A3000 requesting 266 MHz and the other four going back to 250 MHz. I thought I'd finished timing that flying demo.
@@ -401,7 +403,7 @@ So who was actually flying? Codex wrote and tested the pilot. **The pilot flies 
 
 The [A3000 interface](../../src/machines/a3000/plugin.inc) lets the pilot read the game's instruments in memory, following the same address map as the ARM2. It checks the disc and the running program before interpreting those bytes as ships, orientation, fuel, equipment and score. It flies by operating the emulated keys, mouse and buttons. It has to buy its kit in the shop just as I do.
 
-Remember the orange bar on the ship equipment screen at the top of this article? It shows which item you're about to buy. At Leesti my commander had **1,049.5 credits**. I wanted him to spend 600 on electronic countermeasures (**ECM**), the device that deals with incoming missiles.
+In *Elite*'s equipment shop an orange bar shows which item you're about to buy. At Leesti my commander had **1,049.5 credits**. I wanted him to spend 600 on electronic countermeasures (**ECM**), the device that deals with incoming missiles.
 
 Codex [recreated a lost mouse click](https://github.com/andriodious/elite-agent/blob/f2fd154c38787e9f8c8d4d62266994da3ada3fb1/tests/a3000_equipment.c) in the shop. The orange bar stayed on **Fuel**. Would you press Buy?
 
@@ -477,6 +479,14 @@ I was rewriting an entire 800 KiB floppy to save 284 bytes. In R45c Codex gave e
 I wanted to see the size of each write on the Presto. A counter telling me I'd saved three times wouldn't do. In two separate hardware sessions the first three writes were **800 KiB, 800 KiB, 5 KiB**. The two full saves established the working copies. The third updated the marked blocks in the spare, synchronised it and checked the entire image before rotating the files.
 
 Writing just 1/160 of the image took the SD portion of the save from about 3.58 seconds on R43a to 1.53 seconds on the two warm R45c saves. Checking the source and reading back the result accounted for most of what remained. I was quite happy to spend a second making sure Jameson was still there.
+
+On one of the Prestos, Classic B68.4 saved an *Average* commander with 1,382 points. He was killed, reloaded and still had 1,382. I was beginning to take a rather more relaxed view of the occasional funeral.
+
+### The speed of sound
+
+By now I'd asked for Turbo, the emulator's fast-forward button, whilst loading, saving and getting on with the less interesting bits of space travel. Somehow that included Game Over.
+
+From B68.3, as soon as Jameson dies the pilot switches Turbo off and cancels any temporary mute left over from a jump. Fast-forward can start again when the pilot asks the RISC OS file manager to reload the game. Codex checked the timing in six replays on the Mac. I still wanted to hear it on the Presto. Having gone to all that trouble to get the sound working, I think I'm entitled to hear the explosion.
 
 ### Ten seconds of absolutely nothing
 
@@ -600,7 +610,7 @@ On [the five-machine build that became v0.9.14](../releases/v0.9.14.md), the A30
 
 ### The day I lost the J
 
-Remember the missing F7? On the Master, a test lost the **J** in **JAMESON**. In the Mac replay the old pilot announced that the commander had loaded, went trading and saved a commander with a combat tally of zero.
+On the A3000, a [missed F7](#ten-seconds-of-absolutely-nothing) had deprived me of some light reading. On the BBC Master, a test dropped the **J** while the pilot was typing **JAMESON** to load a commander. In the Mac replay the old pilot announced that the commander had loaded, went trading and saved a commander with a combat tally of zero.
 
 I can forgive a pilot for getting shot down. Saving over my commander before he's even loaded him is pushing it.
 
@@ -636,7 +646,7 @@ The model had predicted **97.01%** for R50c. The board gave me **95.78%**. The d
 
 ### A season ticket to Riedquat
 
-One last experiment. Explorer had learnt to travel. Could I persuade **Classic** to take the occasional day out without ruining his combat score?
+Explorer had learnt to travel. Could I persuade **Classic** to take the occasional day out without ruining his combat score?
 
 Codex tried diverting a well-equipped ship after three repeats of the same patrol, then after four. Three cost me points. Four looked promising, so Codex tried fresh launch timings. Here are all three pairs of 20-leg patrols on the Mac.
 
@@ -648,57 +658,13 @@ These were tests of the route choice in isolation. The later B71b-log test pilot
 
 [Docking measurements and matched patrols](measurements.md#docking-and-diversions)
 
-## Who's got the throttle?
-
-*23 December 2026 · A3000 development tests. The public download was still [B71b Guard](https://github.com/andriodious/elite-agent/releases/tag/acorn-b71b-guard).*
-
-Codex reproduced a missed docking at Lave on my Mac. After four abandoned approaches, Jameson assumed the Cobra was down to minimum speed and opened the throttle.
-
-I'd have been happier if he'd consulted the speedometer.
-
-The Cobra was still closing on the station about **six times** as fast as the pilot thought. Codex made him brake on the way back and check how quickly he was actually closing on the station before accelerating again. In the longer test that check intervened on **13 approaches**. All 13 ended with a saved commander.
-
-### A BBC Master to the rescue
-
-That left the small matter of getting to the station. The Cobra has a shield at each end. When either gave out, I tried lending the controls to the BBC Master.
-
-Codex had adapted some of the Master's pilot code to fly the Archimedes version of *Elite*. We called it **Interceptor**. In my experimental **B81H**, Interceptor got the steering and throttle when a shield collapsed. Classic kept the guns, decided when to make a run for it and did the docking. All of this ran inside the A3000 pilot. I didn't need a second computer to turn left.
-
-On my Mac, Codex started 24 new commanders for each of three pilots and kept each going until he'd saved 66 times. Classic B79F banked **35.75 combat points per hour** on the game's clock. B81H managed **37.58**. Deaths per hour fell from **2.04 to 1.86**. I'd have settled for getting him killed less often without costing me any points.
-
-I then asked what happened when he tried to get away. Of the 105 occasions when B81H died within three seconds of an escape manoeuvre, **96 followed repeated attempts**. That seemed a fairly broad hint.
-
-Codex tried turning away earlier. In the first test the rate of fatal repeat escapes fell by 8%, at the cost of some points. When we tried another 16 careers, the survival benefit disappeared. I'm glad we ran the second test.
-
-On a **physical Presto**, B81H picked up the commander saved by B79F at Quator and saved him again at Reorte. When I next switched off and back on I got him back at Lave, equipment intact and two unsaved points missing. I can vouch for the handover. The extra 5.1% came from the Mac.
-
-[Three pilots, 4,752 saves and the follow-up tests](measurements.md#who-had-the-controls)
-
-## Did he ever make Elite?
-
-| Mostly Harmless at Uszaa | Elite at Lave |
-|:---:|:---:|
-| ![Local commander status at Uszaa showing Mostly Harmless](assets/mostly-harmless.png) | ![Local commander status at Lave showing Elite after a cold reload](assets/elite.png) |
-
-Yes, in a separate **campaign on my Mac**. Codex ran several versions of the pilot, using selected launch timings and repeated encounters. From 51 to 9,800 points took 2,544 saves, 137 deaths and 203.74 emulated hours.
-
-I had one remaining question. Would he still be Elite if I switched off? The final test was to restart the emulator, load the commander from disc and check the boundary. At 9,799 he was Very Deadly. At 9,800 he was Elite.
-
-On the **Presto**, the earlier Classic B68.4 test restored a commander with 1,357 points, a military laser, ECM and an energy unit. He was **Average**. Later he saved at 1,382. He was killed, reloaded and still had 1,382. I'm rather more pleased with that one.
-
-So, did I get an A3000 running at full speed? In ordinary *Elite* flight, yes. Those last few seconds at the station still give it a workout. *Star Fighter* averaged a shade over 98% in the full demo, with slower patches. *Draw* still had plenty to teach me. If you're testing your own emulator, by all means fly under the bridge. Then try scrolling the instructions.
-
-One last request for Codex came out of watching Jameson die. I'd asked for turbo, the emulator's fast-forward button, whilst loading, saving and getting on with the less interesting bits of space travel. Somehow that included Game Over.
-
-From B68.3, as soon as Jameson dies the pilot switches turbo off and cancels any temporary mute left over from a jump. Fast-forward can start again when the pilot asks the RISC OS file manager to reload the game. Codex ran six successful replays on the Mac. The listening test on the Presto is still on my list.
-
-I'll happily leave Codex to check the registers and count the frames. Having gone to all that trouble to get the sound working, I think I'm entitled to hear the explosion.
+I was beginning to wonder what else I could save on the Acorn. That took me back to the desktop.
 
 ## A hard disc for six characters
 
 *22 December · [v0.9.15](../releases/v0.9.15.md) · A3000 R52a-HD2*
 
-The most satisfying thing I saw on the Presto today was a mostly empty window containing six characters.
+The most satisfying thing I saw on the Presto that day was a mostly empty window containing six characters.
 
 **HD2 OK**
 
@@ -744,7 +710,7 @@ After the restart, Codex opened `P2TRIAL` on the hard disc and double-clicked `H
 
 I'd rather you didn't. But I did want to know what would happen to a write halfway through.
 
-Before changing the image, Codex writes a small recovery file alongside it. For each sector it keeps the **new contents** and checksums for both the old and new versions. Here's what that costs for a single sector.
+Before changing the image, the emulator writes a small recovery file alongside it. For each sector it keeps the **new contents** and checksums for both the old and new versions. Here's what that costs for a single sector.
 
 ![Layout of a 560-byte journal for one 512-byte sector, including a header, old and new checksums and a final seal. Save the log, check the target, then update the image.](assets/hd4-log.svg)
 
@@ -783,6 +749,99 @@ It saved work in every section, and in all 120 samples around *Elite* docking as
 For years I've thought of a hard disc as a way of making a computer faster. The first thing mine did was provide me with a directory full of new ways of making it slow.
 
 [Drive 4 tests, timings and source](measurements.md#drive-4-and-the-ripples) · [Try it on your Presto](../acorn-a3000.md#using-a-hard-disc-image)
+
+## Who's got the throttle?
+
+*23 December · The A3000 in [v0.9.16](../releases/v0.9.16.md) still reported R52a-HD2. I could try a new pilot simply by changing the plugin.*
+
+With the hard disc working, I went back to the floppy to see how Jameson was getting on. At Lave he'd had four goes at docking. On the Mac, Codex reproduced the missed approach. Jameson assumed the Cobra was down to minimum speed and opened the throttle.
+
+I'd have been happier if he'd consulted the speedometer.
+
+The Cobra was still closing on the station about **six times** as fast as the pilot thought. Codex made him brake on the way back and check how quickly he was actually closing on the station before accelerating again. In the longer test that check intervened on **13 approaches**. All 13 ended with a saved commander.
+
+### A BBC Master to the rescue
+
+That left the small matter of getting to the station. The Cobra has a shield at each end. When either gave out, I tried lending the controls to the BBC Master.
+
+Codex had adapted some of the Master's pilot code to fly the Archimedes version of *Elite*. We called it **Interceptor**. In my experimental **B81H**, Interceptor got the steering and throttle when a shield collapsed. Classic kept the guns, decided when to make a run for it and did the docking. All of this ran inside the A3000 pilot. I didn't need a second computer to turn left.
+
+On my Mac, Codex started 24 new commanders for each of three pilots and kept each going until he'd saved 66 times. With the new docking check, Classic B79F banked **35.75 combat points per hour** on the game's clock. B81H managed **37.58**, a gain of **5.1%**. Deaths per hour fell from **2.04 to 1.86**. I'd have settled for getting him killed less often without costing me any points.
+
+I then asked what happened when he tried to get away. Of the 105 occasions when B81H died within three seconds of an escape manoeuvre, **96 followed repeated attempts**. That seemed a fairly broad hint.
+
+Codex tried turning away earlier. In the first test the rate of fatal repeat escapes fell by 8%, at the cost of some points. When we tried another 16 careers, the survival benefit disappeared. I'm glad we ran the second test.
+
+On one Presto, B81H picked up the commander saved by B79F at Quator and saved him again at Reorte. When I next switched off and back on I got him back at Lave, equipment intact and two unsaved points missing. On the other Presto I'd left the earlier B79F flying.
+
+There's a wrinkle in that **5.1%** advantage on the Mac. On 27 December I found that the B79F flying on the second Presto lacked the extra docking check I'd given its namesake in the test. When Codex repeated the affected flights with the original pilot, Classic averaged **36.24 points per hour** across the 24 starts and the lead shrank to **3.7%**. The results varied enough between starts that I wouldn't pick a winner on that evidence.
+
+[Three pilots, 4,752 saves and the follow-up tests](measurements.md#who-had-the-controls)
+
+## Did he ever make Elite?
+
+*27 December 2026 · Archimedes Elite on a Pimoroni Presto · Classic B79F*
+
+**Yes. At Relaes, with exactly 9,800 combat points.** The bit I hadn't bargained for was how interested I'd become in the number 9,794.
+
+If you've joined me here, [Elite Agent](#teaching-jameson-to-fly) is the little program doing the flying. It runs on the Presto, reads the game in memory and works the controls. I'm the one watching a spaceship approach a rotating letterbox and wondering whether teaching it to fly a bit faster was such a good idea.
+
+Jameson had left Zasoer with **9,794** points safely on disc. At about 12.03 pm he was approaching Relaes with **9,799**. In this version of *Elite* that makes you *Very Deadly*. One more point and you're *Elite*.
+
+At 12.04 the live score read **9,800**.
+
+Had he come to grief at that point, I'd have had a Very Deadly commander at Zasoer and a rather nice story about the time I nearly got to Elite.
+
+![Three readings from the Presto. At 12:03 Jameson had 9,799 points in flight, at 12:04 he had 9,800, and at 12:05 all 9,800 were on disc.](assets/relaes.svg)
+
+*The times are approximate, taken when I checked the instruments. PilotLog counts saves. The game counts combat points.*
+
+By 12.05 he was docked at Relaes. The flight log had moved on from **#2261 to #2262**, the card had finished writing and the pilot had stopped. It had two words for me.
+
+**Elite achieved**
+
+I thought I'd better make a backup.
+
+### Two Jamesons, one spare card
+
+Remember the [two files called Jameson](#two-jamesons-on-one-floppy)? I now had a fairly compelling reason to keep them together. The commander took up 284 bytes. His flight log occupied another 1,024. **1,308 bytes** seemed a remarkably modest amount of luggage for a man who'd been away that long.
+
+I put a spare card in the Mac. Codex copied both files into the *Elite* floppy image on that card, read the image back and booted it in the emulator on the Mac. There he was at **Relaes**, still **Elite**, with **21,218.2 credits** and log entry **#2262**. Both files matched the originals byte for byte.
+
+That last session on the Presto began with a well-equipped commander on **4,891** points. He banked another **4,909** in **126 hours, 40 minutes and 54 seconds** of game time. He made **1,457 saves** and died **296 times**. He also reloaded **296 times**. I have never been so pleased to see two numbers agree.
+
+<details>
+<summary>Wasn't there already a picture of Jameson at Elite?</summary>
+
+There was. Look at the name of the planet.
+
+| Mostly Harmless at Uszaa | Elite at Lave |
+|:---:|:---:|
+| ![Local commander status at Uszaa showing Mostly Harmless](assets/mostly-harmless.png) | ![Local commander status at Lave showing Elite after a cold reload](assets/elite.png) |
+
+*These are both from a separate campaign on my Mac.* Codex ran several versions of the pilot with selected launch timings and repeated encounters. From 51 to 9,800 points took 2,544 saves, 137 deaths and 203.74 emulated hours. After a cold reload he was Elite at **Lave**. The Presto commander earned his rating at **Relaes**.
+
+</details>
+
+[The final approach, session totals and disc checks](measurements.md#elite-at-relaes)
+
+### A postcard from Ribiso
+
+I'd asked the pilot to stop when it had saved an Elite commander. It had done exactly that. Then I looked at the flight log. Of the 256 systems on the first chart, it had recorded saves in **nine**.
+
+I'd spent days teaching him how to earn a living. It seemed only fair to let him go on holiday.
+
+For the next experiment Codex gave a **copy** of the Relaes save to a new pilot, B87E, on the Mac. Once the promotion is safely on disc, the pilot can switch to Explorer and look for an unvisited system it can reach in the fewest jumps. Sometimes that means going back through familiar territory. Four stops into his grand tour, Jameson was back at Lave.
+
+![Mac replay of Explorer B87E. From Relaes via Azaqu and Lave to Ontimaxe, then after a restart to Ribiso, Anxebiza, Inonri and Xeeranre.](assets/postcard.svg)
+
+*Each line joins successive saves in the Mac test. The Presto flight ended at Relaes. [All 18 stops](measurements.md#a-postcard-from-ribiso)*
+
+After 14 saves I asked Codex to restart the emulator and load Jameson at Ontimaxe. The very next stop was **Ribiso**. On [my first Explorer map](#is-there-anywhere-else-in-this-galaxy) I'd drawn a hollow circle round it. Jameson had got there, but he'd never managed to save.
+
+This time he did. PilotLog **#2277**.
+
+I can fill that circle in now.
 
 ---
 

@@ -2,25 +2,25 @@
 
 Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC Micro Model B, BBC Master 128, Commodore 64, ZX Spectrum or Acorn Archimedes A3000. Pick a computer on the touchscreen and the Presto remembers it next time you switch on.
 
-**New in v0.9.16 · [BLE mouse pairing and Spectrum model controls](docs/releases/v0.9.16.md)**
-
-**[Writable A3000 hard disc images](#a3000-sd-card)**
-
-Save a file in RISC OS and open it again on drive 4 after a restart. The floppy drive still works alongside it. [See the reboot test](docs/a3000-dev/README.md#a-hard-disc-for-six-characters) · [BBC results](#bbc-micro-and-master) · [Spectrum 128K paging](#spectrum-snapshots-and-turbo)
-
-The Presto has a four-inch screen and a Raspberry Pi RP2350 microcontroller. It recreates one computer at a time, right down to the keyboard, display and sound. Once you've installed the software, all you need for a first play on the BBC Master is USB power. The games run on the Presto itself.
-
-[8bitkick and the contributors to **BBC Micro on the RP2350**](https://github.com/8bitkick/rp2350-bbc-micro) brought the BBC Model B and BBC Master 128 to the Presto, with a web page for switching between them. Andy Nightingale built the [touchscreen selector](#touchscreen-controls--bbc-master-examples) and added support for the Commodore 64 and ZX Spectrum 48K. The Acorn A3000 came later. [Full credits](CREDITS.md)
+The Presto runs one machine at a time on its Raspberry Pi RP2350 microcontroller. The four-inch screen doubles as a keyboard or, on the A3000, a mouse. Once you've installed the firmware, all you need for a first game on the BBC Master is USB power.
 
 **[Download v0.9.16](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
+
+**[27 December · Commander Jameson reaches Elite on the Presto](docs/a3000-dev/README.md#did-he-ever-make-elite)**
+
+Commander Jameson earned his 9,800th combat point on the approach to Relaes in the Archimedes version of *Elite*. His last save was six points short. To keep the rank, the [Elite Agent autopilot](#elite-and-the-optional-three-machine-agent) still had to fly through the space station's rotating entrance.
 
 <img src="presto-nimbus-elite.jpeg" alt="Pimoroni Presto running Elite with an original SteelSeries Nimbus controller" width="480">
 
 *Elite on the Presto with an optional SteelSeries Nimbus gamepad. You can also use the touchscreen keyboard.*
 
+[8bitkick and the contributors to **BBC Micro on the RP2350**](https://github.com/8bitkick/rp2350-bbc-micro) brought the BBC Model B and BBC Master 128 to the Presto, with a web page for switching between them. Andy Nightingale built the [touchscreen selector](#touchscreen-controls--bbc-master-examples) and added support for the Commodore 64 and ZX Spectrum 48K. The Acorn A3000 came later. [Full credits](CREDITS.md)
+
 ## Download and try it
 
 **[Download v0.9.16 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.16/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.16)
+
+[What's new in v0.9.16](docs/releases/v0.9.16.md) · The Presto can retry a failed Bluetooth Low Energy mouse connection. You can choose [48K or 128K on the Spectrum](#spectrum-snapshots-and-turbo) from the touchscreen or web panel.
 
 The firmware is the software that stays on the board. It includes an **emulator** for each computer, a program that lets the original games and applications run on the Presto. One download, a file ending in `.uf2`, installs all five. You can try the four 8-bit computers straight away. The A3000 also needs a copy of its operating system on a microSD card.
 
@@ -34,12 +34,14 @@ The firmware is the software that stays on the board. It includes an **emulator*
 
 ## Install and use
 
-**Upgrading from v0.9.14?** Check the card for `WIFI.TXT` before booting. A valid file replaces the saved Wi-Fi settings. See [new controls, Wi-Fi setup and test results](docs/releases/v0.9.15.md).
+**Before you upgrade**, check the microSD card for `WIFI.TXT`. A valid file replaces the saved Wi-Fi settings. [Wi-Fi setup](docs/presto/wifi.md)
 
 <details>
 <summary>Already running 8-bit Retro? How to keep your saved games</summary>
 
-Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving. If you've already installed the five-machine v0.9.16 RC2 test build, you have the v0.9.16 firmware.
+If you installed v0.9.16 RC2, you already have the release firmware.
+
+Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving.
 
 </details>
 
@@ -47,8 +49,6 @@ Save your game first. Wait for disc writes to finish and back up writable discs.
 2. Copy `rp2350-8-bit-retro-presto.uf2` onto that drive. Once copying finishes, disconnect and reconnect power.
 3. On a fresh installation the **BBC Master** starts. Tap the screen to bring up its keyboard. Tap a key to send it to the Master. The keyboard disappears and your game resumes.
 4. To try a different computer, follow the appropriate row below. Wait for the selected machine to restart.
-
-**Already flashed v0.9.16 RC2?** You have the release firmware. The A3000 reports `R52a-HD2`.
 
 | Currently running | Open the keyboard | Browse the microSD card | Change computer |
 |---|---|---|---|
@@ -68,9 +68,13 @@ The four 8-bit machines show the software version and controller status for abou
 
 </details>
 
-## v0.9.15 · Acorn Archimedes A3000 on Presto
+<a name="v0915--acorn-archimedes-a3000-on-presto"></a>
+
+## Acorn Archimedes A3000 on Presto
 
 The A3000 is the 32-bit member of the family. It boots into **RISC OS**, Acorn's mouse-driven desktop. You can open the Apps folder, draw in `!Draw`, or open a floppy disc and launch a game. The exclamation mark really is part of the application name.
+
+You can save files on a [writable hard disc image](#a3000-sd-card) and open them again on drive 4 after a restart. The floppy stays in drive 0 alongside it.
 
 | Open a directory on drive 4 | Run `!2DWaves` from the hard disc |
 |:---:|:---:|
@@ -78,13 +82,7 @@ The A3000 is the 32-bit member of the family. It boots into **RISC OS**, Acorn's
 
 *Presto captures from the development tests. The applications shown came from the test disc. Supply your own ROM and media.*
 
-**[Developer blog · How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md)**
-
-What does it take to squeeze a desktop computer into a four-inch touchscreen? Follow the first boot, a flight over the hills in *Star Fighter 3000* and the *Elite* pilot who learnt to brake before hitting the ship in front.
-
-**[22 December · A hard disc for six characters](docs/a3000-dev/README.md#a-hard-disc-for-six-characters)** · How a board with 8 MiB of external RAM handles a 488.74 MiB image, why the floppy moved and what survived a reboot.
-
-**[22 December · Two Jamesons on one floppy](docs/a3000-dev/README.md#two-jamesons-on-one-floppy)** · See how a saved commander and a flight log stay together, why a missing J mattered and [what slowed the Acorn down at the station](docs/a3000-dev/README.md#why-did-the-acorn-slow-down-at-the-station).
+[How I got an Acorn A3000 running on a Pimoroni Presto](docs/a3000-dev/README.md) follows the project from the first flashing prompt to *Star Fighter 3000*. For the disc tests, jump to [the six-character file that survived a reboot](docs/a3000-dev/README.md#a-hard-disc-for-six-characters) or [the two files called Jameson](docs/a3000-dev/README.md#two-jamesons-on-one-floppy).
 
 ### A3000 SD card
 
@@ -100,7 +98,7 @@ The codes marked CRC32 and SHA-256 are checksums. They let you check that your f
 
 **To use drive 4**, put a working copy of `HD4.IMG` beside `RISCOS.ROM`. Open the hard disc icon at the bottom left of the desktop. In `!Edit`, type a few words, press **F3**, name the file and drag the file icon into a folder on the hard disc. [Follow the illustrated write test](docs/acorn-a3000.md#using-a-hard-disc-image).
 
-**To start at the desktop**, leave `ELITE.ADF` off the card or rename that floppy image. With its usual name, a recognised `ELITE.ADF` starts automatically even with drive 4 mounted. This works with or without Elite Agent. Your commander and PilotLog stay on the floppy.
+**To start at the desktop**, leave `ELITE.ADF` off the card or rename that floppy image. With its usual name, a recognised `ELITE.ADF` starts automatically even with drive 4 mounted. This works with or without Elite Agent. Your commander and the optional pilot's flight log stay on the floppy.
 
 Back up both images before use. Let writes finish before removing the card or switching off. **Keep your existing disc when upgrading** if it contains your saved commander. Use media you have permission to use.
 
@@ -119,17 +117,19 @@ With the card inserted and the BBC Master running, press **BOOT**, tap **NEXT** 
 
 *Elite* is a space trading and combat game. You start as Commander Jameson with a Cobra Mk III, 100 credits and a pressing need to learn how to dock. [8bitkick's original Elite Agent](https://github.com/8bitkick/elite-agent) is an optional autopilot for the BBC Master. [Our version](https://github.com/andriodious/elite-agent) also flies on the Model B and A3000. It reads the running game and operates the controls to trade, fight, dock and save your commander.
 
+**Which pilot do I get?** **B71b Guard** is the separate plugin download for firmware v0.9.16. The [flight to Elite](docs/a3000-dev/README.md#did-he-ever-make-elite) used a later development build, **Classic B79F**.
+
 | Elite on the Archimedes | Ship equipment |
 |:---:|:---:|
 | ![Archimedes Elite title screen](docs/images/a3000-elite.png) | ![Elite equipment and ship display](docs/images/a3000-equipment.png) |
 
-**[Download Elite Agent B71b Guard (elite-agent.bin)](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.15/elite-agent.bin)** · [Source and checksums](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.15) · [Previous B70.1 Guard release](https://github.com/andriodious/elite-agent/releases/tag/acorn-b70.1-guard)
+**[Download Elite Agent B71b Guard (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b71b-guard/elite-agent.bin)** · [Plugin source and checksums](https://github.com/andriodious/elite-agent/releases/tag/acorn-b71b-guard)
 
 1. Install the five-machine firmware first. Set up the [web controls](#web-keyboards) and keep a copy of any previous plugin. Back up your commander disc before enabling automatic saves.
 2. With the BBC Model B, Master or A3000 running, open **Plugin → Install plugin** in the web panel and select `elite-agent.bin`. On the A3000 wait for the desktop and close any menus first.
 3. Let the installation finish and the Presto restart. Launch *Elite* if needed. On the A3000 choose **Classic**, **Explorer**, **Trader** or **Mercenary** in the Agent panel. Classic is the pilot used in the [flight tests](docs/a3000-dev/README.md#how-much-better-did-classic-get).
 
-The file contains a pilot for each of the three Acorn computers. Installing it replaces all three pilots. The C64 and Spectrum ignore it. Normal firmware updates preserve the installed plugin, saves and Wi-Fi settings. If you're upgrading from an earlier version, install the new plugin separately.
+The plugin contains a pilot for each of the three Acorn computers. Installing it replaces all three pilots. The C64 and Spectrum ignore it. Normal firmware updates preserve the installed plugin, saves and Wi-Fi settings. If you're upgrading from an earlier version, install the new plugin separately.
 
 **On the A3000**, PilotLog remembers the last 20 visits and your pilot settings. Back up your writable `ELITE.ADF` first. With the new plugin installed, the A3000 prepares the reader on a supported disc at startup. On the RISC OS desktop open the floppy disc, then `PilotLog` and double-click `!PilotLog`. [Reading your log](docs/acorn-a3000.md#reading-pilotlog)
 
@@ -172,15 +172,28 @@ A **Bluetooth Low Energy mouse** or the web mouse controls work on all five mach
 - **Commodore 64.** For the supplied *Elite*, answer **N** when asked to use its fastloader. [T64 archives](docs/c64-t64.md) are read-only. You can load P00 files and eject standard 8 or 16 KiB and EasyFlash cartridges. EasyFlash saving is unsupported. [Cartridge and P00 guide](docs/c64-cartridge-p00.md)
 - **Spectrum.** Start in 48K with *Elite*, or load a [supported 128K snapshot](#spectrum-snapshots-and-turbo).
 
+<details>
+<summary>27 December development tests on the Spectrum and C64</summary>
+
+These are experiments on a muted Presto at 250 MHz. The [v0.9.16 download](#download-and-try-it) predates these tests.
+
+**Spectrum.** We ran BASIC for 30 seconds at normal speed, then for 30 seconds in Turbo, the emulator's fast-forward mode. We tried two Spectrum builds, P6 and P7. At normal speed the two builds averaged 99.55% and 99.52% of real time. In Turbo the same test went from 220.16% to **232.23%**. P7 also loaded all six tape blocks of *Manic Miner* and ran Central Cavern at 99.47%.
+
+**Commodore 64.** While loading *Monkey Island* from a D81 disc image, we counted missing sound samples. In each of two sessions we ran the same test three times, putting the experimental C64 build P9 between two runs of the older P7. In both sessions P9 missed fewer samples than either P7 run. The loading times were too close to call.
+
+The next experiment moved some drive code in flash. On the same test, P10 missed **18.2% more samples** than the average of the two P9 runs either side of it. We kept P9 for further tests. The counters tell us how many samples went missing. A listening test is still due.
+
+</details>
+
 ### BBC Micro and Master
 
-In v0.9.15 the Model B can send a complete row of VideoNuLA pixels to the display in packed form when the palette allows it. The Master has a different shortcut. If four groups of eight pixels match, it converts the pattern once and reuses it.
+The BBCs use different emulators, each with its own way of speeding up the display. In the [v0.9.15 development tests](docs/releases/v0.9.15.md), the Model B could send a whole row of pixels in packed form when the colour palette allowed it. The Master took a different shortcut. If four groups of eight pixels matched, it converted the pattern once and reused it.
 
 | BBC Model B · *Lander* option 3 | BBC Master · *Solid Elite* |
 |:---:|:---:|
 | ![The purple craft above the landing pad on a Presto running Lander](docs/images/beeb-lander3.png) | ![Planet data on a Presto running Solid Elite on the Master](docs/images/master-inorle.png) |
 
-The Model B was already running *Lander* at about 99% speed. The gain shows up in how much time the second processor core has to spare. In option 3 its workload fell from **29.23% to 18.48%**. In both colour modes the stationary scene matched the earlier build pixel for pixel.
+The Model B was already running *Lander* at about 99% speed. The gain showed up in the workload of the second processor core. In the game's VideoNuLA colour mode (option 3), it fell from **29.23% to 18.48%**. In both colour modes the stationary scene matched the earlier build pixel for pixel.
 
 ![Model B core 1 load before and after BBC P4. Solid Elite fell from 14% to 13%, Lander option 3 from 29.23% to 18.48% and option 4 from 29.10% to 19.39%.](docs/images/beeb-core.svg)
 
@@ -212,9 +225,11 @@ Load a supported **128K SNA or Z80 snapshot** and the Spectrum switches memory b
 
 The test program alternates a cyan **5** and a yellow **7**. Each digit lives in a different bank, so you can see the screen switch. The ordinary tape test was rather more entertaining. *Manic Miner* loaded all six TZX blocks and ran at **99.47%** in Central Cavern over 18 seconds.
 
+**Turbo** runs the emulator as fast as it can. It's handy for getting through a long tape load. These earlier trials compared two Spectrum builds, P3 and P4, as we added 128K memory paging.
+
 ![Spectrum P3 and P4 on Presto. Elite and BASIC remain close to 100%. Turbo drops from 203.10% to 185.23% in Elite and from 221.81% to 201.77% in BASIC.](docs/images/spectrum-speed.svg)
 
-With P4, *Elite*, BASIC and the paging test all returned from Turbo without a timeout. The web status page responded within 0.53 seconds in each test. **Turbo itself is slower** than on P3. Normal play changed by less than a tenth of a percentage point.
+With P4, *Elite*, BASIC and the paging test all returned from Turbo without a timeout. The web status page responded within 0.53 seconds in each test. **Turbo itself was slower** than on P3. Normal play changed by less than a tenth of a percentage point.
 
 *Presto development runs at 250 MHz with sound muted. Each bar averages about 30 seconds. The paging test checks bank switching. Individual captures can't show whether the panel flickers.*
 
@@ -316,9 +331,11 @@ https://github.com/user-attachments/assets/800951e4-7087-40e6-84e7-5db02f64080f
 
 The A3000's ARM2 processor and the two Arm cores on the Presto understand different instructions. The emulator remembers decoded instructions and translates frequently used sequences into code the Presto can run directly. If a program writes over its own instructions, the emulator discards the old translation.
 
-One core runs the A3000 while the other helps keep the display and sound running. External memory holds the A3000's RAM, operating system and floppy image. The hard disc stays on microSD. The emulator reads it in chunks of up to 512 bytes and [logs changes before writing them](docs/a3000-dev/README.md#what-if-i-pull-the-plug). In v0.9.15 the A3000 build is called R52a-HD2. It speeds up the calculations that draw the edges of objects in *Elite*. Earlier changes keep the display steady during settings changes, speed up repeat disc saves and improve sound timing in *Star Fighter 3000*. It requests 266 MHz and can fall back to 250 MHz. The four older computers use 250 MHz. Both settings run the chip faster than its standard 150 MHz, a practice known as overclocking.
+One core runs the A3000 while the other helps with the display and sound. External memory holds the A3000's RAM, operating system and floppy image. The hard disc stays on microSD. The emulator reads it in chunks of up to 512 bytes and [logs changes before writing them](docs/a3000-dev/README.md#what-if-i-pull-the-plug).
 
-[Read how the emulator works](docs/a3000-dev/README.md) · [Compare desktop tests](docs/a3000-r40-desktop.md) · [Check the tested builds](docs/releases/v0.9.15.md)
+In v0.9.16 the A3000 still identifies itself as `R52a-HD2`. It requests 266 MHz and can fall back to 250 MHz. The four 8-bit machines use 250 MHz. Both speeds exceed the chip's standard 150 MHz, a practice known as overclocking.
+
+[How the emulator works](docs/a3000-dev/README.md) · [Desktop tests](docs/a3000-r40-desktop.md) · [v0.9.16 tests and limitations](docs/releases/v0.9.16.md)
 
 ## Build on a Raspberry Pi or Linux computer
 
@@ -356,6 +373,8 @@ The v0.9.16 download is the five-machine build tested on Presto hardware. Rebuil
 
 <details>
 <summary>Earlier releases and changes</summary>
+
+[v0.9.15](docs/releases/v0.9.15.md) added writable A3000 hard discs, mouse support across the five machines and Spectrum 128K snapshot paging.
 
 [v0.9.14](docs/releases/v0.9.14.md) added A3000 Bluetooth mouse support and PilotLog, with extra checks when loading a BBC commander.
 

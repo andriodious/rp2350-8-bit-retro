@@ -1,8 +1,8 @@
 # A3000 bench notes
 
-[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions) · [Drive 4](#drive-4-and-the-ripples)
+[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions) · [Drive 4](#drive-4-and-the-ripples) · [Elite on Presto](#elite-at-relaes) · [Explorer on the Mac](#a-postcard-from-ribiso)
 
-These are the figures behind my graphs, from 16–22 December 2026. Codex was my main programmer and tester. The Presto sent timing and error counts over a USB cable to my MacBook. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.15 release notes](../releases/v0.9.15.md) for the published firmware. I label later experimental versions separately.
+These are the figures behind my graphs, from 16–27 December 2026. Codex was my main programmer and tester. I used the Presto's USB reports for timings and its web panel to check the final flight and card writes. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.16 release notes](../releases/v0.9.16.md) for the published firmware. I label later experimental versions separately.
 
 **What the clocks measure**
 
@@ -301,11 +301,20 @@ I used the end-of-run figures for three development pilots. Each flew 24 fresh c
 
 | A3000 pilot | Banked combat points per game hour | Deaths | Deaths per game hour |
 |---|---:|---:|---:|
-| B79F · Classic | 35.75 | 285 | 2.04 |
+| B79F · Classic with the extra docking check | 35.75 | 285 | 2.04 |
 | B81H · Interceptor takes over steering and speed when a shield fails | 37.58 | 261 | 1.86 |
 | B81P · Classic keeps control with four or more points at risk | 36.60 | 264 | 1.89 |
 
 For B81H I get **5.1%** more points per hour from (37.58 ÷ 35.75 − 1) × 100. I counted **24 fewer deaths**. The pilots took slightly different times to finish, so I've given both the counts and the hourly rates.
+
+**Follow-up on 27 December.** The copy of Classic flying towards Elite on the Presto didn't have that extra closing-speed check. On six of the 24 starts the check would have changed at least one burst of acceleration. Codex ran those six again with the original B79F and repeated two unaffected starts, matching the complete flight records and final disc images for both. I reused the other 16 unaffected results.
+
+| Same 24 starts on the Mac, 66 saves each | Banked points | Game hours | Points per hour | Deaths per hour |
+|---|---:|---:|---:|---:|
+| Original B79F | 5,088 | 140.383 | 36.24 | 2.101 |
+| B81H | 5,285 | 140.617 | 37.58 | 1.856 |
+
+That makes the observed advantage **3.7%** against the version that flew to Relaes. Resampling the paired starts gave a 95% interval of −0.24 to +3.07 banked points per hour for B81H minus B79F. For deaths per hour it was −0.61 to +0.14. Both intervals include zero. The original comparison and this one share most of their flights.
 
 The 13 docking approaches are the ones where the closing-speed check intervened. They all ended in saves. I can't say how many of those 13 would have missed without it.
 
@@ -376,6 +385,43 @@ Codex replayed the same work in QEMU on the Mac, comparing R51b with R51c. The l
 | Subset in the last half-second before the docking chord | 464,802,950 | 462,460,200 | 0.504% |
 
 All ten *Star Fighter* sections and all 120 *Elite* windows took less work. The independent *Star Fighter* replay matched the earlier R49-M6 reference at 34 checkpoints over 4.16 billion guest steps. I haven't converted these savings into a forecast of the docking speed on a Presto.
+
+## Elite at Relaes
+
+*27 December 2026 · [Back to the flight](README.md#did-he-ever-make-elite)*
+
+One physical Presto ran the A3000 at 266 MHz with the development pilot Classic B79F, Efficient routing and Fast approach. These times are approximate GMT observations of the pilot panel and card status. Each row is a reading. A dash means I didn't record a live score.
+
+| GMT | PilotLog | On disc | Live | What I saw |
+|---|---:|---:|---:|---|
+| 11:27 | 2251 | 9,750 | 9,757 | 1,446 completed card writes |
+| 11:39 | 2254 | 9,771 | — | Docked at Riedquat |
+| 11:55 | 2259 | 9,791 | — | 4,900 points gained this session |
+| 12:01 | 2261 | 9,794 | — | Left Zasoer |
+| 12:03 | 2261 | 9,794 | 9,799 | Approaching Relaes |
+| 12:04 | 2261 | 9,794 | 9,800 | First live Elite reading |
+| 12:05 | 2262 | 9,800 | 9,800 | Docked at Relaes, automatic stop |
+
+**This session only.** I subtracted the starting score of 4,891 from 9,800 and divided the gain of 4,909 by 126 h 40 min 54 s of emulated time. That gives **38.75 banked points per game hour**, including 296 deaths and 296 reloads. The pilot lost 1,148 unbanked points, yielded to traffic 806 times and broke off 210 docking attempts. The 1,457 successful saves and 1,457 completed card writes belong to this session. PilotLog's sequence number continued from previous sessions.
+
+**Checking the card.** At the stop, no write was pending and the Presto reported no card error. I checked the 1,024-byte log's own CRC32 and the CRC32 it held for the 284-byte commander. Both files on the spare card's floppy image matched the originals byte for byte. Codex booted the image read back from that card in the emulator on my Mac. It loaded Jameson at Relaes in galaxy one with 9,800 points, 21,218.2 credits and PilotLog #2262, with no disc errors.
+
+### A postcard from Ribiso
+
+*27 December · [Explorer's map](README.md#a-postcard-from-ribiso) · B87E development tests on the Mac*
+
+I used three separate tests to check what happens after Elite.
+
+- **Promotion.** On a disposable test disc, Codex set two controlled scores in the running game's memory and let *Elite* do its own saving. Classic stayed in charge at 9,799. After a confirmed save at 9,800 the pilot switched to Explorer and saved again at Ra. Separate checks covered pending and interrupted saves.
+- **Flying from the real save.** The starting copy of #2262 had the original 9,800 points and nine systems marked. All 18 subsequent saves matched their flight logs, including a successful reload after one death and a cold restart after save #2276. At #2280 the score was 9,818 and the log marked 26 systems. Lave was already on the list.
+- **Route planning alone.** Starting with a blank history at each of 256 origins, the planner covered the first chart in 328–350 jumps per tour. All 87,079 jumps were in range. This test left out the game, fuel purchases and combat.
+
+| PilotLog entries | Successive saves in the flight test |
+|---|---|
+| 2263–2268 | Azaqu, Orrere, Diso, Lave, Zaonce, Isinor |
+| 2269–2274 | Ensoreus, Bemaera, Tionisla, Xeesle, Esesla, Biramabi |
+| 2275–2276 | Mariar, Ontimaxe |
+| 2277–2280, after restart | Ribiso, Anxebiza, Inonri, Xeeranre |
 
 ## Try a check yourself
 

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="347" viewBox="0 0 960 347" role="img" aria-labelledby="title desc">
+<title id="title">Elite  /  Six points to get home</title>
+<desc id="desc">Presto observations at Relaes. The live score reached 9,800 while 9,794 was still on disc. Both reached 9,800 at save 2262.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="345" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Elite  /  Six points to get home</text>
+<text x="28" y="80" font-size="21" fill="#152129" font-weight="400" text-anchor="start">Presto   ·   A3000 at 266 MHz   ·   Classic B79F   ·   27 December 2026</text>
+<text x="28" y="123" font-size="20" fill="#152129" font-weight="700" text-anchor="start">GMT</text>
+<text x="175" y="123" font-size="20" fill="#152129" font-weight="700" text-anchor="start">Live score</text>
+<text x="448" y="123" font-size="20" fill="#152129" font-weight="700" text-anchor="start">Saved score</text>
+<text x="734" y="123" font-size="20" fill="#152129" font-weight="700" text-anchor="start">PilotLog</text>
+<path d="M27 135 L930 135" stroke="#c6cecd" stroke-width="1"/>
+<text x="28" y="169" font-size="23" fill="#152129" font-weight="700" text-anchor="start">12:03</text>
+<circle cx="183" cy="162" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="207" cy="162" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="231" cy="162" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="255" cy="162" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="279" cy="162" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="303" cy="162" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<text x="333" y="169" font-size="23" fill="#275695" font-weight="700" text-anchor="start">9,799</text>
+<circle cx="456" cy="162" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="480" cy="162" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="504" cy="162" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="528" cy="162" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="552" cy="162" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="576" cy="162" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<text x="606" y="169" font-size="23" fill="#006d5c" font-weight="700" text-anchor="start">9,794</text>
+<text x="734" y="169" font-size="23" fill="#152129" font-weight="700" text-anchor="start">#2261</text>
+<path d="M27 186 L930 186" stroke="#c6cecd" stroke-width="1"/>
+<text x="28" y="220" font-size="23" fill="#152129" font-weight="700" text-anchor="start">12:04</text>
+<circle cx="183" cy="213" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="207" cy="213" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="231" cy="213" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="255" cy="213" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="279" cy="213" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="303" cy="213" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<text x="333" y="220" font-size="23" fill="#275695" font-weight="700" text-anchor="start">9,800</text>
+<circle cx="456" cy="213" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="480" cy="213" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="504" cy="213" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="528" cy="213" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="552" cy="213" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<circle cx="576" cy="213" r="8" fill="#fcfbf6" stroke="#92a0a5" stroke-width="2"/>
+<text x="606" y="220" font-size="23" fill="#006d5c" font-weight="700" text-anchor="start">9,794</text>
+<text x="734" y="220" font-size="23" fill="#152129" font-weight="700" text-anchor="start">#2261</text>
+<path d="M27 237 L930 237" stroke="#c6cecd" stroke-width="1"/>
+<text x="28" y="271" font-size="23" fill="#152129" font-weight="700" text-anchor="start">12:05</text>
+<circle cx="183" cy="264" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="207" cy="264" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="231" cy="264" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="255" cy="264" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="279" cy="264" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<circle cx="303" cy="264" r="8" fill="#275695" stroke="#275695" stroke-width="2"/>
+<text x="333" y="271" font-size="23" fill="#275695" font-weight="700" text-anchor="start">9,800</text>
+<circle cx="456" cy="264" r="8" fill="#006d5c" stroke="#006d5c" stroke-width="2"/>
+<circle cx="480" cy="264" r="8" fill="#006d5c" stroke="#006d5c" stroke-width="2"/>
+<circle cx="504" cy="264" r="8" fill="#006d5c" stroke="#006d5c" stroke-width="2"/>
+<circle cx="528" cy="264" r="8" fill="#006d5c" stroke="#006d5c" stroke-width="2"/>
+<circle cx="552" cy="264" r="8" fill="#006d5c" stroke="#006d5c" stroke-width="2"/>
+<circle cx="576" cy="264" r="8" fill="#006d5c" stroke="#006d5c" stroke-width="2"/>
+<text x="606" y="271" font-size="23" fill="#006d5c" font-weight="700" text-anchor="start">9,800</text>
+<text x="734" y="271" font-size="23" fill="#006d5c" font-weight="700" text-anchor="start">#2262</text>
+<path d="M27 290 L930 290" stroke="#c6cecd" stroke-width="1"/>
+<text x="28" y="325" font-size="20" fill="#43545e" font-weight="400" text-anchor="start">Each filled circle adds one combat point to the 9,794 saved at Zasoer.</text>
+</g></svg>
