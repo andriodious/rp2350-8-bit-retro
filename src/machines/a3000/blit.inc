@@ -1740,14 +1740,14 @@ static __attribute__((noinline)) unsigned plot_bytes(Arm *c,volatile u32 *v,
     volatile u32 *dst=write_span(b,base,4096);
     if(!dst)return 0;
     unsigned off=(unsigned)(dst-b->ram)*4;
-    if(b->code_pages[off>>12] || (off>>12)==(unsigned)(v-b->ram)/1024 ||
+    if((b->code_pages[off>>12] && page_live(b,off>>12)) || (off>>12)==(unsigned)(v-b->ram)/1024 ||
        (off<b->reg[3]+256 && off+4096>b->reg[3]))return 0;
     unsigned max=(4096-(*pc&4095))/4;
     // The next 4 KiB may share this translation. Guard both halves
     // against code aliases, cursor updates and pending sound reads.
     unsigned span=4096;
     if(b->shift>12 && (base&((1u<<b->shift)-1))<=(1u<<b->shift)-8192 &&
-       !b->code_pages[(off>>12)+1] && (off>>12)+1!=(unsigned)(v-b->ram)/1024 &&
+       (!b->code_pages[(off>>12)+1] || !page_live(b,(off>>12)+1)) && (off>>12)+1!=(unsigned)(v-b->ram)/1024 &&
        !(off<b->reg[3]+256 && off+8192>b->reg[3]) &&
        !(off<b->column_end && off+8192>b->column_end-COLUMN_BYTES))span=8192;
     if(slots<64 && !dma_overlap(b,dst,span))slots+=geometry_window(c,b);

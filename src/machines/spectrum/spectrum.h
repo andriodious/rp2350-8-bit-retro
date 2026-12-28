@@ -1,6 +1,9 @@
 #pragma once
 #include <stdint.h>
 #include <stdbool.h>
+// Called once at boot with three reserved 16 KiB PSRAM banks.
+void spectrum_probe_roms(uint8_t *storage,bool (*read_bank)(const char *,uint8_t *));
+const char *spectrum_rom_source(void);
 void spectrum_reset(void);
 void spectrum_init(uint8_t *external);
 bool spectrum_load_sna(const uint8_t *data, uint32_t size);

@@ -14,15 +14,19 @@ read_pattern = r"^\s*case\s+(\d+):\s*_wait\(\);_mread\(cpu->(pc\+\+|sp\+\+|addr)
 kind_code = {"pc++": 1, "sp++": 2, "addr": 3}
 reads = {int(a): (int(b), kind_code[reg])
          for a, reg, b in re.findall(read_pattern, source, re.MULTILINE)}
+# 2047 is outside the decoder. Mark unconditional fetches only.
+fetches = set(map(int,re.findall(r"^\s*case\s+(\d+):\s*_fetch\(\);\s*(?://.*)?$",source,re.MULTILINE)))
 rows = []
-for start in sorted(edges.keys() | reads.keys()):
+for start in sorted(edges.keys() | reads.keys() | fetches):
     dest, ticks = start, 0
     while dest in edges:
         dest = edges[dest]
         ticks += 1
         if ticks >= 8 or dest >= 2048:
             raise ValueError(f"unrepresentable chain at {start}")
-    if dest in reads:
+    if dest in fetches:
+        dest = 2047
+    elif dest in reads:
         dest, kind = reads[dest]
         ticks += 1
         if ticks >= 8 or dest >= 2048:

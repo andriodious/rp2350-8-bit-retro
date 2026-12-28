@@ -61,9 +61,9 @@ impl Bridge {
  }
  }
  self.last=target;
- self.iec.drive_set_data_no_fold_slot(8,self.a.pb_iec_output());}
- // Slot 8 is the only device. Unchanged output needs no new bus
- // reduction between CPU writes. Always run the drive and read callback.
+ }
+ // Slot 8 alone uses Conf1. Read the folded CPU port directly.
+ // Only writes need fresh slot data before the ATN callback.
  fn fold(&mut self) {
     let pb = self.a.pb_iec_output();
     if self.folded != Some(pb) {
@@ -90,9 +90,9 @@ pub extern "C" fn retro_drive_tick(cycles:u32) {DRIVE.with(|s|{if let Some(d)=s.
 #[no_mangle]
 pub extern "C" fn retro_drive_flush() {DRIVE.with(|s|{if let Some(d)=s.borrow_mut().as_mut(){d.collect();d.catch_up(d.clock);d.fold();}});}
 #[no_mangle]
-pub extern "C" fn retro_drive_read()->u8 {DRIVE.with(|s|{let mut s=s.borrow_mut();let Some(d)=s.as_mut() else{return 0xff};d.collect();d.catch_up(d.clock);d.fold();d.iec.iecbus_callback_read(d.clock)})}
+pub extern "C" fn retro_drive_read()->u8 {DRIVE.with(|s|{let mut s=s.borrow_mut();let Some(d)=s.as_mut() else{return 0xff};d.collect();d.catch_up(d.clock);d.fold();d.iec.cpu_port()})}
 #[no_mangle]
-pub extern "C" fn retro_drive_write(pa:u8) {DRIVE.with(|s|{let mut s=s.borrow_mut();let Some(d)=s.as_mut() else{return};d.collect();d.catch_up(d.clock+1);for (n,e) in d.iec.iecbus_callback_write(!pa,d.clock+1){if n==0 && matches!(e,AtnEdge::Cia1581Flag{fire:true}) {d.a.atn_flag();}}d.folded=None;d.pa=pa;});}
+pub extern "C" fn retro_drive_write(pa:u8) {DRIVE.with(|s|{let mut s=s.borrow_mut();let Some(d)=s.as_mut() else{return};d.collect();d.catch_up(d.clock+1);d.iec.drive_set_data_no_fold_slot(8,d.a.pb_iec_output());for (n,e) in d.iec.iecbus_callback_write(!pa,d.clock+1){if n==0 && matches!(e,AtnEdge::Cia1581Flag{fire:true}) {d.a.atn_flag();}}d.folded=None;d.pa=pa;});}
 #[no_mangle]
 pub extern "C" fn retro_drive_peek(address:u16)->u8 {DRIVE.with(|s|s.borrow().as_ref().unwrap().a.peek(address))}
 #[no_mangle]

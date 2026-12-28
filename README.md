@@ -4,7 +4,7 @@ Turn a [Pimoroni Presto](https://shop.pimoroni.com/products/presto) into a BBC M
 
 The Presto runs one machine at a time on its Raspberry Pi RP2350 microcontroller. The four-inch screen doubles as a keyboard or, on the A3000, a mouse. Once you've installed the firmware, all you need for a first game on the BBC Master is USB power.
 
-**[Download v0.9.16](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
+**[Download v0.9.17](#download-and-try-it)** · [Choose a computer](#install-and-use) · [Start the A3000](#a3000-sd-card) · [Watch it running](#gameplay-videos) · [Read the developer blog](docs/a3000-dev/README.md)
 
 **[27 December · Commander Jameson reaches Elite on the Presto](docs/a3000-dev/README.md#did-he-ever-make-elite)**
 
@@ -18,9 +18,9 @@ Commander Jameson earned his 9,800th combat point on the approach to Relaes in t
 
 ## Download and try it
 
-**[Download v0.9.16 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.16/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.16)
+**[Download v0.9.17 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.17/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.17)
 
-[What's new in v0.9.16](docs/releases/v0.9.16.md) · The Presto can retry a failed Bluetooth Low Energy mouse connection. You can choose [48K or 128K on the Spectrum](#spectrum-snapshots-and-turbo) from the touchscreen or web panel.
+[What's new in v0.9.17](docs/releases/v0.9.17.md) · [Spectrum ROMs on SD](#spectrum-roms-on-sd), C64 drive improvements and an A3000 fix for running Star Fighter 3000 after Elite.
 
 The firmware is the software that stays on the board. It includes an **emulator** for each computer, a program that lets the original games and applications run on the Presto. One download, a file ending in `.uf2`, installs all five. You can try the four 8-bit computers straight away. The A3000 also needs a copy of its operating system on a microSD card.
 
@@ -39,7 +39,7 @@ The firmware is the software that stays on the board. It includes an **emulator*
 <details>
 <summary>Already running 8-bit Retro? How to keep your saved games</summary>
 
-If you installed v0.9.16 RC2, you already have the release firmware.
+If you installed v0.9.17 RC2, you already have the release firmware.
 
 Save your game first. Wait for disc writes to finish and back up writable discs. For a BBC disc that came with the firmware, use **Disc → Save to flash now** in the web panel if changes are pending. On older versions, switching machines from the web panel and waiting for startup lets the firmware finish saving.
 
@@ -175,7 +175,7 @@ A **Bluetooth Low Energy mouse** or the web mouse controls work on all five mach
 <details>
 <summary>27 December development tests on the Spectrum and C64</summary>
 
-These are experiments on a muted Presto at 250 MHz. The [v0.9.16 download](#download-and-try-it) predates these tests.
+These measurements come from muted development builds at 250 MHz. The v0.9.17 release includes Spectrum P7A/B and C64 P9.
 
 **Spectrum.** We ran BASIC for 30 seconds at normal speed, then for 30 seconds in Turbo, the emulator's fast-forward mode. We tried two Spectrum builds, P6 and P7. At normal speed the two builds averaged 99.55% and 99.52% of real time. In Turbo the same test went from 220.16% to **232.23%**. P7 also loaded all six tape blocks of *Manic Miner* and ran Central Cavern at 99.47%.
 
@@ -217,7 +217,7 @@ VideoNuLA is a colour expansion for the BBC Micro. The emulator supports its ext
 
 Select **Model** beside ZX Spectrum on the touchscreen or use **Spectrum model** in the web panel. Confirming a restart clears RAM and ejects the tape. The preference defaults to 48K at power-up.
 
-Load a supported **128K SNA or Z80 snapshot** and the Spectrum switches memory banks as the program requests them. Reset keeps the selected model. Reload the supplied *Elite* snapshot to return to 48K. Both ROM slots use OpenSE, so compatibility with 128K software is partial.
+Load a supported **128K SNA or Z80 snapshot** and the Spectrum switches memory banks as the program requests them. Reset keeps the selected model. Reload the supplied *Elite* snapshot to return to 48K. The default OpenSE ROM supports 128K paging but lacks the original 128K menu.
 
 | Screen bank 5 | Shadow screen bank 7 | Back in 48K · *Manic Miner* |
 |:---:|:---:|:---:|
@@ -232,6 +232,21 @@ The test program alternates a cyan **5** and a yellow **7**. Each digit lives in
 With P4, *Elite*, BASIC and the paging test all returned from Turbo without a timeout. The web status page responded within 0.53 seconds in each test. **Turbo itself was slower** than on P3. Normal play changed by less than a tenth of a percentage point.
 
 *Presto development runs at 250 MHz with sound muted. Each bar averages about 30 seconds. The paging test checks bank switching. Individual captures can't show whether the panel flickers.*
+
+### Spectrum ROMs on SD
+
+OpenSE works without extra files. To use your own Spectrum ROMs, copy raw **16,384-byte** banks to these paths from the root of the SD card.
+
+| Model | Files |
+| --- | --- |
+| 48K | `/roms/spectrum/48.rom` |
+| 128K | `/roms/spectrum/128-0.rom` and `/roms/spectrum/128-1.rom` |
+
+For a 32 KiB image in bank order, put the first half in `128-0.rom` and the second in `128-1.rom`. Each model is checked independently. A missing, incomplete or rejected pair falls back to OpenSE in this release. The two banks must differ.
+
+**Insert the card before power-on.** After changing ROM files, finish any saves and press physical RESET with the card seated. Opening the tape browser does not rescan ROMs. Check **Active ROM** in the web panel or the touchscreen **Model** panel. Choose 128K and confirm the restart to see the original menu with a compatible pair. Restarting clears the current session.
+
+TAP and TZX autoload temporarily use 48K OpenSE. Reloading the supplied *Elite* snapshot returns to the 48K SD ROM when available.
 
 ### Touchscreen and BOOT controls
 
@@ -333,9 +348,9 @@ The A3000's ARM2 processor and the two Arm cores on the Presto understand differ
 
 One core runs the A3000 while the other helps with the display and sound. External memory holds the A3000's RAM, operating system and floppy image. The hard disc stays on microSD. The emulator reads it in chunks of up to 512 bytes and [logs changes before writing them](docs/a3000-dev/README.md#what-if-i-pull-the-plug).
 
-In v0.9.16 the A3000 still identifies itself as `R52a-HD2`. It requests 266 MHz and can fall back to 250 MHz. The four 8-bit machines use 250 MHz. Both speeds exceed the chip's standard 150 MHz, a practice known as overclocking.
+In v0.9.17 the A3000 identifies itself as `R52a-HD2-RC2`. It requests 266 MHz and can fall back to 250 MHz. The four 8-bit machines use 250 MHz. Both speeds exceed the chip's standard 150 MHz, a practice known as overclocking.
 
-[How the emulator works](docs/a3000-dev/README.md) · [Desktop tests](docs/a3000-r40-desktop.md) · [v0.9.16 tests and limitations](docs/releases/v0.9.16.md)
+[How the emulator works](docs/a3000-dev/README.md) · [Desktop tests](docs/a3000-r40-desktop.md) · [v0.9.17 tests and limitations](docs/releases/v0.9.17.md)
 
 ## Build on a Raspberry Pi or Linux computer
 
@@ -344,7 +359,7 @@ This section is for developers who want to compile the software. If you're using
 Start in the extracted release source folder, or clone this version first.
 
 ```sh
-git clone --branch v0.9.16 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.17 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
@@ -369,7 +384,7 @@ for options and an explanation of the legacy build entry points.
 
 We retain the Git history, source notices and licences from [8bitkick's BBC Micro and Master project](https://github.com/8bitkick/rp2350-bbc-micro). The Model B uses Chris Evans' beebjit and the Master uses Kieran Connell's kc-beeb. The C64 uses FRANK C64 and Frodo, and the Spectrum uses chips. See the [credits](CREDITS.md), [contribution guide](CONTRIBUTING.md) and [original README](UPSTREAM-README.md).
 
-The v0.9.16 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.16.md) describe the tests, known limits and checksums.
+The v0.9.17 download is the five-machine build tested on Presto hardware. Rebuilding from source produces a separate image. Compatibility varies by game and controller. The [release notes](docs/releases/v0.9.17.md) describe the tests, known limits and checksums.
 
 <details>
 <summary>Earlier releases and changes</summary>

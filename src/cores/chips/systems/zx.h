@@ -708,7 +708,22 @@ static uint32_t zx_exec_ticks(zx_t* sys, uint32_t num_ticks) {
                 // The top two bits select no read, PC++, SP++ or effective address.
                 unsigned idle = idle_steps[cpu->step];
                 unsigned count = (idle >> 11) & 7;
-                if (idle && count < span-i) {
+                // Skip a pure fetch plus refresh only with a stable inactive
+                // interrupt line. Leave a real tick at the span boundary.
+                if ((idle & 2047) == 2047) {
+                    if (count+4 < span-i && !(pins & Z80_INT)) {
+                        cpu->hlx_idx = 0;
+                        cpu->prefix_active = false;
+                        cpu->opcode = ZX_MEM_RD(sys,cpu->pc);
+                        ++cpu->pc;
+                        Z80_SET_DATA(pins,cpu->opcode);
+                        pins &= ~(Z80_CTRL_PIN_MASK | Z80_RETI);
+                        pins = _z80_refresh(cpu,pins) & ~Z80_CTRL_PIN_MASK;
+                        cpu->addr = cpu->hl;
+                        cpu->step = cpu->opcode;
+                        i += count+4;
+                    }
+                } else if (idle && count < span-i) {
                     if (idle >> 14) {
                         uint16_t addr = (idle >> 14) == 1 ? cpu->pc++ :
                                         (idle >> 14) == 2 ? cpu->sp++ : cpu->addr;
