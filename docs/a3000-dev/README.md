@@ -2,7 +2,7 @@
 
 *Andy Nightingale · Started 16 December 2026*
 
-*Latest update · 28 December 2026 · [How far apart are two stars?](#how-far-apart-are-two-stars)*
+*Latest update · 28 December 2026 · [Neural nets and half a victory roll](#neural-nets-and-half-a-victory-roll)*
 
 I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Their software already ran both the BBC Micro Model B and the BBC Master 128. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
 
@@ -890,6 +890,73 @@ He did abandon **155** docking attempts against **142**. Apparently he'd learnt 
 Those are hours on the simulated game clock. I haven't measured that advantage on a Presto. B96 kept B94's combat behaviour, so I can hardly award it another 18.5% for moving the mouse.
 
 [The chart replay, the Presto flight and all 16 pairs of patrols](measurements.md#two-pixels-between-stars)
+
+## Neural nets and half a victory roll
+
+*28 December 2026 · [Elite Agent B97 Calm](https://github.com/andriodious/elite-agent/releases/tag/acorn-b97-calm) · Acorn A3000*
+
+I asked Codex to get Jameson to look over his shoulder occasionally and, after a particularly good shot, do a victory roll. On the Mac he managed seven and a half.
+
+I can be quite precise about the half. It was 183.2 degrees.
+
+![Two B97 rolls recorded on the Mac. One reached 360.9 degrees in two seconds. The other stopped at 183.2 degrees after 0.94 seconds.](assets/victory-roll.svg)
+
+You can hold down a control for two seconds and hope for the best. Fortunately, I'd already had to find out [which way the Cobra was pointing](#attitude-unavailable). Codex used the same three axes to measure how far the ship actually turned. Seven complete revolutions in eight attempts. I declined to award half a victory.
+
+Jameson already had two neural networks to help him get out of trouble before B97. Which one decided when to show off?
+
+Neither. That was my idea. Codex wrote the rules.
+
+### Who has the controls in a fight?
+
+Earlier I mentioned [borrowing a pilot from the BBC Master](#a-bbc-master-to-the-rescue). Here's how he earns his keep. The A3000 plug-in reads the game's memory to find out where the other ship is, how fast it's moving and what sort of a state my own ship is in. It can then move the mouse and press the controls. Next time round it can see what effect that had. As I discovered with the throttle, that last bit is rather important.
+
+![Simplified A3000 combat loop. A risk warning can prompt a brief dodge. Otherwise the usual Classic pilot steers unless Interceptor gets a short turn at the controls. The pilot checks commands, sends them to Elite and reads the result.](assets/flight-control.svg)
+
+*I've picked out two decisions in a fight with a military laser and an energy unit. Collision avoidance and emergency escape can take priority. The boxes in green are where the neural nets come in.*
+
+**Would you turn away now?** In one flight on the Mac, Jameson had just taken a hit. His front shield was gone. He had 6 out of 26 left on the back one and 68 out of 104 in the energy bank.
+
+I wanted a little warning *before* he had to run for it. To teach the first net, Codex went back through earlier flights and asked the same question at each sample. Within the next 2.4 seconds, did Jameson make an emergency withdrawal or get killed?
+
+Training adjusted a set of numbers called weights. On the Presto, five little sums each give different weights to the same readings, including how much damage Jameson has taken and how recently. A final sum combines the five answers into a danger score. The whole set of weights and offsets fits in **92 bytes**. The numbers stay fixed while he flies.
+
+Codex put that one set of readings through the released code for each pilot style. The answer came out at **−230** every time. Explorer and Trader take the warning at −512. Classic waits for +1,024 and Mercenary for +4,096. So Explorer and Trader would consider a quick sideways dodge. Classic and Mercenary would ignore that particular warning. Even Explorer will pass up the dodge if he's got the other chap in his sights.
+
+I rather like the fact that I can give a pilot a more nervous disposition by changing a single number.
+
+**Which way would you roll?** The second net, **Interceptor**, comes from 8bitkick's BBC pilot. When a shield fails it can take the controls briefly. It gets 23 numbers, including where the target is relative to the nose, how fast it's moving across the sky and how much of the previous turn is still working its way through the mouse controls.
+
+The clever bit about 8bitkick's approach was to write the flying instructions directly into the weights. The calculation runs through five hidden layers. Each passes its positive answers on to the next and replaces the negative ones with zero. A final layer suggests how fast to roll and pitch, whether to fire and what speed to aim for. The A3000 pilot still checks the shot.
+
+For this one Codex ran a little bench test on the Mac. Put a ship ahead and off to one side. Now put it exactly the same distance off the other side. Leave everything else alone.
+
+| Target position relative to the Cobra | Roll request | Horizontal mouse movement | Fire? |
+|---|---:|---:|:---:|
+| Horizontal offset −600 | +31 | +55 | No |
+| Horizontal offset +600 | −31 | −57 | No |
+
+I was expecting the two mouse movements to be equal and opposite. The network had reversed the roll perfectly. It was our conversion to A3000 mouse movements that added the odd couple of units. [I've put the arithmetic in the bench notes.](measurements.md#two-neural-nets-in-a-cobra)
+
+Give Jameson a clear shot and Classic takes over again. In any case, Interceptor gets at most **1.2 seconds**. A fairly short career for a relief pilot.
+
+### Permission to show off
+
+Back to my victory roll. Select **Enable flourishes** in the plug-in panel and Jameson gets one optional manoeuvre per leg. He can look back at a lone, neutral ship receding astern, or roll after a scoring shot made in one pass with one or two bursts. For the roll he needs full shields, full energy, clear space and a steady course. The switch goes back to off on restart.
+
+I found a rather better reason to look at the camera code. In one of the earlier trials, with both shields gone, Jameson glanced away to check for an attacker. He was dead 14 ticks later. That's just over a quarter of a second. It was a defensive look, the sort he could make even with the flourishes switched off.
+
+With flourishes enabled, B97 keeps the view forward when both shields have gone and energy is critical. We left the escape steering alone.
+
+On the Mac, with flourishes on, B96 looked back at passing ships **eight** times and completed **one** roll. B97 managed **25** looks and **seven** rolls. Over 336 saved legs apiece, I lost 39 ships with B96 and 26 with B97. I shan't be recommending aerobatics as a means of prolonging life. B97 edged ahead on points saved per game hour, 16.58 to 16.18. In a second, overlapping check it fell behind, 15.81 to 16.18. I'm still waiting for a convincing pay rise.
+
+On the two real Prestos I wanted to know whether I'd get both my Jamesons back. Classic was docked at Orerve when we sent **Stop**. By the time he stopped, he'd taken off.
+
+Fortunately all 7,422 points were already on the card. After the upgrade he was back at Orerve with the lot. Explorer picked up his 10,326 points at Anisor and by Oresle he'd saved another four. Both Prestos wrote fresh saves without a card error.
+
+I'd asked him to look behind him. I ought to have asked him to wait for me.
+
+[Flight results, the scoring caveat and both Presto saves](measurements.md#seven-and-a-half-rolls)
 
 ---
 

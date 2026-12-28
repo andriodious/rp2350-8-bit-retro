@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="408" viewBox="0 0 960 408" role="img" aria-labelledby="title desc">
+<title id="title">Elite  /  Does half a victory roll count?</title>
+<desc id="desc">B97 Calm in the Mac simulator. Two flights from the same saved commander. One roll reached 360.947 degrees at 2.00 seconds. The other stopped at 183.224 degrees after 0.94 seconds.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="406" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Elite  /  Does half a victory roll count?</text>
+<text x="258" y="83" font-size="23" fill="#006962" text-anchor="middle" font-weight="700">Full roll</text>
+<path d="M83 318 L442.56 318" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="72" y="324" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">0°</text>
+<path d="M83 269.4 L442.56 269.4" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="72" y="275.4" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">90°</text>
+<path d="M83 220.8 L442.56 220.8" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="72" y="226.8" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">180°</text>
+<path d="M83 172.2 L442.56 172.2" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="72" y="178.2" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">270°</text>
+<path d="M83 123.6 L442.56 123.6" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="72" y="129.6" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">360°</text>
+<path d="M83 123.6 L83 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="83" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">0 s</text>
+<path d="M172 123.6 L172 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="172" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">0.5 s</text>
+<path d="M261 123.6 L261 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="261" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">1 s</text>
+<path d="M350 123.6 L350 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="350" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">1.5 s</text>
+<path d="M439 123.6 L439 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="439" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">2 s</text>
+<polyline points="83,318 86.56,318 90.12,314.08 93.68,314.08 97.24,309.83 100.8,309.83 104.36,305.5 107.92,305.5 111.48,301.19 115.04,301.19 118.6,296.86 122.16,296.86 125.72,292.53 129.28,292.53 132.84,288.23 136.4,288.23 139.96,283.86 143.52,283.86 147.08,279.56 150.64,279.56 154.2,275.23 157.76,275.23 161.32,270.91 164.88,270.91 168.44,266.55 172,266.55 175.56,262.32 179.12,262.32 182.68,257.99 186.24,257.99 189.8,253.68 193.36,253.68 196.92,249.32 200.48,249.32 204.04,245.02 207.6,245.02 211.16,240.69 214.72,240.69 218.28,236.38 221.84,236.38 225.4,232.06 228.96,232.06 232.52,227.71 236.08,227.71 239.64,223.38 243.2,223.38 246.76,219.05 250.32,219.05 253.88,214.79 257.44,214.79 261,210.49 264.56,210.49 268.12,206.16 271.68,206.16 275.24,201.81 278.8,201.81 282.36,197.5 285.92,197.5 289.48,193.17 293.04,193.17 296.6,188.88 300.16,188.88 303.72,184.53 307.28,184.53 310.84,180.2 314.4,180.2 317.96,175.88 321.52,175.88 325.08,171.56 328.64,171.56 332.2,167.25 335.76,167.25 339.32,162.95 342.88,162.95 346.44,158.64 350,158.64 353.56,154.33 357.12,154.33 360.68,150.01 364.24,150.01 367.8,145.67 371.36,145.67 374.92,141.34 378.48,141.34 382.04,137.01 385.6,137.01 389.16,133.91 392.72,133.91 396.28,131.34 399.84,131.34 403.4,129.04 406.96,129.04 410.52,127.01 414.08,127.01 417.64,124.95 421.2,124.95 424.76,123.91 428.32,123.91 431.88,123.34 435.44,123.34 439,123.09" fill="none" stroke="#006962" stroke-linejoin="round" stroke-width="4"/>
+<circle cx="439" cy="123.09" r="7" fill="#006962" stroke="#fcfbf6" stroke-width="2"/>
+<text x="426" y="111.09" font-size="21" fill="#006962" text-anchor="end" font-weight="700">360.9°</text>
+<text x="723" y="83" font-size="23" fill="#af421c" text-anchor="middle" font-weight="700">Interrupted roll</text>
+<path d="M548 318 L907.56 318" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="537" y="324" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">0°</text>
+<path d="M548 269.4 L907.56 269.4" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="537" y="275.4" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">90°</text>
+<path d="M548 220.8 L907.56 220.8" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="537" y="226.8" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">180°</text>
+<path d="M548 172.2 L907.56 172.2" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="537" y="178.2" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">270°</text>
+<path d="M548 123.6 L907.56 123.6" stroke="#d0d6d1" stroke-width="1.5"/>
+<text x="537" y="129.6" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">360°</text>
+<path d="M548 123.6 L548 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="548" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">0 s</text>
+<path d="M637 123.6 L637 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="637" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">0.5 s</text>
+<path d="M726 123.6 L726 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="726" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">1 s</text>
+<path d="M815 123.6 L815 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="815" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">1.5 s</text>
+<path d="M904 123.6 L904 318" stroke="#d0d6d1" stroke-width="1" stroke-dasharray="4 5"/>
+<text x="904" y="346" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">2 s</text>
+<polyline points="548,318 551.56,318 555.12,314.1 558.68,314.1 562.24,309.77 565.8,309.77 569.36,305.44 572.92,305.44 576.48,301.12 580.04,301.12 583.6,296.8 587.16,296.8 590.72,292.44 594.28,292.44 597.84,288.16 601.4,288.16 604.96,283.87 608.52,283.87 612.08,279.53 615.64,279.53 619.2,275.23 622.76,275.23 626.32,270.88 629.88,270.88 633.44,266.58 637,266.58 640.56,262.24 644.12,262.24 647.68,257.92 651.24,257.92 654.8,253.6 658.36,253.6 661.92,249.26 665.48,249.26 669.04,244.92 672.6,244.92 676.16,240.62 679.72,240.62 683.28,236.35 686.84,236.35 690.4,232.03 693.96,232.03 697.52,227.69 701.08,227.69 704.64,223.39 708.2,223.39 711.76,219.06 715.32,219.06" fill="none" stroke="#af421c" stroke-linejoin="round" stroke-width="4"/>
+<circle cx="715.32" cy="219.06" r="7" fill="#af421c" stroke="#fcfbf6" stroke-width="2"/>
+<text x="702.32" y="207.06" font-size="21" fill="#af421c" text-anchor="end" font-weight="700">183.2°</text>
+<text x="480" y="388" font-size="19" fill="#43545e" text-anchor="middle" font-weight="400">B97 Calm on the Mac   ·   Angle turned since the start of each roll   ·   Game time</text>
+</g></svg>

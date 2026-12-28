@@ -1,8 +1,8 @@
 # A3000 bench notes
 
-[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions) · [Drive 4](#drive-4-and-the-ripples) · [Elite on Presto](#elite-at-relaes) · [Explorer on the Mac](#a-postcard-from-ribiso)
+[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions) · [Drive 4](#drive-4-and-the-ripples) · [Elite on Presto](#elite-at-relaes) · [Explorer on the Mac](#a-postcard-from-ribiso) · [Neural nets](#two-neural-nets-in-a-cobra) · [B97 flights](#seven-and-a-half-rolls)
 
-These are the figures behind my graphs, from 16–27 December 2026. Codex was my main programmer and tester. I used the Presto's USB reports for timings and its web panel to check the final flight and card writes. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.16 release notes](../releases/v0.9.16.md) for the published firmware. I label later experimental versions separately.
+These are the figures behind my graphs, from 16–28 December 2026. Codex was my main programmer and tester. I used the Presto's USB reports for timings and its web panel to check the final flight and card writes. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.16 release notes](../releases/v0.9.16.md) for the published firmware. I label later experimental versions separately.
 
 **What the clocks measure**
 
@@ -457,6 +457,75 @@ I added up the counts in the [paired flight records](https://github.com/andriodi
 | Deaths after repeated withdrawals | 1.101 | 0.640 | −41.9% | −0.720 to −0.200 |
 
 To see how much the choice of starts mattered, I drew 16 pairs at a time with replacement, keeping the two pilots together for each start. I repeated that 10,000 times and took the middle 95% of the differences. B94 could also carry cargo on patrol to pay for repairs. This comparison measures the whole change to Classic. It can't tell me how much credit to give the steering alone.
+
+## Two neural nets in a Cobra
+
+[Back to the B97 story](README.md#neural-nets-and-half-a-victory-roll) · [A3000 flight loop](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/pilot.c) · [Pilot styles](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/personality.inc)
+
+I used the A3000 code from [B97 Calm](https://github.com/andriodious/elite-agent/releases/tag/acorn-b97-calm). These two nets were already aboard before B97. The [flourishes](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/flourish.inc) and [emergency camera check](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/withdraw.inc) use ordinary rules. The diagram follows two possible decisions in an equipped Cobra. It leaves out other ways of interrupting a pursuit, including missile defence, collision avoidance and a full withdrawal.
+
+### How I got minus 230
+
+In the Mac trial from Relaes, launch offset 68, frame 113,328, the [risk sampler](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/risk.inc) recorded `36 26 20 6 36 32 0`. Codex replayed that sample through the [released calculation](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/predict79.inc) with each pilot style. Only the sample came from the flight. I didn't fly four parallel universes to see what would have happened next.
+
+| Input | Value | How I got it |
+|---|---:|---|
+| Energy used | 36 | 104 − 68 |
+| Front shield missing | 26 | 26 − 0 |
+| Rear shield missing | 20 | 26 − 6 |
+| Recent damage pressure | 6 | A running total that discounts older hits |
+| Recency of damage | 36 | 36 minus the ticks since the last hit |
+| Contact | 32 | 32 for a contact, 0 for none |
+| Spare | 0 | Unused in this model |
+
+Codex trained the risk net on recorded flights. A sample counted as a warning case if withdrawal or death followed within 120 game ticks, stopping at a banked save. At 50 ticks per second that's 2.4 seconds. The Presto runs the resulting calculation with fixed [weights and biases](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/model79.inc). Five rows of eight numbers and a final row of six make 46 signed 16-bit numbers, or 92 bytes of parameters.
+
+For each hidden unit I multiply the seven inputs by its seven weights, add 32 times its bias, divide by 128 using integer arithmetic and limit the answer to 0–64. The first row gives 6,952 before division and 54 afterwards. All five results are `54, 0, 0, 64, 60`.
+
+The output is `54×243 + 0×11 − 0×209 − 64×245 + 60×170 − 32×246 = −230`. It's a score on the net's own scale. Higher means more danger. It clears the Explorer and Trader threshold of −512 but falls short of Classic's +1,024 and Mercenary's +4,096. A warning still needs permission to move. For instance, a confirmed laser lock vetoes the early dodge.
+
+### Two targets, one mirror
+
+For this bench example Codex compiled the [Interceptor calculation](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/cplayer/wsp_pilot.c) on the Mac with the [released weights](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/cplayer/interceptor_weights.h), the [handover test](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/burst.inc) and the [A3000 mouse conversion](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/presto/app/trio/wing.inc). I used two constructed inputs. Neither was a measurement from a Presto.
+
+The Cobra had 74 energy, shields of 0 and 17, a hit ten ticks earlier and no lock. I assumed a clear handover, no previous withdrawal and no residual turn. Target positions in ship coordinates were `(−600, 200, 1600)` and `(+600, 200, 1600)`. For both, target velocity was `(0, 0, −40)`, own forward speed 40 and the target radius estimate 42. Both passed the handover test.
+
+I used 8bitkick's [Interceptor design](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/wsp/elite_wsp/author_modes.py). Each of its five hidden layers takes weighted sums of the previous layer's outputs, adds a bias and sets negative answers to zero. The layer sizes are **23 → 35 → 32 → 33 → 18 → 14 → 4**, including input and output. The four requests cover roll, pitch, fire and speed. The A3000 pilot can accept steering alone for a target behind, and has its own checks on fire and throttle. A handover lasts at most 60 ticks. A firing opportunity can end it early.
+
+Both examples gave zero pitch and no fire request. For roll, +31 and −31 become −28 and +28 internal steps after the sign change and conversion to the Acorn's angular units. The adapter adds **+4** to eight times either non-zero step count. With no residual motion, it divides by four and reverses the sign for the horizontal mouse command. Hence `−(−28×8 + 4)/4 = +55` and `−(28×8 + 4)/4 = −57`. These are requested mouse movements. They don't measure how far the Cobra subsequently turned.
+
+## Seven and a half rolls
+
+[Back to the flight](README.md#permission-to-show-off) · [Published test results](https://github.com/andriodious/elite-agent/blob/acorn-b97-calm/docs/B97.md)
+
+I took copies of the same Elite commander saved at Relaes with 9,800 points. Codex flew 24 matched starts on the Mac, each to 14 new docked saves. Each column therefore covers 336 saved legs. All 1,008 saves had matching PilotLog records. I included time lost to deaths and reloads in the rates.
+
+| Main comparison | B96 off | B96 on | B97 on |
+|---|---:|---:|---:|
+| Optional looks astern | 0 | 8 | 25 |
+| Full rolls / attempts | 0 / 0 | 1 / 1 | 7 / 8 |
+| Deaths | 35 | 39 | 26 |
+| Deaths after two or more withdrawals in the same attempt | 22 | 24 | 14 |
+| Unbanked points lost | 98 | 129 | 75 |
+| Combat points saved | 448 | 474 | 480 |
+| Points saved per game hour | 15.46 | 16.18 | 16.58 |
+
+All 73 B97 camera requests returned to the front. Those included tactical checks. Only the 25 optional rear views count in the first row. With flourishes off, separate B97 replays matched B96 on events, timing and final disc contents.
+
+I measured rotation from successive readings of the Cobra's axes. The graph shows launch offsets 174 and 286. The last angle samples were 360.947° at tick 100 and 183.224° at tick 47. The controller recorded completion of the first at tick 101. The seven complete turns ended between 360.947° and 361.008°.
+
+Some B96 flights repeated earlier histories despite different launch timings. For a second check I used 24 pairs with previously unseen B96 histories. Nineteen came from the main comparison, two from its reserves and three from additional starts. I kept the results separate. With flourishes enabled, B97 lost 21 ships against B96's 37, but saved **15.81 points per game hour against 16.18**. On eight deliberately chosen past trouble spots B97 lost 21 ships against B96's 15. I can't claim a general scoring or survival advantage.
+
+### Back on the two Prestos
+
+Both ran the A3000 at 266 MHz. After installing B97 I checked the original commander and log, enabled flourishes and checked the next save on the card.
+
+| Pilot | Restored at | Points restored | PilotLog before → after | Points at next save |
+|---|---|---:|---:|---:|
+| Classic | Orerve | 7,422 | 2,250 → 2,251 | 7,422 |
+| Explorer | Anisor | 10,326 | 2,587 → 2,588 | 10,326 |
+
+Explorer subsequently reached Oresle with 10,330 points banked at PilotLog 2,591. Both initial writes completed without an SD error. Neither had a write pending. This checked continuity across the upgrade. The manoeuvre counts above come from the Mac.
 
 ## Try a check yourself
 

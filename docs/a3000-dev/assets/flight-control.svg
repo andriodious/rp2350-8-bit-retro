@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="732" viewBox="0 0 960 732" role="img" aria-labelledby="title desc">
+<title id="title">Elite  /  Who gets the controls?</title>
+<desc id="desc">Simplified A3000 combat loop. After urgent checks, an eligible risk warning can produce a short jink. Otherwise, in a dogfight, the Interceptor may briefly steer if granted control, or Classic continues. The pilot checks its commands and reads the game again.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="730" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Elite  /  Who gets the controls?</text>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#43545e"/></marker></defs>
+<rect x="52" y="73" width="806" height="79" fill="#eef0eb" stroke="#152129" stroke-width="2"/>
+<text x="455" y="103" font-size="22" fill="#152129" text-anchor="middle" font-weight="700">Read the game’s memory</text>
+<text x="455" y="131" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Check the target, shields, energy and recent hits. Deal with urgent threats first.</text>
+<path d="M280 152 V206" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<text x="427" y="185" font-size="18" fill="#43545e" text-anchor="middle" font-weight="700">If still free to manoeuvre</text>
+<rect x="52" y="210" width="456" height="104" fill="#e5f3ef" stroke="#006962" stroke-width="2"/>
+<text x="280" y="240" font-size="22" fill="#006962" text-anchor="middle" font-weight="700">Does the risk net call for a turn?</text>
+<text x="280" y="268" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Check the threshold for this pilot style.</text>
+<text x="280" y="292" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">A laser lock rules out the early turn.</text>
+<path d="M508 262 H602" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<text x="555" y="249" font-size="18" fill="#43545e" text-anchor="middle" font-weight="700">Yes</text>
+<rect x="606" y="210" width="252" height="104" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<text x="732" y="240" font-size="22" fill="#152129" text-anchor="middle" font-weight="700">Dodge once</text>
+<text x="732" y="268" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Choose direction by</text>
+<text x="732" y="292" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">the weaker shield.</text>
+<path d="M280 314 V369" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<text x="377" y="347" font-size="18" fill="#43545e" text-anchor="middle" font-weight="700">No early turn</text>
+<rect x="52" y="373" width="456" height="104" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<text x="280" y="403" font-size="22" fill="#152129" text-anchor="middle" font-weight="700">Can Interceptor take over?</text>
+<text x="280" y="431" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Check shield loss, energy, range and aim.</text>
+<text x="280" y="455" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">One chance per attempt.</text>
+<path d="M508 425 H602" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<text x="555" y="411" font-size="18" fill="#43545e" text-anchor="middle" font-weight="700">No</text>
+<rect x="606" y="373" width="252" height="104" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<text x="732" y="403" font-size="22" fill="#152129" text-anchor="middle" font-weight="700">Stay with Classic</text>
+<text x="732" y="431" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Use the usual pursuit</text>
+<text x="732" y="455" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">and firing rules.</text>
+<path d="M280 477 V524" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<text x="316" y="507" font-size="18" fill="#43545e" text-anchor="middle" font-weight="700">Yes</text>
+<rect x="52" y="528" width="456" height="86" fill="#e5f3ef" stroke="#006962" stroke-width="2"/>
+<text x="280" y="558" font-size="22" fill="#006962" text-anchor="middle" font-weight="700">Run the Interceptor net</text>
+<text x="280" y="586" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Roll, pitch, fire request and speed.</text>
+<path d="M508 571 H602" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M732 477 V524" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="606" y="528" width="252" height="86" fill="#eef0eb" stroke="#152129" stroke-width="2"/>
+<text x="732" y="558" font-size="22" fill="#152129" text-anchor="middle" font-weight="700">Check commands</text>
+<text x="732" y="586" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Limit speed and firing.</text>
+<path d="M858 262 H891 V652 H771" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<path d="M732 614 V631" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+<rect x="52" y="635" width="715" height="76" fill="#eef0eb" stroke="#152129" stroke-width="2"/>
+<text x="409.5" y="665" font-size="22" fill="#152129" text-anchor="middle" font-weight="700">Send controls to Elite</text>
+<text x="409.5" y="693" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Mouse movement and button or key presses.</text>
+<path d="M52 670 H22 V112 H48" stroke="#43545e" stroke-width="2.5" fill="none" marker-end="url(#arrow)"/>
+</g></svg>
