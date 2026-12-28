@@ -423,6 +423,41 @@ I used three separate tests to check what happens after Elite.
 | 2275–2276 | Mariar, Ontimaxe |
 | 2277–2280, after restart | Ribiso, Anxebiza, Inonri, Xeeranre |
 
+## Two pixels between stars
+
+I checked two quite different things here. Explorer chooses new destinations. Classic flies patrols, which let me compare two pilots on the same set of starts.
+
+### Explorer on the local chart
+
+In the [matched simulator replay](https://github.com/andriodious/elite-agent/blob/acorn-b96-explorer/docs/B96.md) B94 and B96 agreed through 95 saves. B94 stopped at Larais. B96 went on to 100 saves and made two more after a restart. The click at (100, 128) picked Laeden, as did (100, 127). At (100, 126) the game picked Legees. Separate approaches from Larais, Laeden and Teaatis each took one retry and ended in a verified save.
+
+The pilot waits 78 game frames before allowing a correction. The wrong star must be within four chart pixels of the right one. Jameson must be docked on the first chart with full fuel, a confirmed matching log, a writable disc and no save under way. The [chart tests](https://github.com/andriodious/elite-agent/blob/acorn-b96-explorer/tests/a3000_chart.c) also check that an old distance reading can't authorise departure. Blocking the second click in the simulator left no key held, no launch and no write.
+
+On my **physical Presto**, B94 resumed the Elite commander at Relaes and saved at Azaqu. Later, B96 took over at Larais. After one correction it reached Legees and saved both commander and PilotLog. The card reported one completed commit, no outstanding write and no error. The earlier [B87E trip to Ribiso](#a-postcard-from-ribiso) used a separate copy on my Mac.
+
+### Classic on the Mac
+
+For the [B94 comparison](https://github.com/andriodious/elite-agent/blob/acorn-b94-explorer/docs/B94.md) I used a fresh set of 16 paired starts with an equipped commander, Efficient route selection and Fast station approach. Each run ended after 66 game saves with matching logs. That gives 1,056 saves per pilot. The [earlier 24 starts](#endurance-on-the-mac) used new commanders, so I kept those results separate.
+
+| Across the 16 starts | B81H | B94 |
+|---|---:|---:|
+| Game frames | 17,005,742 | 16,037,079 |
+| Simulated hours including deaths and reloads | 94.48 | 89.09 |
+| Combat points saved | 3,434 | 3,839 |
+| Deaths | 171 | 101 |
+| Of those, deaths after at least two withdrawals in one attempt | 104 | 57 |
+| Aborted approaches to the station | 142 | 155 |
+
+I added up the counts in the [paired flight records](https://github.com/andriodious/elite-agent/blob/acorn-b94-explorer/docs/B94.csv) and divided by the total time for each pilot. At 50 frames a second there are 180,000 frames in an hour. Only *Elite* flying and recovery time enters the calculation.
+
+| Per simulated hour | B81H | B94 | Change | 95% interval for the difference in hourly rates, B94 minus B81H |
+|---|---:|---:|---:|---:|
+| Combat points saved | 36.348 | 43.089 | +18.5% | +3.833 to +9.541 |
+| Deaths | 1.810 | 1.134 | −37.4% | −1.078 to −0.238 |
+| Deaths after repeated withdrawals | 1.101 | 0.640 | −41.9% | −0.720 to −0.200 |
+
+To see how much the choice of starts mattered, I drew 16 pairs at a time with replacement, keeping the two pilots together for each start. I repeated that 10,000 times and took the middle 95% of the differences. B94 could also carry cargo on patrol to pay for repairs. This comparison measures the whole change to Classic. It can't tell me how much credit to give the steering alone.
+
 ## Try a check yourself
 
 From the repository root, the [host tests](../../tests/a3000) include checks you can run without providing a ROM or game disc. With Python 3 and a C compiler available, run the following.

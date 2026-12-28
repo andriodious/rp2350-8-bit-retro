@@ -839,13 +839,57 @@ For the next experiment Codex gave a **copy** of the Relaes save to a new pilot,
 
 ![Mac replay of Explorer B87E. From Relaes via Azaqu and Lave to Ontimaxe, then after a restart to Ribiso, Anxebiza, Inonri and Xeeranre.](assets/postcard.svg)
 
-*Each line joins successive saves in the Mac test. The Presto flight ended at Relaes. [All 18 stops](measurements.md#a-postcard-from-ribiso)*
+*Each line joins successive saves in the Mac test. The Classic flight on the Presto ended at Relaes. [All 18 stops](measurements.md#a-postcard-from-ribiso)*
 
 After 14 saves I asked Codex to restart the emulator and load Jameson at Ontimaxe. The very next stop was **Ribiso**. On [my first Explorer map](#is-there-anywhere-else-in-this-galaxy) I'd drawn a hollow circle round it. Jameson had got there, but he'd never managed to save.
 
 This time he did. PilotLog **#2277**.
 
 I can fill that circle in now.
+
+### How far apart are two stars?
+
+*27–28 December 2026 · [B94 Explorer](https://github.com/andriodious/elite-agent/releases/tag/acorn-b94-explorer) and [B96 Explorer](https://github.com/andriodious/elite-agent/releases/tag/acorn-b96-explorer) were both public releases of the optional Elite Agent plugin.*
+
+Two pixels, as it turned out.
+
+I went back to the little Pimoroni Presto on my desk, still emulating an Acorn A3000. This time I let B94 take the actual commander I'd saved at Relaes on his holidays. Explorer, the part of the pilot that looks for places he hasn't visited, flew him to Azaqu. The game saved Jameson and the pilot saved its travelling diary, PilotLog, to the memory card.
+
+Ninety-five saves into the trip, at Larais, he stopped.
+
+**Check chart selection**
+
+In *Elite* you choose your next destination by clicking on a star on the local chart. The screen said **Laeden**. At 6.9 light years it was within range. What was the pilot complaining about?
+
+Then Codex replayed the trip. The pilot had asked for **Legees**.
+
+| Where I tried the click in the replay | Where *Elite* offered to take me |
+|---|---|
+| Original position | Laeden |
+| One pixel higher | Laeden |
+| Two pixels higher | Legees, 6.8 light years away |
+
+I'd given Jameson a perfectly good reason to check the name of the place before setting off. I'd rather neglected to tell him what to do if it was wrong.
+
+B96 remembers where it meant to go. If *Elite* picks a close neighbour, the pilot opens the chart again and tries **one** click a little further away from the wrong star. It checks the system, position, distance and fuel, then checks the course again before launch. Codex then made that second click disappear in the simulator. Jameson stayed docked, let go of the controls and wrote nothing to disc.
+
+Back on the Presto I loaded the very save that had left him stranded at Larais. One extra click, a flight to **Legees** and both files were safely on the card. Off he went towards Teaatis.
+
+I'd been quite prepared to spend Christmas teaching a computer to fly a spaceship. I hadn't allowed for the mouse lesson.
+
+### What happened when he tried to get away?
+
+There was another loose end. [Jameson had a habit of getting killed on his second or third attempt to leave a fight.](#whos-got-the-throttle) B94 could roll the ship and pull the nose round at the same time. It also aimed the turn a little ahead of a moving attacker. The laser still fired at what was in the sights.
+
+Despite the name on the download, I tested this in **Classic**, the pilot that flies a regular patrol. On my Mac, Codex gave B81H and B94 the same equipped commander and the same 16 new launch timings. Each pilot made 66 saves from each start. I counted the time spent dying and reloading. Jameson had certainly put the hours in.
+
+B94 banked **43.09 combat points per simulated hour** against **36.35** for B81H, up **18.5%**. Deaths per hour fell **37.4%**. The figure I'd been waiting for was deaths after at least two attempts to break away in the same fight. Those fell from **1.10 to 0.64 per hour**.
+
+He did abandon **155** docking attempts against **142**. Apparently he'd learnt to think twice about going *in* as well.
+
+Those are hours on the simulated game clock. I haven't measured that advantage on a Presto. B96 kept B94's combat behaviour, so I can hardly award it another 18.5% for moving the mouse.
+
+[The chart replay, the Presto flight and all 16 pairs of patrols](measurements.md#two-pixels-between-stars)
 
 ---
 
