@@ -1,8 +1,8 @@
 # How I got an Acorn A3000 running on a Pimoroni Presto
 
-*Andy Nightingale · Started 16 December 2026 · Updated 27 December 2026*
+*Andy Nightingale · Started 16 December 2026*
 
-**[Did he ever make Elite?](#did-he-ever-make-elite)** On the Presto, Commander Jameson finally reached the top rank. For a short while I had two different answers to that question, depending on whether I asked the spaceship or the floppy disc.
+*Latest update · 28 December 2026 · [How far apart are two stars?](#how-far-apart-are-two-stars)*
 
 I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Their software already ran both the BBC Micro Model B and the BBC Master 128. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
 
