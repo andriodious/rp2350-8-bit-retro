@@ -117,13 +117,13 @@ With the card inserted and the BBC Master running, press **BOOT**, tap **NEXT** 
 
 *Elite* is a space trading and combat game. You start as Commander Jameson with a Cobra Mk III, 100 credits and a pressing need to learn how to dock. [8bitkick's original Elite Agent](https://github.com/8bitkick/elite-agent) is an optional autopilot for the BBC Master. [Our version](https://github.com/andriodious/elite-agent) also flies on the Model B and A3000. It reads the running game and operates the controls to trade, fight, dock and save your commander.
 
-**Which pilot do I get?** **B71b Guard** is the separate plugin download for firmware v0.9.16. The [flight to Elite](docs/a3000-dev/README.md#did-he-ever-make-elite) used a later development build, **Classic B79F**.
+**Which pilot do I get?** For firmware v0.9.17, download **B96 Explorer** separately. On the A3000, Explorer can retry once while docked if the chart selects a neighbouring star. The original [flight to Elite](docs/a3000-dev/README.md#did-he-ever-make-elite) used **Classic B79F**.
 
 | Elite on the Archimedes | Ship equipment |
 |:---:|:---:|
 | ![Archimedes Elite title screen](docs/images/a3000-elite.png) | ![Elite equipment and ship display](docs/images/a3000-equipment.png) |
 
-**[Download Elite Agent B71b Guard (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b71b-guard/elite-agent.bin)** · [Plugin source and checksums](https://github.com/andriodious/elite-agent/releases/tag/acorn-b71b-guard)
+**[Download Elite Agent B96 Explorer (elite-agent.bin)](https://github.com/andriodious/elite-agent/releases/download/acorn-b96-explorer/elite-agent.bin)** · [SHA-256 checksum](https://github.com/andriodious/elite-agent/releases/download/acorn-b96-explorer/elite-agent.bin.sha256) · [Release notes and source](https://github.com/andriodious/elite-agent/releases/tag/acorn-b96-explorer)
 
 1. Install the five-machine firmware first. Set up the [web controls](#web-keyboards) and keep a copy of any previous plugin. Back up your commander disc before enabling automatic saves.
 2. With the BBC Model B, Master or A3000 running, open **Plugin → Install plugin** in the web panel and select `elite-agent.bin`. On the A3000 wait for the desktop and close any menus first.
