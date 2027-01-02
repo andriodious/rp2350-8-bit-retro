@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="433" viewBox="0 0 960 433" role="img" aria-labelledby="title desc">
+<title id="title">Elite Link  /  When the radio goes quiet</title>
+<desc id="desc">While paired, either receive or acknowledgement age can suspend combat. A 1.2 second outage leads to solo flight. Both pilots must then vote and synchronise.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="431" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Elite Link  /  When the radio goes quiet</text>
+<text x="34" y="80" font-size="20" fill="#152129" text-anchor="start" font-weight="700">Age of the older of the two signals</text>
+<text x="923" y="80" font-size="18" fill="#43545e" text-anchor="end" font-weight="400">Same session  ·  no pause</text>
+<rect x="45" y="130" width="170" height="29" fill="#006962" stroke="none" stroke-width="1.8"/>
+<rect x="215" y="130" width="578" height="29" fill="#215898" stroke="none" stroke-width="1.8"/>
+<rect x="793" y="130" width="68" height="29" fill="#ab4028" stroke="none" stroke-width="1.8"/>
+<path d="M45 122 L45 165" stroke="#152129" stroke-width="1.5"/>
+<text x="42" y="112" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">0</text>
+<path d="M215 122 L215 165" stroke="#152129" stroke-width="1.5"/>
+<text x="212" y="112" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">250 ms</text>
+<path d="M793 122 L793 165" stroke="#152129" stroke-width="1.5"/>
+<text x="790" y="112" font-size="17" fill="#43545e" text-anchor="end" font-weight="400">1,100</text>
+<path d="M861 122 L861 165" stroke="#152129" stroke-width="1.5"/>
+<text x="876" y="112" font-size="17" fill="#43545e" text-anchor="start" font-weight="400">1,200 ms</text>
+<text x="130" y="190" font-size="18" fill="#006962" text-anchor="middle" font-weight="700">Combat live</text>
+<text x="504" y="190" font-size="18" fill="#215898" text-anchor="middle" font-weight="700">Hold the ship in view  ·  suspend hits</text>
+<path d="M827 165 L827 205" stroke="#ab4028" stroke-width="1.5"/>
+<text x="827" y="227" font-size="18" fill="#ab4028" text-anchor="middle" font-weight="700">Hide ship</text>
+<path d="M861 145 L918 145" stroke="#ab4028" stroke-width="2.5"/>
+<path d="M918 145 L907 151" stroke="#ab4028" stroke-width="2.5"/>
+<path d="M918 145 L907 139" stroke="#ab4028" stroke-width="2.5"/>
+<path d="M918 145 L918 250" stroke="#ab4028" stroke-width="1.5"/>
+<path d="M918 250 L123 250" stroke="#ab4028" stroke-width="1.5"/>
+<path d="M123 250 L123 279" stroke="#ab4028" stroke-width="2.5"/>
+<path d="M123 279 L117 268" stroke="#ab4028" stroke-width="2.5"/>
+<path d="M123 279 L129 268" stroke="#ab4028" stroke-width="2.5"/>
+<rect x="45" y="282" width="156" height="79" fill="#ffffff" stroke="#ab4028" stroke-width="1.8"/>
+<text x="123" y="312" font-size="20" fill="#ab4028" text-anchor="middle" font-weight="700">Solo</text>
+<text x="123" y="342" font-size="17" fill="#152129" text-anchor="middle" font-weight="400">Fly locally</text>
+<path d="M202 322 L221 322" stroke="#152129" stroke-width="2.5"/>
+<path d="M221 322 L210 328" stroke="#152129" stroke-width="2.5"/>
+<path d="M221 322 L210 316" stroke="#152129" stroke-width="2.5"/>
+<rect x="224" y="282" width="156" height="79" fill="#ffffff" stroke="#215898" stroke-width="1.8"/>
+<text x="302" y="312" font-size="20" fill="#215898" text-anchor="middle" font-weight="700">Offer</text>
+<text x="302" y="342" font-size="17" fill="#152129" text-anchor="middle" font-weight="400">2 s stable</text>
+<path d="M381 322 L400 322" stroke="#152129" stroke-width="2.5"/>
+<path d="M400 322 L389 328" stroke="#152129" stroke-width="2.5"/>
+<path d="M400 322 L389 316" stroke="#152129" stroke-width="2.5"/>
+<rect x="403" y="282" width="156" height="79" fill="#ffffff" stroke="#215898" stroke-width="1.8"/>
+<text x="481" y="312" font-size="20" fill="#215898" text-anchor="middle" font-weight="700">Regroup</text>
+<text x="481" y="342" font-size="17" fill="#152129" text-anchor="middle" font-weight="400">Both vote</text>
+<path d="M560 322 L579 322" stroke="#152129" stroke-width="2.5"/>
+<path d="M579 322 L568 328" stroke="#152129" stroke-width="2.5"/>
+<path d="M579 322 L568 316" stroke="#152129" stroke-width="2.5"/>
+<rect x="582" y="282" width="156" height="79" fill="#ffffff" stroke="#215898" stroke-width="1.8"/>
+<text x="660" y="312" font-size="20" fill="#215898" text-anchor="middle" font-weight="700">Stage</text>
+<text x="660" y="342" font-size="17" fill="#152129" text-anchor="middle" font-weight="400">3 s, then copy</text>
+<path d="M739 322 L758 322" stroke="#152129" stroke-width="2.5"/>
+<path d="M758 322 L747 328" stroke="#152129" stroke-width="2.5"/>
+<path d="M758 322 L747 316" stroke="#152129" stroke-width="2.5"/>
+<rect x="761" y="282" width="156" height="79" fill="#ffffff" stroke="#006962" stroke-width="1.8"/>
+<text x="839" y="312" font-size="20" fill="#006962" text-anchor="middle" font-weight="700">Paired</text>
+<text x="839" y="342" font-size="17" fill="#152129" text-anchor="middle" font-weight="400">Fresh ACK</text>
+<text x="480" y="402" font-size="19" fill="#43545e" text-anchor="middle" font-weight="400">An acknowledgement must cover a packet sent after the restore.</text>
+</g></svg>

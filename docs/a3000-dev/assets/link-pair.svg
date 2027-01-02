@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="386" viewBox="0 0 960 386" role="img" aria-labelledby="title desc">
+<title id="title">Elite Link  /  Who flies which ship?</title>
+<desc id="desc">Each Presto runs its own copy of Elite. B sends its pose and weapon state. A returns the paired scanner readings and scores. Both send local flight and session data.</desc>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="1" y="1" width="958" height="384" fill="#fcfbf6" stroke="#152129" stroke-width="2"/>
+<rect x="1" y="1" width="958" height="42" fill="#d4d5d1" stroke="#152129" stroke-width="2"/>
+<path d="M3 3 L957 3" stroke="#ffffff" stroke-width="2"/>
+<path d="M43 1 L43 43" stroke="#152129" stroke-width="2"/>
+<path d="M85 1 L85 43" stroke="#152129" stroke-width="2"/>
+<path d="M916 1 L916 43" stroke="#152129" stroke-width="2"/>
+<rect x="10" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="16" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<rect x="883" y="11" width="17" height="15" fill="#f9faf8" stroke="#152129" stroke-width="1.7"/>
+<rect x="889" y="17" width="17" height="15" fill="#c9ccc8" stroke="#152129" stroke-width="1.7"/>
+<path d="M54 12 L74 32" stroke="#152129" stroke-width="2.5"/>
+<path d="M74 12 L54 32" stroke="#152129" stroke-width="2.5"/>
+<text x="480" y="30" font-size="23" fill="#152129" text-anchor="middle" font-weight="700">Elite Link  /  Who flies which ship?</text>
+<text x="166" y="84" font-size="21" fill="#006962" text-anchor="middle" font-weight="700">Nimbus A</text>
+<path d="M166 94 L166 120" stroke="#006962" stroke-width="2.5"/>
+<path d="M166 120 L160 109" stroke="#006962" stroke-width="2.5"/>
+<path d="M166 120 L172 109" stroke="#006962" stroke-width="2.5"/>
+<rect x="30" y="124" width="272" height="158" fill="#e4f1ec" stroke="#006962" stroke-width="1.8"/>
+<text x="166" y="154" font-size="22" fill="#006962" text-anchor="middle" font-weight="700">PRESTO A</text>
+<text x="166" y="185" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">ARM2  /  RISC OS  /  Elite</text>
+<text x="166" y="219" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Fly A locally</text>
+<text x="166" y="249" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Draw B as a ship</text>
+<path d="M166 282 L166 313" stroke="#006962" stroke-width="2.5"/>
+<path d="M166 313 L160 302" stroke="#006962" stroke-width="2.5"/>
+<path d="M166 313 L172 302" stroke="#006962" stroke-width="2.5"/>
+<text x="166" y="342" font-size="22" fill="#006962" text-anchor="middle" font-weight="700">Cockpit A</text>
+<text x="794" y="84" font-size="21" fill="#215898" text-anchor="middle" font-weight="700">Nimbus B</text>
+<path d="M794 94 L794 120" stroke="#215898" stroke-width="2.5"/>
+<path d="M794 120 L788 109" stroke="#215898" stroke-width="2.5"/>
+<path d="M794 120 L800 109" stroke="#215898" stroke-width="2.5"/>
+<rect x="658" y="124" width="272" height="158" fill="#e6eef9" stroke="#215898" stroke-width="1.8"/>
+<text x="794" y="154" font-size="22" fill="#215898" text-anchor="middle" font-weight="700">PRESTO B</text>
+<text x="794" y="185" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">ARM2  /  RISC OS  /  Elite</text>
+<text x="794" y="219" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Fly B locally</text>
+<text x="794" y="249" font-size="19" fill="#152129" text-anchor="middle" font-weight="400">Draw A as a ship</text>
+<path d="M794 282 L794 313" stroke="#215898" stroke-width="2.5"/>
+<path d="M794 313 L788 302" stroke="#215898" stroke-width="2.5"/>
+<path d="M794 313 L800 302" stroke="#215898" stroke-width="2.5"/>
+<text x="794" y="342" font-size="22" fill="#215898" text-anchor="middle" font-weight="700">Cockpit B</text>
+<text x="480" y="92" font-size="22" fill="#152129" text-anchor="middle" font-weight="700">Local Wi-Fi</text>
+<text x="480" y="121" font-size="18" fill="#43545e" text-anchor="middle" font-weight="400">UDP 49221  ·  396 bytes</text>
+<text x="480" y="167" font-size="19" fill="#215898" text-anchor="middle" font-weight="400">B’s pose and weapons</text>
+<path d="M648 182 L312 182" stroke="#215898" stroke-width="2.5"/>
+<path d="M312 182 L323 176" stroke="#215898" stroke-width="2.5"/>
+<path d="M312 182 L323 188" stroke="#215898" stroke-width="2.5"/>
+<text x="480" y="221" font-size="19" fill="#006962" text-anchor="middle" font-weight="400">A’s pose and weapons</text>
+<text x="480" y="245" font-size="19" fill="#006962" text-anchor="middle" font-weight="400">Both bearings and scores</text>
+<path d="M312 260 L648 260" stroke="#006962" stroke-width="2.5"/>
+<path d="M648 260 L637 266" stroke="#006962" stroke-width="2.5"/>
+<path d="M648 260 L637 254" stroke="#006962" stroke-width="2.5"/>
+<text x="480" y="316" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">Both send sequence numbers,</text>
+<text x="480" y="339" font-size="17" fill="#43545e" text-anchor="middle" font-weight="400">acknowledgements and votes.</text>
+</g></svg>

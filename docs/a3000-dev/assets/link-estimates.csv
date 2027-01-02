@@ -1,0 +1,16 @@
+run,estimator,received,dropped,reordered,mean_source_age_ms,held_pct,p95_step,max_step,mean_current_error
+wifi_smooth,raw,401,46,0,60.3,57.6,79.7,217.2,78.0
+wifi_smooth,smooth,401,46,0,120.2,0.8,27.5,81.5,145.2
+wifi_smooth,lead,401,46,0,120.2,0.0,30.4,163.3,17.3
+wifi_raw,raw,401,46,0,60.6,57.0,79.7,217.2,78.2
+wifi_raw,smooth,401,46,0,120.2,0.8,27.5,81.5,145.2
+wifi_raw,lead,401,46,0,120.2,0.0,30.4,163.3,17.3
+clean_smooth,raw,401,0,0,20.3,50.0,54.2,55.0,32.6
+clean_smooth,smooth,401,0,0,60,0.0,27.5,27.7,78.1
+clean_smooth,lead,401,0,0,60,0.0,28.1,29.4,13.2
+stress_smooth,raw,401,109,32,108.2,70.2,108.1,271.4,131.2
+stress_smooth,smooth,401,109,32,181.1,3.1,27.6,120.7,213.0
+stress_smooth,lead,401,109,32,181.1,0.1,59.2,392.4,27.7
+wifi_lead,raw,401,46,0,60.6,57.1,79.7,217.2,78.3
+wifi_lead,smooth,401,46,0,120.2,0.8,27.5,81.5,145.2
+wifi_lead,lead,401,46,0,120.2,0.0,30.4,163.3,17.3

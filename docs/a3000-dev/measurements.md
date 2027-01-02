@@ -1,8 +1,8 @@
 # A3000 bench notes
 
-[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions) · [Drive 4](#drive-4-and-the-ripples) · [Elite on Presto](#elite-at-relaes) · [Explorer on the Mac](#a-postcard-from-ribiso) · [Neural nets](#two-neural-nets-in-a-cobra) · [B97 flights](#seven-and-a-half-rolls)
+[Back to the story](README.md) · [Star Fighter 3000](#star-fighter-3000) · [Classic pilot](#classic-pilot) · [Repair and exploration trials](#equipment-recovery-and-exploration) · [PilotLog](#two-jamesons-on-one-floppy) · [Docking and diversions](#docking-and-diversions) · [Drive 4](#drive-4-and-the-ripples) · [Elite on Presto](#elite-at-relaes) · [Explorer on the Mac](#a-postcard-from-ribiso) · [Neural nets](#two-neural-nets-in-a-cobra) · [B97 flights](#seven-and-a-half-rolls) · [Elite Link](#elite-link)
 
-These are the figures behind my graphs, from 16–28 December 2026. Codex was my main programmer and tester. I used the Presto's USB reports for timings and its web panel to check the final flight and card writes. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.16 release notes](../releases/v0.9.16.md) for the published firmware. I label later experimental versions separately.
+These are the figures behind my graphs, from 16 December 2026 to 2 January 2027. Codex was my main programmer and tester. I used the Presto's USB reports for timings and its web panel to check the final flight and card writes. Codex also ran the emulator on the Mac from known starting states. I've labelled those replays separately. The early `v` numbers identify stand-alone experiments, `R` identifies integrated firmware and `B` identifies an Elite Agent build. They aren't GitHub release numbers. See the [v0.9.16 release notes](../releases/v0.9.16.md) for the published firmware. I label later experimental versions separately.
 
 **What the clocks measure**
 
@@ -526,6 +526,101 @@ Both ran the A3000 at 266 MHz. After installing B97 I checked the original comma
 | Explorer | Anisor | 10,326 | 2,587 → 2,588 | 10,326 |
 
 Explorer subsequently reached Oresle with 10,330 points banked at PilotLog 2,591. Both initial writes completed without an SD error. Neither had a write pending. This checked continuity across the upgrade. The manoeuvre counts above come from the Mac.
+
+## Elite Link
+
+[Back to the two-player story](README.md#two-players-one-elite) · [Pilot's manual](../elite-link/README.md) · [Release checks](../releases/v0.9.18.md)
+
+I used three quite different arrangements between 28 December and 2 January. The Mac let me repeat an overtake exactly. Development firmware let me count what went through two real radios with automatic inputs. The five-machine release let me check what a player actually saw. The timing figures below belong to the first two arrangements.
+
+### Drawing yesterday's spaceship
+
+**Local sockets, Mac.** Two disposable A3000 processes, one synchronisation per guest vertical refresh, separate scripted inputs. The first cached view precedes injection. I excluded it from the crossing check. The range is the Euclidean distance between the translated world positions. In the [401-frame trace](assets/link-pass.csv) the signed forward distance is the Acorn's cached value, so it can lag the world calculation. The minimum was 292.01 at frame 2317. Over frames 2470–2580 inclusive the range stayed between 784.40 and 785.24. Both final headings were 180° from their starting directions, rounded to the nearest degree.
+
+**Local UDP, Mac.** Each driver sent a frame number, send time and twelve signed pose values. The 60-byte messages went over loopback. Both processes used the same host clock, starting 4 ms apart. I dropped packets in software, delayed the survivors and sampled at 20 ms intervals. Reports were sent every 40 ms. The three calculations for each row group below reuse exactly the same arrivals. I excluded the first 20 of 401 ticks on each side, leaving 762 estimates per method and condition.
+
+| Trace | Added one-way delay | Loss setting | Dropped / received before filtering | Reordered | Buffer |
+|---|---:|---:|---:|---:|---:|
+| Clean | 0 ms | 0% | 0 / 401 | 0 | 60 ms |
+| Moderate | 35 ± 20 ms | 10% | 46 / 401 | 0 | 120 ms |
+| Stress | 75 ± 45 ms | 25% | 109 / 401 | 32 | 180 ms |
+
+| Trace | Method | Mean source age | Held still | 95th percentile step | Largest step | Mean error now |
+|---|---|---:|---:|---:|---:|---:|
+| Clean | Latest | 20.3 ms | 50.0% | 54.2 | 55.0 | 32.6 |
+| Clean | Interpolate | 60.0 ms | 0.0% | 27.5 | 27.7 | 78.1 |
+| Clean | Project | 60.0 ms | 0.0% | 28.1 | 29.4 | 13.2 |
+| Moderate | Latest | 60.3 ms | 57.6% | 79.7 | 217.2 | 78.0 |
+| Moderate | Interpolate | 120.2 ms | 0.8% | 27.5 | 81.5 | 145.2 |
+| Moderate | Project | 120.2 ms | 0.0% | 30.4 | 163.3 | 17.3 |
+| Stress | Latest | 108.2 ms | 70.2% | 108.1 | 271.4 | 131.2 |
+| Stress | Interpolate | 181.1 ms | 3.1% | 27.6 | 120.7 | 213.0 |
+| Stress | Project | 181.1 ms | 0.1% | 59.2 | 392.4 | 27.7 |
+
+I used the runs which displayed interpolation. The [full results](assets/link-estimates.csv) include two more moderate runs displaying the other methods. Interpolation blends the position and squares up the axes again. Projection uses the previous four frames of smoothed motion with a per-axis limit, leaving rotation delayed. Age is measured before projection. A held tick has zero movement. The last three columns are distances in game units. The stress setting changed the buffer as well as loss and delay, so I can't put the whole difference down to dropped packets.
+
+### Two real radios
+
+**Recovery trials, 29 December.** Two physical Prestos, no physical gamepad input. I had the firmware ignore five seconds of updates at one receiver at a time. In the early build both went solo after 1.24–1.25 seconds. From the start of the countdown they paired in 3.35–3.41 seconds. Restoring the two RAM images took 265 and 267 ms. The [two outgoing searches](README.md#the-joystick-that-wasnt-there) happened after the automated controls stopped.
+
+In the repeat with outgoing searches suppressed, I timed from the **start of the interruption**. With B ignoring packets, both were solo at 1.24 s and paired at 13.14 s. With A ignoring packets the figures were 1.25 s and 10.52 s. Both took one countdown. During the 45 seconds after the simulated controls expired, the maximum acknowledgement ages were 294 and 280 ms. Neither reached 1,200 ms. These tests establish recovery in both directions. They don't measure a physical joystick waking up.
+
+**Instrumented RC2 development pair, 31 December.** Muted, scripted combat on two boards. The figures are from the last available records of the second fused display trial. Neither completion flag was set. The two records are roughly 12.5 seconds apart. These are partial observations, not a completed endurance run.
+
+| Counter at last sample | A | B |
+|---|---:|---:|
+| Elapsed time | 1,908.025 s | 1,920.896 s |
+| Missiles launched | 117 | 118 |
+| Removed in the remote ECM window | 59 | 59 |
+| Inferred impacts | 58 | 59 |
+| Score shown for A / B | 58 / 59 | 58 / 59 |
+| Reported write count / writable flag | 0 / 0 | 0 / 0 |
+| Received diagnostic samples with elapsed time | 3,404 | 3,787 |
+| Missing diagnostic sequence numbers | 363 | 6 |
+| Peak receive age | 200 ms | 12,415 ms |
+
+The weapon counts reconcile separately on each machine. A's 59 + 58 = 117. B's 59 + 59 = 118. A missing monitoring sample is different from a missing game packet. B's last record shows solo flight. A's last record predates it. I can't infer the cause of that gap from these logs.
+
+| Paired flight only | A | B |
+|---|---:|---:|
+| Consecutive intervals | 1,640 | 1,982 |
+| Time in those intervals | 827.336 s | 1,000.383 s |
+| Guest frame counter per second | 39.75 | 40.04 |
+| Cockpit counter per second | 38.79 | 38.86 |
+| Panel scans per second | 53.25 | 53.26 |
+
+I took adjacent diagnostic sequence numbers on each board, discarded changes of regroup stage, required both samples in paired mode 7 with isolation clear and divided each sum of counter differences by its own elapsed time. These are different windows on the two boards. Panel scans can repeat a picture. None of these figures measures control latency or the released RC4 frame rate.
+
+### Where the bytes went
+
+The [five-machine build](../../scripts/build-five-test.sh) sets `A3000_ELITE_LINK=ON` and selects 266 MHz. The [A3000 CMake project](../../src/machines/a3000/CMakeLists.txt) alone defaults Link to off. All offsets below are from the start of the Presto's 8 MiB external RAM.
+
+| Offset | Use during Link |
+|---|---|
+| `0x000000` | 2 MiB guest RAM |
+| `0x200000` | 2 MiB RISC OS ROM |
+| `0x400000` | 819,200-byte floppy copy |
+| `0x500000` | CPU and bus state followed by 2 MiB of saved guest RAM, bounded below the Link workspace |
+| `0x708000` | 32 KiB linker region for Link state |
+| `0x710000` | Two display banks within 192 KiB. Each can hold a 320 × 256 indexed image and palette or a packed menu. |
+
+Inside the RP2350, the [ordinary screen store](../../src/machines/a3000/main.c) allows 256 × 61 × 4 = **62,464 bytes** for the guest rows. The queue and two top strips take (32 + 2 × 14) × 241 × 4 = 57,840 bytes. Add 256 four-byte menu pairs and three 256-entry 16-bit palettes. That's **60,400 bytes** in the same space, with 2,064 bytes to spare in this particular allocation. It isn't a measure of free system RAM.
+
+| Follow one flight through the release source | What to look for |
+|---|---|
+| [Role picker](../../src/machines/a3000/elink/role_menu.inc) → [one-shot boot](../../src/machines/a3000/elink/role_boot.h) → [Link entry](../../src/machines/a3000/elink/link_mode.c) | Save-gated restart, role consumption, saved Wi-Fi and the timed local return. [SD code](../../src/machines/a3000/sd.c) refuses writes in Link mode. |
+| [Guest](../../src/machines/a3000/elink/native/core.c) → [world transform](../../src/machines/a3000/elink/shared/world.h) | Validate addresses and instructions, copy the title ship, save the launch state. Each Q15 direction component scales by 32,768. Rotate vector v about up axis u by 180° using 2u(u·v)/(u·u) − v. Subtract the origin first for positions, then add the displaced origin back. |
+| [Packet loop](../../src/machines/a3000/elink/native/runtime.inc) → [scanner](../../src/machines/a3000/elink/sync/project.h) | Broadcast every 300 ms before discovery, then target 33 ms between reports. A 396-byte payload every 33 ms is a nominal 12,000 bytes/s each way before headers. Check size, subnet, port, opposite role, boot identity, sequence and pose bounds. Before play a stale peer can be forgotten after 1.5 s. Once flying, the address is pinned. |
+| [Contact](../../src/machines/a3000/elink/hyper/flight.h) → [paced restore](../../src/machines/a3000/elink/paced/copy.inc) | Match the recovery generation. An acknowledgement must echo our boot identity and advance within the last eight transmitted sequence positions. Restore in 64 pieces, then require a new acknowledgement. A failed staging wait returns to solo. |
+| [Shoulder controls](../../src/machines/a3000/elink/shoulder/controls.h) → [missiles](../../src/machines/a3000/elink/ordnance/weapons.h) → [scoring](../../src/machines/a3000/elink/duel/combat.h) | Six guest frames of targeting, launch request at age 20 for six frames if still eligible. ECM uses an eight-frame key pulse. Its two-second guard uses elapsed milliseconds. The shooter can spend native ECM energy clearing a missile. |
+| [Session votes](../../src/machines/a3000/elink/score/session.h) → [result](../../src/machines/a3000/elink/victory/link.inc) | A pause has its own generation. Both pilots must agree to resume. An acknowledged End gets two seconds of echoes, otherwise the local board returns after five. A cumulative lethal event drives the separate four-second result display. |
+| [Indexed pictures](../../src/machines/a3000/elink/rgb/display.inc) → [LCD row queue](../../src/boards/presto/presto_lcd.c) | Publish the prepared bank atomically. Latch it for scanout. Convert palette indices to RGB565, map 256 source lines to 480 LCD lines and limit refill work to two iterations per interrupt. |
+
+### What passed on v0.9.18
+
+- **Host rerun, 2 January.** Two processes built against the release sources with simulated controllers and local sockets. Each reached guest frame 2180 read-only. Each join order ran for 850 exchanges. Matching roles, the wrong source port and a four-byte diagnostic command were rejected. We withheld updates at steps 200–247 inclusive, 48 × 20 ms = 960 ms on the test clock. The retained contact was isolated. Pause, mutual resume, confirmed End and acknowledgement passed in both orders. All four process results reported zero disc writes and zero lost contacts. This harness excludes the LCD and audio.
+- **Display tests on the host.** The separate row tests covered both display modes and heights with gaps through ten source rows. A pixel comparison matched 24,800 rows across 100 frames. That still leaves the question of what appeared on the glass.
+- **Physical RC4.** Configuration, selecting A and cancelling, both cockpits stable in paired flight, End from A returning both boards, then independent returns from the waiting screen for A and B. Both normal A3000s ran at 266 MHz with the Agent back, and later reported one and seven automatic save commits respectively, with no pending write, disc error or fault at the final checks. Those writes belong to ordinary A3000 operation. [Release record](../releases/v0.9.18.md).
 
 ## Try a check yourself
 

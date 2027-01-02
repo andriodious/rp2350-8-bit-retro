@@ -17,7 +17,7 @@ One download installs all five emulators on the Presto’s RP2350 chip. It runs 
 
 **What's new in v0.9.18?**
 
-- **Elite Link** lets two Presto owners fly together. Open A3000 Configuration, select Elite Link and choose Commander A or B.
+- **Two-player Elite** is here. Fly against a friend on two Prestos over local Wi-Fi. [Elite Link player manual](docs/elite-link/README.md) · [How I built and tested it](docs/a3000-dev/README.md#two-players-one-elite)
 - Bluetooth keyboard and joystick reconnection adapts to activity, with improved Wi-Fi recovery and diagnostics.
 
 [Setup, hardware checks and known issues](docs/releases/v0.9.18.md)
@@ -122,7 +122,7 @@ With [RISC OS 3.11 on the card](#a3000-sd-card), open **Apps** and double-click 
 
 Use **BOOT → SETTINGS** to choose an 800 KiB E-format ADF floppy image such as *Star Fighter 3000*. You can also keep a writable hard disc on drive 4 alongside the floppy on drive 0.
 
-[A3000 setup](docs/acorn-a3000.md#what-goes-on-the-card) · [Try a hard disc](docs/acorn-a3000.md#using-a-hard-disc-image) · [How we tested Star Fighter](docs/a3000-dev/README.md#enter-star-fighter-3000)
+[A3000 setup](docs/acorn-a3000.md#what-goes-on-the-card) · [Two-player Elite](docs/elite-link/README.md) · [Try a hard disc](docs/acorn-a3000.md#using-a-hard-disc-image) · [How we tested Star Fighter](docs/a3000-dev/README.md#enter-star-fighter-3000)
 
 ## ROMs and discs
 

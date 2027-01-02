@@ -2,7 +2,7 @@
 
 *Andy Nightingale · Started 16 December 2026*
 
-*Latest update · 28 December 2026 · [Neural nets and half a victory roll](#neural-nets-and-half-a-victory-roll)*
+*Latest update · 2 January 2027 · [Two players, one Elite](#two-players-one-elite)*
 
 I owe the first two computers on my [Pimoroni Presto](https://shop.pimoroni.com/products/presto) to [8bitkick and the contributors to *BBC Micro on the RP2350*](https://github.com/8bitkick/rp2350-bbc-micro). Their software already ran both the BBC Micro Model B and the BBC Master 128. I could [switch between them in a web browser](https://github.com/8bitkick/rp2350-bbc-micro/blob/d1ae5b43764e708259e428b971f17612c35ca554/docs/dual-boot.md).
 
@@ -38,7 +38,7 @@ By the following evening I could fly the ship. By the weekend I was trying to wo
 
 **Building the Acorn** · [First boot](#no-keyboard-present) · [Star Fighter 3000](#enter-star-fighter-3000) · [Biggest gains](#which-changes-actually-paid-for-themselves) · [The desktop](#the-most-demanding-part-of-elite) · [A writable hard disc](#a-hard-disc-for-six-characters)
 
-**Flying the Cobra** · [Elite Agent](#teaching-jameson-to-fly) · [Combat trials](#how-much-better-did-classic-get) · [Repair flights](#the-long-way-to-the-shops) · [Two Jamesons](#two-jamesons-on-one-floppy) · [Docking](#why-did-the-acorn-slow-down-at-the-station) · [Who had the throttle?](#whos-got-the-throttle) · [Relaes](#did-he-ever-make-elite) · [Ribiso](#a-postcard-from-ribiso)
+**Flying the Cobra** · [Elite Agent](#teaching-jameson-to-fly) · [Combat trials](#how-much-better-did-classic-get) · [Repair flights](#the-long-way-to-the-shops) · [Two Jamesons](#two-jamesons-on-one-floppy) · [Docking](#why-did-the-acorn-slow-down-at-the-station) · [Who had the throttle?](#whos-got-the-throttle) · [Relaes](#did-he-ever-make-elite) · [Ribiso](#a-postcard-from-ribiso) · [Two-player Elite](#two-players-one-elite) · [Press coverage](#meanwhile-in-the-papers)
 
 > **Fancy a go?** [Install the five-machine firmware](../../README.md#install-and-use) and [add your A3000 operating system and discs](../acorn-a3000.md). [Version 0.9.16](../releases/v0.9.16.md) supports a Bluetooth mouse and a [writable hard disc](../acorn-a3000.md#using-a-hard-disc-image). The optional [Elite Agent B71b Guard](../../README.md#elite-and-the-optional-three-machine-agent) flies the ship and keeps a log. The later pilots in this story are development versions.
 
@@ -957,6 +957,160 @@ Fortunately all 7,422 points were already on the card. After the upgrade he was 
 I'd asked him to look behind him. I ought to have asked him to wait for me.
 
 [Flight results, the scoring caveat and both Presto saves](measurements.md#seven-and-a-half-rolls)
+
+## Two players, one Elite
+
+*2 January 2027 · [Fly it yourself](../elite-link/README.md) · [Test results](measurements.md#elite-link) · [v0.9.18](../releases/v0.9.18.md)*
+
+I'd spent a fortnight trying to stop Jameson being shot down. I now wanted to do it myself.
+
+I had two Prestos on the desk. Each could run the Archimedes version of *Elite*. If I stood them side by side, I could see two perfectly good spaceships. Unfortunately, neither of the spaceships could see the other one.
+
+I wanted to fly past you, look out of the rear window and watch you turn round to come after me. That last bit matters. I could easily have put a dot on the scanner. What I wanted to see was **which way up you were**.
+
+### Borrowing a spaceship
+
+The first useful ship was sitting on the title screen.
+
+I asked Codex, my long-suffering programmer and tester, to follow it through the memory of an emulated Acorn on the Mac. At frame 300 we took a copy of its 55 words. That's 220 bytes for a revolving type 17 ship. A little later, with four ships already in the encounter, we borrowed a spare entry in the game's list and added a fifth. We moved it from side to side and read back where *Elite* thought it had drawn it.
+
+That proved I could put a ship in the game. It had, however, brought its job on the title screen with it. It revolved.
+
+We cleared the spin and put the model under matrix control. A matrix here is just three directions and a position. The three directions tell me where your right wing, roof and nose point. The game uses them one way round to work out what you can see. I need them the other way round to draw your ship in my sky. We swapped the rows and columns of the rotation, leaving the position alone.
+
+![Three pairs of Mac captures. The left column freezes the other ship's attitude. On the right the same flight shows its roll and pitch.](assets/link-attitude.png)
+
+*Same controls, same flight. On the left I held the model at its starting angle. On the right I let it turn. Top to bottom, B watches A roll, A watches B roll, then A watches B pitch. Look at the underside of the ship in the bottom pair.*
+
+The useful control experiment was to leave both pilots alone and change **only** the angle at which the other ship appeared. Codex checked that their own positions and headings were identical in both runs. The windows had changed. The flying hadn't.
+
+### The view out of the side window
+
+We started two copies of the emulator on the Mac. A little Python program passed the numbers between them over local sockets and waited for both Acorns at every screen refresh. I gave B a head start of 850 game units and put the ship 300 to port. After that the test supplied mouse movements and button presses. *Elite* did the flying.
+
+![Separation falls from 900.9 to 292.01 game units, rises above 1,100 as the pilots turn, then settles at 784.49.](assets/link-pass.svg)
+
+*The 401-frame overtake. Both pilots eventually turned through 180 degrees. In the last 111 frames the range varied by less than one game unit.*
+
+The interesting bit was two frames after the bottom of the curve. At frame 2317 B was still eight units ahead of A. At 2319 B was six units **behind**. The ships had passed. We could read it straight out of the Acorn's own view of the world, even with the pilot looking sideways.
+
+I'd tried a closer pass, 180 units to port. The game's list of ships changed and our test stopped. I can't tell you from that whether we'd collided. I can tell you that carrying on writing to what used to be a spaceship would have been a fairly adventurous way of finding out.
+
+### How far behind is the present?
+
+The Mac could politely wait for both Acorns. Two Prestos on Wi-Fi have their own clocks, their own controllers and quite independent views on punctuality.
+
+Before trying the radios we sent 60-byte position reports between two local programs, 25 times a second, with the guests stepping 50 times a second. Then we delayed some reports, threw others away and played the **same arrivals** through three ways of drawing the ship.
+
+| What I showed the pilot | Mean error now | Biggest jump in one tick |
+|---|---:|---:|
+| Last position received | 78.0 | 217.2 |
+| A point between two known positions | 145.2 | 81.5 |
+| That point projected forwards | 17.3 | 163.3 |
+
+*Game units, moderate delay and loss on the Mac. Error is distance from the other pilot's actual position at that instant. A jump is the distance the displayed estimate moves between ticks.*
+
+The smoothest ship was the furthest from where it really was. We'd bought ourselves a lovely steady view of the past. Projecting the ship forwards helped enormously, until the pilot turned and we missed the news.
+
+![Under the heavier simulated loss, interpolation gives a worst step of 120.7 units. Prediction jumps 392.4.](assets/link-steps.svg)
+
+*Same three calculations with two sets of simulated delivery conditions. [Delay, loss and sample details](measurements.md#drawing-yesterdays-spaceship). These were experiments on the Mac. The released firmware uses a different protocol.*
+
+### Taking the Mac off the desk
+
+An intermediate version used the Prestos as wireless controllers for two games on the Mac. We even tried allocating power between engines, shields and lasers, and repairing a damaged wing. Good fun, but it left me explaining why my pocket-sized computer needed a considerably larger computer behind it.
+
+In **Elite Link** each Presto runs the Acorn, reads its own Nimbus and draws its own cockpit. We gave the shoulder buttons to the two views, missiles and electronic countermeasures. The Mac can go back in the bag.
+
+![Each Nimbus feeds its own Presto. Both exchange movement and weapon state over local Wi-Fi. A computes both scanner bearings and scores.](assets/link-pair.svg)
+
+*The two machines share a duel. They don't share a galaxy, a floppy disc or a bank balance.*
+
+There was one small snag with starting both games at precisely the same place, pointing in precisely the same direction. That's where the other chap was.
+
+I used the launch position as an origin. We turn the other pilot through half a turn about the original up axis and put the ship 4,150 units ahead and 450 to one side. After a deliberate regroup it's 3,400 straight ahead. It works from either end. Turn it through another half turn and the sideways and forward offsets cancel out.
+
+Once per guest display interrupt we read the pilot's twelve numbers. The Acorn can be halfway through changing them. We check the lengths of the direction vectors before publishing a new set. For the scanner we keep the forward direction, use cross products to rebuild square axes and calculate **both** views from the same pair of positions on A. We send B its view as well. Two pilots can quite properly see the same ship on opposite sides of their scanners.
+
+The original compass stays put. We clear the old green contact pixels inside the scanner, plot the bearing on an ellipse and draw the little stalk for height. It took rather a lot of arithmetic to put back a green dot.
+
+### Who decides whether I hit you?
+
+A does, even when B fires. Put the other ship into the firing pilot's coordinates. Call sideways distance *x*, height *y* and distance ahead *z*. A laser scores if **0 &lt; z &lt; 6,000** and **x² + y² ≤ 10,000**. That's a tube 100 units in radius. A ship behind me can be beautifully centred and still be perfectly safe.
+
+A sends running hit totals. Each pilot applies the change to the appropriate shield bank in their own Acorn, four points per hit, with the excess coming off energy. Repeating a packet doesn't give me another four points. Several trigger events between observations can still merge. We haven't built a tournament referee.
+
+Missiles were more awkward. I wanted *Elite* to acquire the target and launch its own missile. The upper left button asks for a lock, waits, then asks for launch. We leave a spare object slot for the projectile. The attacker's game follows the type 54 missile aimed at the borrowed ship. The defender gets a warning and can send back an ECM pulse. That pulse has to do its work **on the machine running the missile**.
+
+| What disappears? | What the Link code can reasonably conclude |
+|---|---|
+| A missile during the 12-frame remote ECM window | Count a clearance. |
+| A missile last seen within 220 units of its target, outside the exclusion windows | Infer an impact and award one hit. |
+| The other ship's entry in the object list | Recover the guest. Its absence alone earns nobody a victory. |
+
+Only lethal combat damage starts the victory sequence. There's a second for the explosion, then three for the survivor to read **RIGHT ON COMMANDER!** and the other pilot to consider the circumstances. The losing Acorn starts copying its saved state back at 3.6 seconds. The score lives outside that copy.
+
+### The joystick that wasn't there
+
+In one test we switched **both controllers off**. The two real Prestos flew under scripted control. We interrupted reception for five seconds at a time, once in each direction. Both machines went solo, carried on flying, then found one another on the first countdown.
+
+We stopped sending the simulated controls. Shortly afterwards the ships parted company again.
+
+| Outgoing search for a missing Nimbus | Time spent trying | Gap in that board's reports | Age of the last update at the other end |
+|---|---:|---:|---:|
+| A | 2.567 s | 2.802 s | 2.553 s |
+| B | 2.565 s | 2.631 s | 2.470 s |
+
+The first search coincided with the split. By the second we were already apart. The Bluetooth software was conscientiously looking for the very joysticks I'd switched off. Our limit for deciding the other pilot had gone away was 1.2 seconds.
+
+We deferred outgoing searches during play, including solo flight and regrouping. In the short repeat we saw no new outgoing attempts and the ships stayed paired after the scripted inputs stopped. We still saw gaps on later builds. I've resisted the temptation to blame every wireless problem in the house on the Nimbus.
+
+### I can see you, but I can't shoot you
+
+Suppose I can hear every word you say and you can't hear me. Checking when I last heard you gives me a clean bill of health. That's why each report also tells me **which of my reports you've heard**.
+
+![Combat stops at 250 ms. The contact can remain visible until 1,100 ms. At 1,200 ms the pilots separate. Recovery requires stable contact, votes, a countdown, a restore and a fresh acknowledgement.](assets/link-gap.svg)
+
+*The two clocks measure time since a valid report arrived and time since an acknowledgement advanced. Either can stop the shooting. The diagram follows a sustained gap in an otherwise active pair.*
+
+The distinction between drawing a ship and allowing a hit turned out to be useful. I can carry on turning, so your last known position still moves across my windscreen. I can't claim a hit on the strength of information we no longer trust.
+
+To get back together, we wait for two seconds of good two-way contact and both pilots' agreement. After the countdown each Presto restores a 2 MiB copy of the Acorn's RAM. Early copies took **265 and 267 ms**. Spot the difficulty. We'd just spent longer than our own combat timeout putting the ships back.
+
+We split each copy into 64 lots of 32 KiB, polling the radio between them. A packet sent halfway through still describes the old flight. Both Acorns therefore wait for an acknowledgement covering a transmission **after** the copy before resuming. Otherwise we could have been absolutely certain of the whereabouts of two ships which had just ceased to exist.
+
+### Finding room for the second pilot
+
+I didn't have room for another Acorn on either Presto. Fortunately I had a perfectly serviceable screen buffer which the normal A3000 couldn't possibly be using while it was switched off.
+
+The release build puts Link in the existing A3000 slot. Choosing A or B leaves a one-use request in a watchdog scratch register and goes through the normal save check and restart. Link takes over before the ordinary desktop, writable drives and Elite Agent start. It reads the two files, unmounts the card and refuses a writable floppy. We check the expected ARM instructions and list layout at frame 2180 before changing the temporary game in RAM. Random encounters are suppressed and ECM is fitted there.
+
+We reuse 60,400 of the ordinary display buffer's 62,464 bytes for a 32-row queue, two sets of 14 prepared top rows and the colour tables. The larger external RAM holds the checkpoint and two indexed pictures. Each picture remembers which rows it still needs. Updating only the rows changed since the *other* picture was on screen is a good way to bring back yesterday's pixels.
+
+One processor runs the guest and services the link. The other feeds the display. Four Acorn pixels become six across the panel. We prepare the first rows before handing over a picture, fetch later rows into spare space and check the display hasn't overtaken us before committing them. [The memory layout and source files](measurements.md#where-the-bytes-went) are rather more informative than a photograph of a working screen.
+
+### Two machines back on the desk
+
+| What I wanted to know | What we actually checked |
+|---|---|
+| Could either player join first? | Two host processes running the release logic, both orders. We also withheld 48 updates, paused, resumed and ended from each side. Zero disc writes or lost ship contacts. |
+| Would missiles and ECM work over real radios? | An earlier automated two-board diagnostic recorded 235 launches, 118 clearances and 117 impacts. Both scoreboards read **58 to 59** at the sampled endpoints. |
+| Could I see both cockpits on the released build? | I checked the two physical displays during paired flight on RC4. Both were stable. I ended Link on one Presto and watched both return to the normal A3000. |
+| Could either pilot get out without the other? | I also tried **Back to A3000** separately on each machine. Afterwards both machines made ordinary automatic saves. |
+
+The diagnostic is the one with the counters. It also recorded an update age of **12.415 seconds** on one machine at the end of the trace. I wouldn't quote the good bit of that flight without mentioning the bad bit. The [bench notes](measurements.md#two-real-radios) separate those observations from what I could see on the release build. I haven't measured a sustained RC4 cockpit rate or signed off a long human dogfight.
+
+The [five-machine v0.9.18 release](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.18) is the RC4 firmware we tested. If you have a second Presto and a friend with a reasonable sense of humour, here are the [pilot's instructions](../elite-link/README.md).
+
+For years, if somebody shot me down in *Elite*, I could always switch the computer off.
+
+He can now come round and tell me how he did it.
+
+### Meanwhile, in the papers
+
+On 31 December Richard Speed wrote about the little Acorn in [*The Register*](https://www.theregister.com/offbeat/2026/12/31/acorn-a3000-finds-new-life-in-a-modern-desktop-companion/5318707). He picked up on the bit that had amused me in the first place. Here was a modern Arm chip spending most of its time working out what an old Arm chip meant.
+
+[The Express Gazette](https://www.express-gazette.com/technology-ai/acorn-archimedes-a3000-runs-on-a-modern-arm-microcontroller-347084) and [remio](https://www.remio.ai/articles/acorn-a3000-emulator-runs-on-pimoroni-presto) also covered the emulator, drawing on Richard's report. Those pieces cover the RISC OS and *Star Fighter* story. The second player arrived in the public build on 2 January.
 
 ---
 

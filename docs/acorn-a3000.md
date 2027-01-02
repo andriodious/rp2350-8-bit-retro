@@ -1,6 +1,6 @@
 # Acorn Archimedes A3000 on Presto
 
-[Install v0.9.15](../README.md#install-and-use) · [Use a hard disc](#using-a-hard-disc-image) · [Pair a mouse](#pairing-a-mouse) · [Read PilotLog](#reading-pilotlog) · [Resume a paused save](#if-the-card-is-missing)
+[Install v0.9.18](../README.md#install-and-use) · [Two-player Elite manual](elite-link/README.md) · [Use a hard disc](#using-a-hard-disc-image) · [Pair a mouse](#pairing-a-mouse) · [Read PilotLog](#reading-pilotlog) · [Resume a paused save](#if-the-card-is-missing)
 
 ## What goes on the card
 
