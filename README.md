@@ -13,26 +13,24 @@ One download installs all five emulators on the Presto’s RP2350 chip. It runs 
 
 ## Download and try it
 
-**[Download v0.9.17 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.17/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.17)
+**[Download v0.9.18 firmware for Pimoroni Presto](https://github.com/andriodious/rp2350-8-bit-retro/releases/download/v0.9.18/rp2350-8-bit-retro-presto.uf2)** · [Release notes, checksums and source](https://github.com/andriodious/rp2350-8-bit-retro/releases/tag/v0.9.18)
 
-**What's new in v0.9.17?**
+**What's new in v0.9.18?**
 
-- **ZX Spectrum** can now use your own [48K and 128K ROMs](#spectrum-roms-on-sd).
-- **Commodore 64** missed fewer audio samples while loading *Monkey Island* from a D81 disc image. Loading times were too close to call.
-- **Acorn A3000** now avoids a slowdown in *Star Fighter 3000* after playing *Elite*.
-- **BBC Model B and Master** keep the emulators from v0.9.16. We checked both VideoNuLA colour modes in *Lander* on the Model B.
+- **Elite Link** lets two Presto owners fly together. Open A3000 Configuration, select Elite Link and choose Commander A or B.
+- Bluetooth keyboard and joystick reconnection adapts to activity, with improved Wi-Fi recovery and diagnostics.
 
-We tested sound on all five machines. [Release notes and hardware checks](docs/releases/v0.9.17.md)
+[Setup, hardware checks and known issues](docs/releases/v0.9.18.md)
 
-**Already running v0.9.17 RC2?** You're up to date. The second release candidate passed testing and became the final release, so the RC2 label stayed on screen.
+**Already running the five-machine v0.9.18 RC4 build?** You're up to date. The tested firmware retains its RC4 label.
 
 <details>
 <summary>Which version numbers matter?</summary>
 
 | Label you might see | What it means |
 |---|---|
-| `v0.9.17` | The firmware version for the whole Presto. Copy the `.uf2` file above to install it. |
-| `R52a-HD2-RC2` | The A3000 build number. It updates with the other four machines. |
+| `v0.9.18` | The firmware version for the whole Presto. Copy the `.uf2` file above to install it. |
+| `R52a-HD2-18RC4` | The A3000 build number. It updates with the other four machines. |
 | `P7A`, `P7B` and `P9` | Test labels in the release notes. The first two cover Spectrum processor changes and ROM loading. The third covers the C64 disc drive. All three changes are included. |
 | `B96 Explorer` | The separate [Elite Agent autopilot](#elite-and-the-optional-three-machine-agent). You only need this download if you want the computer to fly. |
 
@@ -286,7 +284,7 @@ This section is for developers who want to compile the software. If you're using
 Start in the extracted release source folder, or clone this version first.
 
 ```sh
-git clone --branch v0.9.17 https://github.com/andriodious/rp2350-8-bit-retro.git
+git clone --branch v0.9.18 https://github.com/andriodious/rp2350-8-bit-retro.git
 cd rp2350-8-bit-retro
 ```
 
@@ -315,7 +313,7 @@ for options and an explanation of the legacy build entry points.
 
 We retain the Git history, source notices and licences from [8bitkick's BBC Micro and Master project](https://github.com/8bitkick/rp2350-bbc-micro). The Model B uses Chris Evans' beebjit and the Master uses Kieran Connell's kc-beeb. The C64 uses FRANK C64 and Frodo, and the Spectrum uses chips. See the [credits](CREDITS.md), [contribution guide](CONTRIBUTING.md) and [original README](UPSTREAM-README.md).
 
-[v0.9.17 changes and hardware tests](docs/releases/v0.9.17.md) · [v0.9.16 mouse and Spectrum updates](docs/releases/v0.9.16.md) · [v0.9.15 writable hard discs](docs/releases/v0.9.15.md) · [All releases](https://github.com/andriodious/rp2350-8-bit-retro/releases)
+[v0.9.18 Elite Link](docs/releases/v0.9.18.md) · [v0.9.17 changes and hardware tests](docs/releases/v0.9.17.md) · [v0.9.16 mouse and Spectrum updates](docs/releases/v0.9.16.md) · [v0.9.15 writable hard discs](docs/releases/v0.9.15.md) · [All releases](https://github.com/andriodious/rp2350-8-bit-retro/releases)
 
 ## Licences and assets
 
