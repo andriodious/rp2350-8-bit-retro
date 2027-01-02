@@ -14,8 +14,12 @@ printf '%s\n' '#define FLASH_SECTOR_SIZE 4096u' > "$o/hardware/flash.h"
 {
     sed -n '/^static void panel_text(/,/^}/p' "$m/startup.inc"
     sed -n '/^void arc_present(/,/^}/p' "$m/ui.inc"
+    # The release scan_row starts in the #else arm of PRESTO_USB_LAB.
+    # Recreate that condition to balance the extracted function's #endif.
     sed -n '/^static uint16_t pin_rgb(/,/^}/p; /^static void .* prepare_palette(/,/^}/p; /^static inline int scan_row(/,/^}/p' "$m/display.inc" |
-        sed '/__asm("rbit/c\
+        sed '/^static inline int scan_row(/i\
+#if !PRESTO_USB_LAB
+        /__asm("rbit/c\
     return w>>16;
         s/static void .* prepare_palette(/static void prepare_palette(/'
     sed -n '/^static inline unsigned nula_source_row(/,/^}/p' "$b/presto_lcd.c"
