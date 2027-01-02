@@ -183,8 +183,13 @@ static void __not_in_flash_func(load_colours)(void) {
 #endif
 #endif
 #if !(MACHINE_C64 || MACHINE_SPECTRUM)
+#ifdef A3000_ELITE_LINK
+    static const uint8_t to[3] __attribute__((section(".time_critical.scan_constants"))) = {pio_x, pio_y, pio_isr};
+    static const uint16_t rgb[3] __attribute__((section(".time_critical.scan_constants"))) = {0xf800, 0x07e0, 0x001f};
+#else
     static const uint8_t to[3] = {pio_x, pio_y, pio_isr};
     static const uint16_t rgb[3] = {0xf800, 0x07e0, 0x001f};
+#endif
     for (int i = 0; i < 3; i++) {
         pio_sm_put(lcd_pio, parallel_sm, pins_for(rgb[i]));
         sm_exec(pio_encode_pull(false, true));
@@ -245,9 +250,21 @@ static inline unsigned nula_source_row(unsigned lcd_row) {
 static inline unsigned nula_first_lcd_row(unsigned source_row) {
     return (source_row*BOARD_DISPLAY_HEIGHT+NULA_SOURCE_ROWS-1)/NULA_SOURCE_ROWS;
 }
+#ifdef A3000_ELITE_LINK
+static bool link_ring;
+#define NULA_SCAN_ROWS (link_ring ? 32 : 8)
+#else
 #define NULA_SCAN_ROWS 8
+#endif
 #define NULA_SCAN_WORDS (BOARD_DISPLAY_WIDTH / 2 + 1)
+#ifdef A3000_ELITE_LINK
+_Static_assert(NULA_SCAN_WORDS==241,"Link row stride");
+static uint32_t normal_ring[8][NULA_SCAN_WORDS];
+static uint32_t (*nula_scan_pixels)[NULA_SCAN_WORDS]=normal_ring;
+void link_ring_init(uint32_t (*rows)[241]) { nula_scan_pixels=rows; link_ring=true; }
+#else
 static uint32_t nula_scan_pixels[NULA_SCAN_ROWS][NULA_SCAN_WORDS];
+#endif
 static uint32_t nula_copy_row[NULA_SCAN_WORDS];
 static const uint16_t *nula_scan_rows[BOARD_DISPLAY_HEIGHT + 1];
 static const uint16_t *const *nula_source_rows;
@@ -257,6 +274,15 @@ void board_display_nula_reader(int (*reader)(unsigned,void*)){nula_reader=reader
 #if PRESTO_NULA_RUNTIME_DIAG
 static uint32_t nula_packed_reads,nula_rgb_reads;
 #endif
+#ifdef A3000_ELITE_LINK
+// The private cold Link path always registers link_scan before RGB mode.
+extern int link_scan(unsigned,void*);
+static void __not_in_flash_func(nula_read_source)(unsigned row,uint32_t *out){
+    if(link_ring) link_scan(row,out);
+    else { extern int arc_scan(unsigned,void*); arc_scan(row,out); }
+    out[240]=0;
+}
+#else
 static void nula_read_source(unsigned row,uint32_t out[NULA_SCAN_WORDS]){
  if(nula_reader){
 #if PRESTO_NULA_RUNTIME_DIAG
@@ -268,6 +294,7 @@ static void nula_read_source(unsigned row,uint32_t out[NULA_SCAN_WORDS]){
  }
  else memcpy(out,nula_source_rows[nula_first_lcd_row(row)],NULA_SCAN_WORDS*sizeof(uint32_t));
 }
+#endif
 #if PRESTO_NULA_RUNTIME_DIAG
 static uint32_t nula_refill_misses, nula_copy_max_us, nula_refill_calls, nula_commit_max_us;
 /* Sample one IRQ per 64, changing phase each 64-IRQ group to avoid always
@@ -279,6 +306,11 @@ static struct {
 } nula_perf;
 #endif
 
+#ifdef A3000_ELITE_LINK
+#define PREFILL_COUNT (link_ring ? 14 : 8)
+#else
+#define PREFILL_COUNT 8
+#endif
 static void __not_in_flash_func(nula_prefill)(void) {
     if (!nula_rgb565) return;
 #if PRESTO_NULA_RUNTIME_DIAG
@@ -291,16 +323,17 @@ static void __not_in_flash_func(nula_prefill)(void) {
     if(menu!=nula_menu){
         nula_menu=menu;
         for(unsigned i=0;i<BOARD_DISPLAY_HEIGHT;i++)
-            nula_scan_rows[i]=(const uint16_t*)nula_scan_pixels[nula_source_row(i)%NULA_SCAN_ROWS];
+            nula_scan_rows[i]=(const uint16_t*)nula_scan_pixels[nula_source_row(i) & (NULA_SCAN_ROWS-1)];
         __dmb();
     }
 #endif
-    for (uint i=0;i<NULA_SCAN_ROWS;i++)
+    for (uint i=0;i<PREFILL_COUNT;i++)
         nula_read_source(i,nula_scan_pixels[i]);
 #if PRESTO_NULA_RUNTIME_DIAG
     nula_perf.prefills++;nula_perf.prefill_us+=time_us_32()-perf_begin;
 #endif
-    nula_completed=-1;
+    /* Keep vertical blank work fixed. Grow lookahead during active scan. */
+    nula_completed=PREFILL_COUNT-1-NULA_SCAN_ROWS;
     dma_irqn_acknowledge_channel(2,lcd_dma2);
 }
 
@@ -328,8 +361,14 @@ static void __not_in_flash_func(nula_refill_body)(void) {
 #if PRESTO_NULA_RUNTIME_DIAG
     uint32_t begin=time_us_32();
 #endif
+#ifdef A3000_ELITE_LINK
+    if(link_ring && (completed<0 || completed>=(int)NULA_FRAME_ROWS-1))return;
+    unsigned budget=link_ring ? 2u : 256u;
+    while (nula_completed<completed && budget--) {
+#else
     while (nula_completed<completed) {
-        unsigned target=(unsigned)++nula_completed+NULA_SCAN_ROWS;
+#endif
+        unsigned target=(unsigned)(++nula_completed+NULA_SCAN_ROWS);
         if (target>=NULA_FRAME_ROWS) continue;
         /* PSRAM may stall arbitrarily. Fetch into a spare SRAM row first;
          * only publish if the target remains ahead after that fetch. */
@@ -358,9 +397,21 @@ static void __not_in_flash_func(nula_refill_body)(void) {
         uint32_t commit_begin=time_us_32();
 #endif
         if(target>=nula_active_source()+2)
-            memcpy(nula_scan_pixels[target%NULA_SCAN_ROWS],nula_copy_row,sizeof nula_copy_row);
+        {
+#ifdef A3000_ELITE_LINK
+            // Never call the flash memcpy after the commit deadline check.
+            volatile uint32_t *out=nula_scan_pixels[target & (NULA_SCAN_ROWS-1)];
+            for(unsigned i=0;i<NULA_SCAN_WORDS;i++)out[i]=nula_copy_row[i];
+#else
+            memcpy(nula_scan_pixels[target & (NULA_SCAN_ROWS-1)],nula_copy_row,sizeof nula_copy_row);
+#endif
+        }
+        else {
 #if PRESTO_NULA_RUNTIME_DIAG
-        else nula_refill_misses++;
+            nula_refill_misses++;
+#endif
+        }
+#if PRESTO_NULA_RUNTIME_DIAG
         uint32_t commit_elapsed=time_us_32()-commit_begin;
         if(commit_elapsed>nula_commit_max_us)nula_commit_max_us=commit_elapsed;
         if(nula_measure)nula_perf.commit_us+=commit_elapsed;
@@ -408,6 +459,16 @@ static void __not_in_flash_func(publish_rows)(void) {
 // chain through frame_dma/frame_dma2 and write the row channel's trigger alias.
 // Quiesce the whole display graph before aborting any channel; an in-flight
 // write can still retire during abort, so rebuild pointers only after all aborts.
+#ifdef A3000_ELITE_LINK
+static uint16_t rgb_code[count_of(st7701_nula_rgb565_program_instructions)];
+static uint16_t classic_code[count_of(st7701_rgbe_program_instructions)];
+static inline __attribute__((always_inline)) void scan_enable(PIO pio,uint sm,bool enable){
+    if(enable)hw_set_bits(&pio->ctrl,1u<<sm);
+    else hw_clear_bits(&pio->ctrl,1u<<sm);
+}
+#else
+#define scan_enable pio_sm_set_enabled
+#endif
 static void __not_in_flash_func(restart_rows)(void) {
     const uint channels[] = {
 #if PRESTO_LCD_TIMING_DMA
@@ -417,9 +478,9 @@ static void __not_in_flash_func(restart_rows)(void) {
     };
     for (uint i = 0; i < count_of(channels); i++)
         hw_clear_bits(&dma_hw->ch[channels[i]].al1_ctrl, DMA_CH0_CTRL_TRIG_EN_BITS);
-    pio_sm_set_enabled(lcd_pio, parallel_sm, false);
+    scan_enable(lcd_pio, parallel_sm, false);
 #if PRESTO_LCD_TIMING_DMA
-    pio_sm_set_enabled(timing_pio, timing_sm, false);
+    scan_enable(timing_pio, timing_sm, false);
 #endif
     for (uint i = 0; i < count_of(channels); i++) dma_channel_abort(channels[i]);
 
@@ -427,8 +488,14 @@ static void __not_in_flash_func(restart_rows)(void) {
     if(nula_switch_pending){
         // The classic program's allocation remains reserved. The shorter RGB
         // program replaces its instructions only while the entire graph is off.
+#ifdef A3000_ELITE_LINK
+        const uint16_t *code=nula_switch_rgb565?rgb_code:classic_code;
+        unsigned len=nula_switch_rgb565?count_of(rgb_code):count_of(classic_code);
+        for(unsigned i=0;i<len;i++)lcd_pio->instr_mem[i]=code[i];
+#else
         const pio_program_t* program=nula_switch_rgb565?&st7701_nula_rgb565_program:&st7701_rgbe_program;
         for(uint i=0;i<program->length;i++)lcd_pio->instr_mem[i]=program->instructions[i];
+#endif
 #if MACHINE_A3000
         // A3000 phase 1. Advance RGB by one PIO cycle without changing
         // the pixel period. Program only while both machines are stopped.
@@ -486,12 +553,12 @@ static void __not_in_flash_func(restart_rows)(void) {
     // producer starts, with the new row table and PIO state already published.
     for (uint i = 0; i < count_of(channels); i++)
         hw_set_bits(&dma_hw->ch[channels[i]].al1_ctrl, DMA_CH0_CTRL_TRIG_EN_BITS);
-    pio_sm_set_enabled(lcd_pio, parallel_sm, true);
+    scan_enable(lcd_pio, parallel_sm, true);
     dma_channel_start(lcd_dma);
 #if PRESTO_LCD_TIMING_DMA
     frame_time_us = time_us_32() + (TIMING_V_BACK * line_ns) / 1000;
     dma_channel_start(timing_dma);
-    pio_sm_set_enabled(timing_pio, timing_sm, true);
+    scan_enable(timing_pio, timing_sm, true);
 #endif
 }
 
@@ -632,6 +699,10 @@ void board_display_init(const uint16_t *const *rows) {
     timing_offset = pio_add_program(timing_pio, &st7701_timing_program);
     // the pixel program has PIO1 to itself, at offset 0 (it jumps to absolute addresses). Never
     // panic here: this runs on core 1 while core 0 waits for it, so the board would just hang
+#ifdef A3000_ELITE_LINK
+    memcpy(rgb_code,st7701_nula_rgb565_program_instructions,sizeof rgb_code);
+    memcpy(classic_code,st7701_rgbe_program_instructions,sizeof classic_code);
+#endif
     rgbe_ok = pio_can_add_program_at_offset(lcd_pio, &st7701_rgbe_program, 0);
     if (rgbe_ok) pio_add_program_at_offset(lcd_pio, &st7701_rgbe_program, 0);
 
@@ -708,7 +779,7 @@ void board_display_init(const uint16_t *const *rows) {
     dma_channel_configure(lcd_dma2, &dc, &dma_hw->ch[lcd_dma].al3_read_addr_trig, &row_table[BOARD_DISPLAY_HEIGHT + 1], 1, false);
 
 #if PRESTO_NULA_DISPLAY_EXPERIMENT
-    for(uint i=0;i<BOARD_DISPLAY_HEIGHT;i++)nula_scan_rows[i]=(const uint16_t*)nula_scan_pixels[nula_source_row(i)%NULA_SCAN_ROWS];
+    for(uint i=0;i<BOARD_DISPLAY_HEIGHT;i++)nula_scan_rows[i]=(const uint16_t*)nula_scan_pixels[nula_source_row(i) & (NULA_SCAN_ROWS-1)];
     nula_scan_rows[BOARD_DISPLAY_HEIGHT]=NULL;
     nula_cache_lock=spin_lock_instance(spin_lock_claim_unused(true));
     irq_set_exclusive_handler(DMA_IRQ_2,nula_refill_isr);

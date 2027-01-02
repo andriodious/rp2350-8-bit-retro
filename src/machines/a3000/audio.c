@@ -136,6 +136,9 @@ static unsigned align_wave(unsigned h){
     return best;
 }
 #include "note_mix.h"
+#ifdef A3000_ELITE_LINK
+#include "elink/cues/player.h"
+#endif
 static unsigned audio_sample(int music){
     static bool running,have_overlap;
     static unsigned phase,start,advance_by;
@@ -197,6 +200,11 @@ static unsigned audio_sample(int music){
     // Preserve the analogue gain and midpoint at either PWM period.
     unsigned vol=atomic_load_explicit(&volume,memory_order_relaxed);
     int mix=level+music;
+#ifdef A3000_ELITE_LINK
+    extern unsigned link_role;
+    int effect;
+    if(link_role&&cue_next(&effect)){mix=effect/2;sample=true;}
+#endif
     if(mix>14080)mix=14080;
     if(mix< -14080)mix=-14080;
 #ifdef A3000_PRECISE_PWM

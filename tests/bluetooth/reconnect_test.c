@@ -17,11 +17,11 @@ int main(void){
  assert(!nimbus_retry_due(true,true,false,UINT32_MAX-10,deadline));
  assert(nimbus_retry_due(true,true,false,deadline,deadline));
  unsigned streak=0;
- const uint32_t delays[]={3000,10000,30000,60000,60000,60000};
+ const uint32_t delays[]={3000,10000,30000,60000,120000,120000};
  for(unsigned i=0;i<6;i++){
    uint32_t now=100000+i*1000;
    deadline=nimbus_failed_deadline(&streak,now);
-   assert(deadline-now==delays[i]);assert(streak<=4);
+   assert(deadline-now==delays[i]);assert(streak<=5);
    assert(!nimbus_retry_due(true,true,false,deadline-1,deadline));
    assert(nimbus_retry_due(true,true,false,deadline,deadline));
  }

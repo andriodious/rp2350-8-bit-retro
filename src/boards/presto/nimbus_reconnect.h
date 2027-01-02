@@ -12,10 +12,10 @@ static inline bool nimbus_retry_due(bool ready,bool enabled,bool busy,uint32_t n
 // Keep the first retry quick for machine switches, then leave the radio quiet
 // for longer if the remembered controller remains off. Delays follow failures.
 static inline uint32_t nimbus_failure_delay(unsigned failures) {
-    return failures<=1?3000u:failures==2?10000u:failures==3?30000u:60000u;
+    return failures<=1?3000u:failures==2?10000u:failures==3?30000u:failures==4?60000u:120000u;
 }
 static inline uint32_t nimbus_failed_deadline(unsigned *streak,uint32_t now) {
-    if(*streak<4)(*streak)++;
+    if(*streak<5)(*streak)++;
     return now+nimbus_failure_delay(*streak);
 }
 static inline uint32_t nimbus_manual_deadline(bool enabled,bool busy,

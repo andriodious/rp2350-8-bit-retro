@@ -30,6 +30,8 @@
 #include "board.h"
 #include "sound.h"
 #include "nimbus_reconnect.h"
+#include "classic_activity.h"
+static bool joy_manual;
 #include "machine_if.h"
 #include "net_if.h"
 #include "pico/time.h"
@@ -323,6 +325,7 @@ static void event(uint8_t type,uint16_t channel,uint8_t *p,uint16_t size) {
         }
         case HID_SUBEVENT_CONNECTION_OPENED:
             error=hid_subevent_connection_opened_get_status(p); connecting=false;
+            joy_manual=false;
             connected=error==0; descriptor_ready=false;
             if(error){note_failure(error,2);retry_at=nimbus_failed_deadline(&retry_streak,now_ms());}
             else retry_streak=0;
@@ -446,6 +449,7 @@ static int run_command(const char *s) {
     if(!strcmp(s,"reconnect")) {
         bd_addr_t saved;if(!remembered(saved))return 404;
         // Repeated clicks must neither restart an attempt nor postpone its deadline.
+        if(!scanning&&!connecting&&!connected&&!cid)joy_manual=true;
         retry_at=nimbus_manual_deadline(reconnect,scanning||connecting||connected||cid,
             &retry_streak,now_ms(),retry_at);
         reconnect=true;gap_connectable_control(1);return 200;
@@ -668,6 +672,8 @@ static void bluetooth_frame(bool save) {
     if(!net_bluetooth_ready())return;
     if(!nimbus_retry_due(ready,reconnect,scanning||connecting||connected||cid,now,retry_at))return;
     if(!remembered(selected))return;
+    if(classic_defer(now,retry_at,presto_http_age_ms(),joy_manual,45000u,retry_streak))return;
+    joy_manual=false;
     connecting=true;attempts++;
     error=hid_host_connect(selected,HID_PROTOCOL_MODE_REPORT,&cid);
     if(error){connecting=false;cid=0;note_failure(error,1);retry_at=nimbus_failed_deadline(&retry_streak,now);}
@@ -809,4 +815,86 @@ void presto_mouse_setup_state(bluetooth_setup_state_t *out){
     if(!mouse_discovery_results())out->devices=0;
 #endif
 }
+#endif
+
+#ifdef A3000_ELITE_LINK
+#include "config.h"
+#ifdef LINK_STATUS
+extern unsigned board_touch(unsigned *,unsigned *);
+#ifdef LINK_SCORE
+#include "score/tap.h"
+#endif
+#ifdef LINK_SOUND
+#include "score/sound.h"
+extern bool link_status_visible(void);
+#endif
+static uint8_t taps,presses;
+void link_keys(void){
+ static bool down,held;
+ static uint32_t next,release;
+ bool key=connected&&descriptor_ready&&menu;
+ if(key&&!down)presses++;
+ down=key;
+ uint32_t now=to_ms_since_boot(get_absolute_time());
+ if((int32_t)(now-next)<0)return;
+ next=now+12;
+ unsigned x,y;
+#ifdef LINK_SOUND
+ static LinkGesture g;
+ if(!held)g.action=0;
+#endif
+ if(board_touch(&x,&y)){
+#ifdef LINK_SCORE
+  extern bool link_back_tap(unsigned,unsigned,uint32_t);
+  static bool back_contact;
+  if(!held)back_contact=link_back_tap(x,y,now);
+  if(back_contact){held=true;release=now+70;return;}
+  extern bool link_action(unsigned,unsigned);
+  static TapGuard action;
+  static bool control;
+  extern bool link_controls_shown(void);
+  if(!held)control=link_controls_shown()&&y>=316&&y<382;
+  if(control){
+   if(action_tap(&action,!held,x,y,now))link_action(x,y);
+   held=true;release=now+70;return;
+  }
+#endif
+#ifdef LINK_SOUND
+  if(!sound_touch(&g,!held,link_status_visible(),x,y)&&!held)taps++;
+#else
+  if(!held)taps++;
+#endif
+  held=true;release=now+70;
+ }else if((int32_t)(now-release)>=0)held=false;
+}
+#endif
+int live_reply(uint8_t *p){
+#ifdef DUAL_PAD
+ extern int sim_reply(uint8_t *);
+ if(!memcmp(p,"SIM1",4)){
+  int size=sim_reply(p);
+  if(size)sim_seen(to_ms_since_boot(get_absolute_time()));
+  return size;
+ }
+#endif
+ if(memcmp(p,"PAD1",4)||p[4]!=ROLE)return 0;
+ memset(p+12,0,12);
+ bool ok=connected&&descriptor_ready&&!menu;
+ p[12]=ok; p[13]=connecting;
+#ifdef LINK_STATUS
+ if(p[5]&128){
+  ok=connected&&descriptor_ready; p[12]=ok;
+  p[13]=128|((presses&7)<<4)|(taps&15);
+ }
+#endif
+ if(ok){
+  for(int i=0;i<4;i++)p[14+i]=(int8_t)(normalized[i]*100/32767);
+  for(int i=0;i<8;i++)if(buttons[i])p[18]|=1<<i;
+  for(int i=0;i<4;i++)if(dpad[i])p[19]|=1<<i;
+  if(has_hat && (unsigned)(hat-hat_min)<8){static const uint8_t dirs[]={1,5,4,6,2,10,8,9};p[19]=dirs[hat-hat_min];}
+ }
+ uint32_t n=reports;memcpy(p+20,&n,4);
+ return 24;
+}
+
 #endif

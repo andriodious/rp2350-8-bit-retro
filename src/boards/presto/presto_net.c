@@ -149,6 +149,8 @@ static void join(void) {
 
 static void start_server(void);
 static bool net_wanted, net_started, server_pending;
+static uint32_t server_retry_us;
+static bool server_retrying;
 
 // started from net_frame once the machine is running, so it boots without waiting on the
 // WiFi chip (its firmware takes a moment to load)
@@ -283,6 +285,11 @@ bool net_boot_has_address(void) {
         !ip4_addr_isany_val(*netif_ip4_addr(&cyw43_state.netif[CYW43_ITF_STA]));
 }
 bool net_bluetooth_ready(void) {
+#ifdef A3000_ELITE_LINK
+    extern unsigned link_role;
+    extern bool link_radio_reserved(void);
+    if(link_role)return !link_radio_reserved();
+#endif
     static bool waiting, offline_allowed;
     static uint32_t wait_started;
     if (net_boot_has_address() || !net_boot_configured()) {
@@ -1224,6 +1231,14 @@ static bool evict_unused(void) {
     return true;
 }
 
+#include "classic_activity.h"
+static uint32_t http_at;
+static bool http_seen;
+uint32_t presto_http_age_ms(void){
+ uint32_t age=to_ms_since_boot(get_absolute_time())-http_at;
+ if(age>=40000u)http_seen=false;
+ return http_seen ? age : UINT32_MAX;
+}
 static err_t on_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     if (err != ERR_OK || !pcb) return ERR_VAL;
     if (conn_count >= MAX_CONNS) evict_unused();
@@ -1234,6 +1249,7 @@ static err_t on_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
         return ERR_ABRT;
     }
     conn_count++;
+    http_seen=true;http_at=to_ms_since_boot(get_absolute_time());
     nd.accepted++;
     c->pcb = pcb;
     c->accepted_us = time_us_32();
@@ -1250,12 +1266,21 @@ static err_t on_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
 
 static void start_server(void) {
     struct tcp_pcb *pcb = tcp_new_ip_type(IPADDR_TYPE_ANY);
-    if (!pcb || tcp_bind(pcb, IP_ANY_TYPE, 80) != ERR_OK) {
-        printf("NET couldn't start the web server\n");
-        return;
+    if (pcb && tcp_bind(pcb, IP_ANY_TYPE, 80) == ERR_OK) {
+        struct tcp_pcb *listener = tcp_listen_with_backlog(pcb, MAX_CONNS);
+        if (listener) {
+            tcp_accept(listener, on_accept);
+            server_pending = false;
+            return;
+        }
     }
-    pcb = tcp_listen_with_backlog(pcb, MAX_CONNS);
-    tcp_accept(pcb, on_accept);
+    // A failed listen leaves the original PCB owned by us. Release it
+    // before trying again, outside the network callbacks.
+    if (pcb) tcp_abort(pcb);
+    server_retry_us = time_us_32();
+    server_retrying = true;
+    server_pending = true;
+
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1276,7 +1301,7 @@ void net_frame(void) {
     }
 #endif
     if (!wifi_on) { net_poll(); return; }
-    if (server_pending) { server_pending = false; start_server(); }
+    if (server_pending && (!server_retrying || (uint32_t)(time_us_32()-server_retry_us) >= 2000000u)) start_server();
     last_poll_us -= 1000;   // (always poll here: in turbo core 0 seldom waits for core 1)
     net_poll();
 #if !MACHINE_A3000
@@ -1357,3 +1382,15 @@ void net_frame(void) {
         restart_after_reply=false; // Only reached when the ADF flush vetoes a restart.
     }
 }
+
+#ifdef A3000_ELITE_LINK
+// No WiFi import, settings changes, HTTP server or normal guest services in Link.
+bool link_saved_join(void){
+    const cred_t *c=saved_cred();
+    if(!c)return false;
+    snprintf(ssid_ram,sizeof ssid_ram,"%s",c->ssid);
+    snprintf(pass_ram,sizeof pass_ram,"%s",c->pass);
+    return cyw43_arch_wifi_connect_async(ssid_ram,pass_ram,
+        pass_ram[0]?CYW43_AUTH_WPA2_AES_PSK:CYW43_AUTH_OPEN)==0;
+}
+#endif

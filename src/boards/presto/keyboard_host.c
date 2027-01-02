@@ -10,6 +10,19 @@ static uint16_t cid;
 static bool enabled=true,connecting,connected,descriptor_ready,ready,pairing;
 static unsigned error,reports,invalid_reports;
 static uint32_t retry_at,started;
+static uint32_t now(void);
+static uint8_t retry_streak;
+#include "classic_activity.h"
+static bool manual_page;
+#if PRESTO_USB_LAB
+static unsigned page_count;
+#endif
+// Preserve the first retry. Repeated Classic pages compete with Wi-Fi on
+// the shared radio. Incoming HID requests never wait for this deadline.
+static void retry_failed(void){
+ if(retry_streak<5)retry_streak++;
+ retry_at=now()+(retry_streak==5?120000u:(10000u<<(retry_streak-1)));
+}
 static char pin[7];
 static uint8_t keys[32];
 static bool capturing,suppress_keys;
@@ -30,10 +43,14 @@ bool keyboard_host_save_key(bd_addr_t a,link_key_t k,link_key_type_t t){
 bool keyboard_host_delete_key(bd_addr_t a){if(!owns(a))return false;keyboard_store_forget();return true;}
 static void clear(void){memset(keys,0,sizeof keys);memset(report_keys,0,sizeof report_keys);descriptor_ready=false;pin[0]=0;}
 static void connect_keyboard(void){
+ manual_page=false;
+#if PRESTO_USB_LAB
+ page_count++;
+#endif
  connecting=true;started=now();clear();
  if(pairing)gap_ssp_set_io_capability(SSP_IO_CAPABILITY_DISPLAY_ONLY);
  error=hid_host_connect(address,HID_PROTOCOL_MODE_REPORT,&cid);
- if(error){connecting=false;cid=0;retry_at=now()+10000;gap_ssp_set_io_capability(SSP_IO_CAPABILITY_NO_INPUT_NO_OUTPUT);}
+ if(error){connecting=false;cid=0;retry_failed();gap_ssp_set_io_capability(SSP_IO_CAPABILITY_NO_INPUT_NO_OUTPUT);}
 }
 /* HID descriptor parsing supports boot-style arrays as well as bitmap reports.
  * Reject short fields and rollover without reading outside the packet. */
@@ -65,7 +82,7 @@ static void report(const uint8_t *data,unsigned len){
 bool keyboard_host_event(uint8_t *p,uint16_t size){
  if(size<2||(unsigned)p[1]+2>size)return false;
  bd_addr_t a;unsigned type=p[0];
- if(type==BTSTACK_EVENT_STATE&&size>=3){ready=btstack_event_state_get_state(p)==HCI_STATE_WORKING;if(!ready){cid=0;connecting=connected=false;clear();}return false;}
+ if(type==BTSTACK_EVENT_STATE&&size>=3){ready=btstack_event_state_get_state(p)==HCI_STATE_WORKING;if(!ready){retry_streak=0;retry_at=now()+3000;cid=0;connecting=connected=false;clear();}return false;}
  if(type==HCI_EVENT_PIN_CODE_REQUEST&&size>=8){
   hci_event_pin_code_request_get_bd_addr(p,a);if(!owns(a))return false;
   if(enabled&&connecting){strcpy(pin,"123456");gap_pin_code_response(a,pin);}else gap_pin_code_negative(a);return true;
@@ -93,7 +110,9 @@ bool keyboard_host_event(uint8_t *p,uint16_t size){
   event_cid=hid_subevent_connection_opened_get_hid_cid(p);
   error=hid_subevent_connection_opened_get_status(p);connecting=false;connected=!error&&enabled;cid=connected?event_cid:0;
   if(!error&&!enabled)hid_host_disconnect(event_cid);
-  pairing=false;pin[0]=0;retry_at=now()+10000;
+  pairing=false;pin[0]=0;
+  manual_page=false;
+  if(error)retry_failed();else retry_streak=0;
   gap_ssp_set_io_capability(SSP_IO_CAPABILITY_NO_INPUT_NO_OUTPUT);return true;
  }
  switch(sub){
@@ -119,6 +138,7 @@ void keyboard_host_frame(bool available,bool deliver){
  if(deliver){static const uint8_t empty[32]={0};controller_bluetooth_keyboard(capturing||suppress_keys?empty:keys);}
  if(connecting&&(uint32_t)(now()-started)>30000){enabled=false;if(cid)hid_host_disconnect(cid);connecting=false;connected=false;cid=0;clear();error=0xff;gap_ssp_set_io_capability(SSP_IO_CAPABILITY_NO_INPUT_NO_OUTPUT);}
  if(enabled&&ready&&available&&!connecting&&!connected&&saved()&&(int32_t)(now()-retry_at)>=0){
+  if(classic_defer(now(),retry_at,presto_http_age_ms(),manual_page,30000u,retry_streak))return;
   link_key_t key;uint8_t type;keyboard_store_bond(address,key,&type);pairing=false;connect_keyboard();
  }
 }
@@ -130,21 +150,28 @@ int keyboard_host_command(const char *s,bool available){
  if(!strcmp(s,"capture-cancel")){capturing=false;captured_usage=0;return 200;}
 
  if(!strcmp(s,"disconnect")||!strcmp(s,"forget")){
-  enabled=false;pairing=false;if(cid)hid_host_disconnect(cid);clear();
+  enabled=false;retry_streak=0;pairing=false;if(cid)hid_host_disconnect(cid);clear();
   if(!strcmp(s,"forget"))keyboard_store_forget();
   return 200;
  }
- if(!strcmp(s,"reconnect")){if(connecting||connected)return 409;if(!saved())return 404;link_key_t key;uint8_t type;keyboard_store_bond(address,key,&type);pairing=false;enabled=true;retry_at=now();return 200;}
+ if(!strcmp(s,"reconnect")){if(connecting||connected)return 409;if(!saved())return 404;link_key_t key;uint8_t type;keyboard_store_bond(address,key,&type);pairing=false;enabled=true;retry_streak=0;retry_at=now();
+ manual_page=true;
+ return 200;}
  if(!strncmp(s,"connect ",8)){
   bd_addr_t target;if(!sscanf_bd_addr(s+8,target))return 400;
   if(!ready||!available||connecting||connected)return 409;
   bd_addr_t nimbus;link_key_t key;uint8_t t;
   if(controller_store_bond(nimbus,key,&t)&&!memcmp(nimbus,target,6))return 409;
-  memcpy(address,target,6);enabled=true;pairing=true;connect_keyboard();return error?500:200;
+  memcpy(address,target,6);enabled=true;pairing=true;retry_streak=0;connect_keyboard();return error?500:200;
  }
  return 400;
 }
 void keyboard_host_json(char *out,size_t size){
+#if PRESTO_USB_LAB
+ int n=snprintf(out,size,",\"keyboard_pages\":%u,\"keyboard_streak\":%u",page_count,retry_streak);
+ if(n<0||(size_t)n>=size)return;
+ out+=n;size-=n;
+#endif
  snprintf(out,size,",\"bluetooth_keyboard\":{\"transport\":\"Classic\",\"state\":\"%s\",\"address\":\"%s\",\"remembered\":%s,\"reconnect\":%s,\"descriptor\":%s,\"error\":%u,\"reports\":%u,\"invalid_reports\":%u,\"pin\":\"%s\",\"capturing\":%s,\"captured_usage\":%u}",!ready?"starting":connected?"connected":connecting?"connecting":"idle",bd_addr_to_str(address),saved()?"true":"false",enabled?"true":"false",descriptor_ready?"true":"false",error,reports,invalid_reports,pin,capturing?"true":"false",captured_usage);
 }
 

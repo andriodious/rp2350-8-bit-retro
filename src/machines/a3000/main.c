@@ -50,13 +50,21 @@ static unsigned old_clk,old_data,old_ctrl;
 // before the status renderer borrows rows 240..479.
 static union {
     uint32_t pixels[480][BOARD_DISPLAY_ROW_WORDS];
-    struct { uint32_t guest[256][BOARD_DISPLAY_ROW_WORDS]; PollPoint points[PERIOD+1]; } run;
+    struct { union { uint32_t guest[256][BOARD_DISPLAY_ROW_WORDS];
+        struct { uint32_t pairs[256]; uint16_t palette[256]; uint32_t queue[32][241]; uint32_t top[2][14][241]; uint16_t colours[2][256]; } link_cache;
+    }; PollPoint points[PERIOD+1]; } run;
 } screen_store;
 #define fb screen_store.pixels
+_Static_assert(sizeof screen_store.run.link_cache <= sizeof screen_store.run.guest,"Link overlay");
+uint32_t (*const link_top)[14][241]=screen_store.run.link_cache.top;
+uint16_t (*const link_colours)[256]=screen_store.run.link_cache.colours;
+uint32_t (*const link_queue)[241]=screen_store.run.link_cache.queue;
+uint32_t *const link_pairs=screen_store.run.link_cache.pairs;
+uint16_t *const link_palette=screen_store.run.link_cache.palette;
 #ifdef A3000_LIVE_LOG
-#define DIAG_VERSION "R52a-HD2-RC2"
+#define DIAG_VERSION "R52a-HD2-18RC4"
 #else
-#define DIAG_VERSION "R52a-HD2-RC2-SD"
+#define DIAG_VERSION "R52a-HD2-18RC4-SD"
 #endif
 PollPoint *arc_poll_buffer(void){return screen_store.run.points;}
 static const uint16_t *rows[481];
@@ -94,7 +102,7 @@ static void boot_connections(void){
 }
 // SD staging is over before the panel switches to the guest.
 uint8_t *boot_sector_buffer(void){return (uint8_t*)&shared_video;}
-static Bus machine;
+Bus machine; /* Exclusive cold Link and standard mode share this guest. */
 extern atomic_uint audio_us,audio_late,audio_blocks;
 extern unsigned audio_core;
 extern bool audio_queue_ready(void);
@@ -398,6 +406,33 @@ void start_desktop(uint8_t *ram,size_t bytes,unsigned *crc_out,unsigned *sd_out,
     *crc_out=crc;*sd_out=sd;*screen_out=screen;
 }
 
+// Ordinary cold boot runs only after flash timing and PSRAM setup.
+// Keep the steady-state loop and the LCD and audio IRQ paths in SRAM.
+static void __attribute__((noinline,section(".flashdata.standard_start")))
+standard_start(uint8_t *ram,size_t bytes,unsigned *crc,unsigned *sd,unsigned *screen){
+    for(unsigned i=0;i<480;i++){
+        rows[i]=(const uint16_t*)fb[i];
+        fb[i][60]=BOARD_DISPLAY_ROW_END;
+    }
+    gpio_init(BOARD_BOOT_BUTTON_PIN);gpio_pull_up(BOARD_BOOT_BUTTON_PIN);pressed();
+    atomic_store(&boot_view,2); // Blank until self-test and plugin validation finish.
+    board_leds_init();
+    prepare_palette();
+    multicore_launch_core1(panel);
+    while(!atomic_load(&ready))tight_loop_contents();
+    if(atomic_load(&display_request)!=2){info_screen();line(216,"DISPLAY FAILED",4);wait_here("LCD_FAIL",0,0,0);}
+    start_desktop(ram,bytes,crc,sd,screen);
+    atomic_store(&boot_view,false);
+    desktop(ram);live=true;
+    desktop_signature(ram);
+    machine.desktop_idle=1;
+#ifdef A3000_HANG_TRAP
+    // Start after ROM, media and the desktop checks have finished.
+    ht_init_core0();
+    atomic_store(&arm_panel_trap,true);
+#endif
+}
+
 int main(void){
 #if PRESTO_USB_LAB
     lab_reset_reason = watchdog_hw->reason;
@@ -418,31 +453,13 @@ int main(void){
     pads_qspi_hw->io[0]=(2u<<PADS_QSPI_GPIO_QSPI_SCLK_DRIVE_LSB)|PADS_QSPI_GPIO_QSPI_SCLK_SLEWFAST_BITS;
     for(unsigned i=1;i<=4;i++)hw_clear_bits(&pads_qspi_hw->io[i],PADS_QSPI_GPIO_QSPI_SD0_SCHMITT_BITS);
     size_t bytes=board_psram_init();
-    for(unsigned i=0;i<480;i++){
-        rows[i]=(const uint16_t*)fb[i];
-        fb[i][60]=BOARD_DISPLAY_ROW_END;
-    }
-    gpio_init(BOARD_BOOT_BUTTON_PIN);gpio_pull_up(BOARD_BOOT_BUTTON_PIN);pressed();
-    atomic_store(&boot_view,2); // Blank until self-test and plugin validation finish.
-    board_leds_init();
-    prepare_palette();
-    multicore_launch_core1(panel);
-    while(!atomic_load(&ready))tight_loop_contents();
-    if(atomic_load(&display_request)!=2){info_screen();line(216,"DISPLAY FAILED",4);wait_here("LCD_FAIL",0,0,0);}
+#ifdef A3000_ELITE_LINK
+    extern void link_select(size_t);
+    link_select(bytes);
+#endif
     uint8_t *ram=board_psram();
     unsigned crc,sd,screen;
-    start_desktop(ram,bytes,&crc,&sd,&screen);
-    atomic_store(&boot_view,false);
-    desktop(ram);live=true;
-    desktop_signature(ram);
-    machine.desktop_idle=1;
-#ifdef A3000_HANG_TRAP
-    // Start after ROM, media and the desktop checks have finished.
-    ht_init_core0();
-    atomic_store(&arm_panel_trap,true);
-#endif
-
-
+    standard_start(ram,bytes,&crc,&sd,&screen);
     unsigned refresh=0,poll=0,pace_poll=0;
     unsigned deadline=time_us_32(),meter=deadline,ticks=machine.ticks;
     while(!machine.reason){

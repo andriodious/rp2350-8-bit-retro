@@ -8,7 +8,8 @@ static uint8_t delivered[32];static unsigned disconnects;
 static const uint8_t desc[]={0x05,0x01,0x09,0x06,0xa1,0x01,0x05,0x07,0x19,0xe0,0x29,0xe7,0x15,0,0x25,1,0x75,1,0x95,8,0x81,2,0x95,1,0x75,8,0x81,1,0x95,6,0x75,8,0x15,0,0x25,0x65,0x05,7,0x19,0,0x29,0x65,0x81,0,0xc0};
 const uint8_t *hid_descriptor_storage_get_descriptor_data(uint16_t c){(void)c;return desc;}
 uint16_t hid_descriptor_storage_get_descriptor_len(uint16_t c){(void)c;return sizeof desc;}
-uint8_t hid_host_connect(bd_addr_t a,hid_protocol_mode_t m,uint16_t *c){(void)a;(void)m;*c=7;return 0;}
+static uint8_t immediate_error;
+uint8_t hid_host_connect(bd_addr_t a,hid_protocol_mode_t m,uint16_t *c){(void)a;(void)m;*c=7;return immediate_error;}
 uint8_t hid_host_accept_connection(uint16_t c,hid_protocol_mode_t m){(void)c;(void)m;return 0;}
 uint8_t hid_host_decline_connection(uint16_t c){(void)c;return 0;}
 void hid_host_disconnect(uint16_t c){assert(c==7);disconnects++;}
@@ -23,6 +24,9 @@ bool keyboard_store_bond(uint8_t a[6],uint8_t k[16],uint8_t *t){if(!bonded)retur
 void keyboard_store_set_bond(const uint8_t a[6],const uint8_t k[16],uint8_t t){bonded=true;memcpy(ba,a,6);memcpy(bk,k,16);bt=t;}
 void keyboard_store_forget(void){bonded=false;}
 bool controller_store_bond(uint8_t a[6],uint8_t k[16],uint8_t *t){(void)a;(void)k;(void)t;return false;}
+#define PRESTO_USB_LAB 0
+static bool active;
+uint32_t presto_http_age_ms(void){return active?0:UINT32_MAX;}
 #include "keyboard_host.c"
 int main(void){
  error=0xff;
@@ -63,5 +67,27 @@ int main(void){
  connected=connecting=false;cid=0;memset(address,0x55,6);
  assert(keyboard_host_command("reconnect",true)==200);assert(!memcmp(address,ba,6));assert(!pairing);
  memset(address,0x66,6);retry_at=0;keyboard_host_frame(true,true);assert(!memcmp(address,ba,6));assert(connecting);
+ // Fail asynchronous pages repeatedly, including across the timer wrap.
+ const unsigned delays[]={10000,20000,40000,80000,120000,120000};
+ open[5]=4;
+ for(unsigned i=0;i<6;i++){
+  if(!i)test_time=UINT32_MAX-5000;
+  assert(keyboard_host_event(open,sizeof open));
+  assert(!connecting&&!connected&&retry_at-test_time==delays[i]);
+  test_time=retry_at-1;keyboard_host_frame(true,true);assert(!connecting);
+  test_time++;keyboard_host_frame(false,true);assert(!connecting);
+  active=true;keyboard_host_frame(true,true);assert(!connecting);
+  if(i==0)test_time+=30000;else active=false;
+  keyboard_host_frame(true,true);assert(connecting);
+ }
+ assert(keyboard_host_event(open,sizeof open));
+ assert(keyboard_host_command("reconnect",true)==200);
+ active=true;immediate_error=4;keyboard_host_frame(true,true);
+ assert(!connecting&&retry_at-test_time==10000&&retry_streak==1);
+ immediate_error=0;
+ // An incoming wake bypasses the backoff and clears it on success.
+ uint8_t incoming[]={HCI_EVENT_HID_META,11,HID_SUBEVENT_INCOMING_CONNECTION,7,0,0x23,0x12,0x52,0xac,0x21,0x11,0,0};
+ assert(keyboard_host_event(incoming,sizeof incoming)&&connecting);
+ open[5]=0;assert(keyboard_host_event(open,sizeof open)&&connected&&!retry_streak);
  puts("Keyboard host: pairing prompt, CID routing, real HID parser, rollover, truncation, release and late bond rejection passed");
 }

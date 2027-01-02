@@ -91,6 +91,15 @@ string(REPLACE ".text.clip_entry_run .text.set_status"
 string(REPLACE "*main.c.o(.text.panel_text" "*cybt_shared_bus.c.o(.text*)\n        *main.c.o(.text.panel_text" layout "${layout}")
 # Avoid accidentally copying lwIP mdns_domain.c.o with the main.c.o wildcard.
 string(REPLACE "*main.c.o(.text.panel_text" "*mdns_domain.c.o(.text*)\n        *main.c.o(.text.panel_text" layout "${layout}")
+option(A3000_ELITE_LINK "Opt-in dual-role Elite Link" OFF)
+if(A3000_ELITE_LINK)
+ target_sources(a3000 PRIVATE elink/link_mode.c elink/panel.c)
+ target_include_directories(a3000 PRIVATE elink)
+ target_compile_definitions(a3000 PRIVATE A3000_ELITE_LINK=1)
+ target_link_libraries(a3000 PRIVATE pico_rand)
+ string(REPLACE "    RAM(rwx)" "    LINKRAM(rw) : ORIGIN = 0x11708000, LENGTH = 32k\n    RAM(rwx)" layout "${layout}")
+ string(REPLACE "    .bss (NOLOAD)" "    .linkram (NOLOAD) : { __link_begin = .; *link_mode.c.o(.bss.initial .bss.geometry .bss.local .bss.peer .bss.pending .bss.donor .bss.state .bss.world .bss.sweep .bss.session .bss.jump .bss.origin .bss.pose .bss.weapons .bss.opponent .bss.previous.* .bss.finish .bss.stall_trace) __link_end = .; } > LINKRAM\n    .bss (NOLOAD)" layout "${layout}")
+endif()
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/a3000.ld" "${layout}")
 # Both display callbacks must stay in SRAM alongside the DMA handlers.
 add_custom_command(TARGET a3000 POST_BUILD

@@ -466,6 +466,10 @@ static void slider(uint32_t *fb,unsigned y,unsigned value) {
 #include "boot_setup.inc"
 #include "boot_touch_keyboard.inc"
 
+#ifdef A3000_ELITE_LINK
+#include "hardware/structs/watchdog.h"
+#include "elink/role_menu.inc"
+#endif
 static void status_draw(unsigned buffer) {
     uint32_t *fb=(uint32_t *)(board_psram()+board_psram_size()-BOARD_STATUS_BYTES);
     (void)buffer;fb+=BANNER_ROWS*BOARD_DISPLAY_ROW_WORDS;
@@ -476,6 +480,9 @@ static void status_draw(unsigned buffer) {
 #if NIMBUS_TEST && BT_KEYBOARD_CLASSIC
     if(touch_keyboard){touch_key_draw(fb);return;}
     if(setup_page){setup_draw(fb);return;}
+#endif
+#ifdef A3000_ELITE_LINK
+    if(machine_chooser && link_picker){link_menu_draw(fb);return;}
 #endif
     ui_button(fb,8,214,148,24,chooser?"KEYBOARD":"PREVIOUS",0);
     ui_button(fb,166,214,148,24,"NEXT",0);
@@ -501,6 +508,9 @@ static void status_draw(unsigned buffer) {
         }
         snprintf(line,sizeof line,"MODEL %uK",spectrum_is_128()?128:48);
         ui_button(fb,166,62,148,30,line,0);
+#endif
+#ifdef A3000_ELITE_LINK
+        ui_button(fb,320,62,148,30,"ELITE LINK",0);
 #endif
         centred_text(fb,8,"CONFIGURATION",true);
         const char *labels[]={"BBC MASTER","BBC MICRO","COMMODORE 64","ZX SPECTRUM","ACORN A3000"};
@@ -593,6 +603,9 @@ static void status_close(void) {
     setup_end();
 #if NIMBUS_TEST && BT_KEYBOARD_CLASSIC
     touch_keyboard=false;
+#endif
+#ifdef A3000_ELITE_LINK
+    link_picker=false;
 #endif
     titles_end();chooser=false;machine_chooser=false;touch_select=false;
 #if NIMBUS_TEST
@@ -743,6 +756,16 @@ void boot_status_frame(void) {
         chooser_dirty=true;
     }
 #endif
+#ifdef A3000_ELITE_LINK
+    else if(status_visible && machine_chooser && link_picker) {
+        if(pending_toggle || tap){
+            link_menu_input(pending_toggle,tap,tx,ty);
+            pending_toggle=false;
+            fire_armed=false;
+            chooser_dirty=true;
+        }
+    }
+#endif
     else if(status_visible&&touched) {
         if(tap&&ty>=214) {
             if(tx>=320){status_close();return;}
@@ -761,6 +784,9 @@ void boot_status_frame(void) {
                 unsigned hit=machine_grid_slot(((ty-28)/34)*3+(tx-12)/154);
 #if MACHINE_SPECTRUM
                 if(hit==5){model_choice=spectrum_preferred_kb();chooser_dirty=true;fire_armed=false;}
+#endif
+#ifdef A3000_ELITE_LINK
+                if(hit==5){link_menu_open();chooser_dirty=true;fire_armed=false;touch_select=false;}
 #endif
                 if(hit<5){machine_selected=hit;fire_armed=true;touch_select=true;}
             }
@@ -813,6 +839,9 @@ void boot_status_frame(void) {
     if(status_visible && machine_chooser
 #if MACHINE_SPECTRUM
        && !model_choice
+#endif
+#ifdef A3000_ELITE_LINK
+       && !link_picker
 #endif
     ) {
         unsigned directions=0;bool fire=false;

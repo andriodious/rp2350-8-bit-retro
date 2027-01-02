@@ -16,6 +16,10 @@ source=r'''
 #include <stdint.h>
 #include <stdio.h>
 #include "nimbus_reconnect.h"
+#define PRESTO_USB_LAB 0
+#include "classic_activity.h"
+static bool joy_manual,active;
+uint32_t presto_http_age_ms(void){return active?0:UINT32_MAX;}
 static bool store_started=true,store_error,ready=true,reconnect=true,scanning,connecting,connected;
 static unsigned cid,attempts,error,retry_streak,failures;
 static bool preferences_pending,keyboard_busy;
@@ -76,6 +80,11 @@ int main(void){
  // Timer wrap must not strand offline devices.
  configured=true;now=4290000;bluetooth_frame(true);assert(!keyboard_allowed);
  now+=30000;bluetooth_frame(true);assert(keyboard_allowed);
+ retry_streak=1;active=true;reconnect=true;wifi=true;retry_at=now=UINT32_MAX-123;
+ bluetooth_frame(true);assert(attempts==2);
+ now+=44999;bluetooth_frame(true);assert(attempts==2);
+ now++;bluetooth_frame(true);assert(attempts==3);
+ retry_at=now;joy_manual=true;bluetooth_frame(true);assert(attempts==4&&!joy_manual);
  puts("Shared Wi-Fi gate: initial grace, DHCP timeout, failure, offline retries, recovery, no credentials, radio arbitration and timer wrap passed");
 }
 '''

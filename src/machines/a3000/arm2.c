@@ -1993,7 +1993,20 @@ rom_local:
     if(c->pending)goto jump;
     if(!--slots)goto done;
     q=block+q->amount;goto dispatch;
-bl:r[14]=(region+((unsigned)(q-block)<<2)+4)|p;
+bl:
+#ifdef A3000_ELITE_LINK
+    // Suppress guest AI updates only for injected vessels during live training.
+    {
+        extern int link_is_live;
+        if(link_is_live){
+            unsigned call=region+4*(q-block);
+            if((r[0]==0x6eff8||r[0]==0x6f0f4) &&
+               ((I==0xa560&&call==0xa074)||(I==0x11514&&call==0xc3e0)))goto next;
+            if(I==0x2dda0&&call==0x15e44&&(r[0]==0x6ef14||r[0]==0x6f010))goto next;
+        }
+    }
+#endif
+    r[14]=(region+((unsigned)(q-block)<<2)+4)|p;
 branch:cycles+=2;pc=I;
 fast_jump:
     // Fused runs leave one step to charge here, just like a branch.

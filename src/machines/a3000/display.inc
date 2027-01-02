@@ -99,6 +99,11 @@ static atomic_uint boot_view=1; // 0 guest, 1 diagnostic, 2 plugin
 static bool menu_frame;
 static unsigned boot_frame=1;
 bool arc_latch_menu(void){
+#ifdef A3000_ELITE_LINK
+    extern unsigned link_role;
+    extern bool link_latch_menu(void);
+    if(link_role)return link_latch_menu();
+#endif
     menu_frame=atomic_load(&overlay)!=0;
     boot_frame=atomic_load(&boot_view);
     if(!boot_frame){

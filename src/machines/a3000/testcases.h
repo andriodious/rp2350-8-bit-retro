@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "arm2.h"
 #include <string.h>
+#if defined(A3000_ELITE_LINK) && defined(BOOT_SCRATCH)
+/* Normal and Link boot use the same CPU storage and only switch by reboot. */
+Arm cpu;
+#else
 static Arm cpu;
+#endif
 #ifdef BOOT_SCRATCH
 #define scratch shared_video.test
 #else

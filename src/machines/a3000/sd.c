@@ -191,6 +191,10 @@ static bool write_block(uint32_t lba, const uint8_t *buf) {
 }
 
 DRESULT disk_write(BYTE pdrv, const BYTE *buff, LBA_t sector, UINT count) {
+#ifdef A3000_ELITE_LINK
+    extern unsigned link_role;
+    if(link_role)return RES_WRPRT;
+#endif
     if (pdrv || !card_ready) return RES_NOTRDY;
     for (UINT i = 0; i < count; i++) {
         if (!write_block((uint32_t) sector + i, buff + i * 512)) return RES_ERROR;
@@ -388,3 +392,26 @@ bool hd_boot(void){
 #endif
     return true;
 }
+
+#ifdef A3000_ELITE_LINK
+static bool load_media(const char *name,uint8_t *out,unsigned size){
+    FIL file;
+    if(f_open(&file,name,FA_READ)!=FR_OK)return false;
+    bool ok=f_size(&file)==size;
+    while(ok && size){
+        UINT n=0, count=size<4096?size:4096;
+        ok=f_read(&file,out,count,&n)==FR_OK && n==count;
+        if(!ok)break;
+        out+=count;
+        size-=count;
+    }
+    return f_close(&file)==FR_OK && ok;
+}
+bool link_load_sd(uint8_t *rom,uint8_t *disk){
+    if(f_mount(&fs,"",1)!=FR_OK)return false;
+    bool ok=load_media("RISCOS.ROM",rom,2097152) &&
+            load_media("ELITE.ADF",disk,819200);
+    return f_mount(NULL,"",0)==FR_OK && ok;
+}
+
+#endif

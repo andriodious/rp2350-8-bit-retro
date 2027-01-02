@@ -19,6 +19,9 @@ source = r'''
 #include "btstack.h"
 #include "keyboard_discovery.h"
 #include "nimbus_reconnect.h"
+#include "classic_activity.h"
+static bool joy_manual;
+uint32_t presto_http_age_ms(void){return UINT32_MAX;}
 
 uint32_t test_time;
 static bool ready=true,store_started=true,reconnect=true,scanning,connecting,connected;
